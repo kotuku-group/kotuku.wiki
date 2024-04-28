@@ -1,6 +1,6 @@
 ## GCC
 
-Linux systems require a few package dependencies to be installed first if a complete build is desired.  For an Apt based system such as Debian or Ubuntu, execute the following:
+Your Linux system may require a few package dependencies to be installed if a complete build of Parasol is desired.  For an Apt based system such as Debian or Ubuntu, execute the following:
 
 ```
 sudo apt-get install libasound2-dev libxrandr-dev libxxf86dga-dev cmake g++ xsltproc
