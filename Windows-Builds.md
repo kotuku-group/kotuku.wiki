@@ -1,6 +1,6 @@
 On Windows you can choose between a Visual Studio (MSVC) build or a GCC build environment.  Between the two, we recommend using Visual Studio as it produces optimised builds approximately 25 to 33 percent smaller and 10% faster than the GCC equivalent.
 
-## Visual Studio Builds
+## Visual Studio
 
 If you opt to install the full [Visual Studio C++](https://visualstudio.microsoft.com/vs/features/cplusplus/) suite from Microsoft, it will do most of the heavy lifting for you.  Open the parasol folder from VS and it will auto-detect Parasol's CMake files.  We recommend adding `-j 8` to the cmake "Build command arguments" input box for faster builds.
 
@@ -34,7 +34,7 @@ To install a release build to the local folder, run `cmake --install visual-stud
 
 Debug builds are created by switching from `--config Release` to `--config Debug` in the above.
 
-## GCC Builds for Windows
+## GCC (MSYS & MinGW)
 
 MSYS2 and MinGW are required for a GCC based Windows build.  Please note that the default MSYS2 release of GCC is not supported.  The MinGW toolchain must be installed as indicated below.
 
