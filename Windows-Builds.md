@@ -20,7 +20,9 @@ Once built, VS can run Fluid scripts using the `parasol.exe` program.  The `.vs/
 }
 ```
 
-You can alternatively opt for a leaner build environment with MSVC Build Tools and get more hands-on with the build process.  Obtain the [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and choose 'Desktop Development with C++' on install.  Your Start Menu will include a new launch option for 'Developer PowerShell for VS' that you can use to open a correctly preconfigured build environment.
+### MSVC Shell
+
+It is possible to forgo the Visual Studio UI and opt for a leaner build environment with MSVC Build Tools.  This is a more hands-on build process.  Obtain the [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and choose 'Desktop Development with C++' on install.  Your Start Menu will include a new launch option for 'Developer PowerShell for VS' that you can use to open a correctly preconfigured build environment.
 
 Using PowerShell you should cd to the Parasol Framework folder and run cmake for configuration as follows:
 
