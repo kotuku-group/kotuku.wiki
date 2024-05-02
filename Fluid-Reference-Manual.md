@@ -1,5 +1,3 @@
-# Fluid Reference Manual
-
 Fluid is a Lua-based scripting language, specially customised for integration with the Parasol Framework.  It supports garbage collection, dynamic typing and a bytecode interpreter for compiled code.  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.
 
 Full compatibility with Parasol's C++ APIs is included.  This includes support for all common constants found in the C headers (e.g. error codes, action ID's and special flags).  Object classes are self-describing, so the need for external libraries or header files to communicate with a given type of object is unnecessary under normal circumstances.  Module functions are also self-describing, offering the same level of access to function calls as one would expect when programming in C.
@@ -165,7 +163,7 @@ In all other cases the `ERR` code is returned by default.
 
 Be aware that the scope of catch runs deep, and extends into any functions that are called.  Using `catch()` over a broad section of code is considered mis-use, and can lead to unexpected confusion.  Consider using `pcall()` instead when broad exception handling is desired.
 
-The following `ERR` codes are _not_ treated as exceptions: 
+The following `ERR` codes are _not_ treated as exceptions:
 
 `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`.
 

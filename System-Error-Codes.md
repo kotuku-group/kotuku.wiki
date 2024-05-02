@@ -1,5 +1,3 @@
-# System Error Codes
-
 The following table lists all common error codes and their associated message.
 
 |Name|Description|
