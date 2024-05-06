@@ -1,4 +1,4 @@
-FDL - the Fluid Definition Language - is an Interface Definition Language designed specifically for Parasol.  It is accompanied with a series of tools - idl-c, idl-def and idl-doc, which parse `.fdl` files to produce language headers and user documentation.
+FDL - the Fluid Definition Language - is an Interface Definition Language designed specifically for Parasol.  It is accompanied with a series of tools - `idl-c`, `idl-compile` and `idl-doc`, which parse `.fdl` files to produce language headers and user documentation.
 
 This document describes the definition language itself.  Instruction on how to use the tools is provided in the FDL Tools manual.
 
@@ -38,25 +38,25 @@ The `Function` is a callback that will define the header content, using the func
 
 ## Utility Functions
 
-#### c_include()
+### c_include()
 
 `c_include('<a>', '<b>', ...)`
 
 Use `c_include()` to specify C/C++ headers that must be included when generating C/C++ header output.
 
-#### cpp_include()
+### cpp_include()
 
 `cpp_include('<a>', '<b>', ...)`
 
 Use `cpp_include()` to specify C++ headers that must be included when generating C++ header output.
 
-#### c_insert()
+### c_insert()
 
 `c_insert(String)`
 
 Use `c_insert()` to output C/C++ content when generating C/C++ headers.
 
-#### platform()
+### platform()
 
 `platform(PlatformFilter, Function)`
 
@@ -77,7 +77,7 @@ Generates the following C header:
 #endif
 ```
 
-#### restrict()
+### restrict()
 
 `restrict(Function)`
 
@@ -92,13 +92,13 @@ restrict(function()
 end)
 ```
 
-#### priority()
+### priority()
 
 `priority(Function)`
 
 Use `priority()` to ensure that the content wrapped by `Function` is inserted at the top of the generated header file.
 
-#### privateNames()
+### privateNames()
 
 `privateNames(Values...)`
 
@@ -106,7 +106,7 @@ Use `privateNames()` to name a series of types that are considered private and n
 
 ## Primary Functions
 
-#### hash()
+### hash()
 
 `hash(Prefix, Format, Values...)`
 
@@ -125,7 +125,7 @@ Generates the following C output:
 #define SVF_AZIMUTH 0x52cfd287
 ```
 
-#### flags()
+### flags()
 
 `flags(Prefix, { Options }, Values..., { Manual })`
 
@@ -150,7 +150,7 @@ If a flag has a specific value to be associated with it, this can be achieved as
 
 `NAME = '0x00000000: Description'`
 
-#### enum()
+### enum()
 
 `enum(Prefix, { Options }, Values..., { Manual })`
 
@@ -172,7 +172,7 @@ If more control over flag configuration is required, this can be achieved by end
 
 `NAME = '0x00000000: Description'`
 
-#### const()
+### const()
 
 `const(Prefix, { Options }, { Values... })`
 
@@ -195,7 +195,7 @@ To attach a comment to the value:
 
 `NAME = 'Value: Description'`
 
-#### functionNames()
+### functionNames()
 
 `functionNames(Prefix, Values...)`
 
@@ -209,7 +209,7 @@ functionNames('vec',
    'GenerateRectangle')
 ```
 
-#### struct()
+### struct()
 
 `struct(Name, { Options }, [[ Spec ]], [[ Append ]])`
 
@@ -244,7 +244,7 @@ For information on type definitions, please refer to the Document Formatting man
 
 Structs that are output to C/C++ can be augmented with additional information specified in `Append`.  The information that you provide here will be inserted in its raw form without interpretation from the parser.
 
-#### class()
+### class()
 
 `class(Name, { Options }, [[ Spec ]], [[ Private ]], [[ Append ]])`
 
@@ -286,7 +286,7 @@ Classes that are output to C/C++ can declare internal content for their struct i
 
 Customised content for C++ clients can be added to the class with `Append`.  This feature is typically used for adding C++ specific methods and templates that can aid development, but bear in mind such additions will not be portable to other languages.
 
-#### methods()
+### methods()
 
 `methods(Class, Prefix, { Methods })`
 
@@ -300,3 +300,5 @@ methods('vectorscene', 'Sc', {
    { id=4, name='Debug' }
 })
 ```
+
+Each method must have a corresponding FDL method declared in the source code of the class.  The parser will use this information when building viable function calls for the methods.
