@@ -2,7 +2,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ## Build Process
 
-[Linux Builds](./Linux-Builds.md) | [Windows Builds](./Windows-Builds.md) | [Customising Your Build](Customising-Your-Build.md)
+[Linux Builds](./Linux-Builds) | [Windows Builds](./Windows-Builds) | [Customising Your Build](./Customising-Your-Build)
 
 ## Fluid Guides
 
