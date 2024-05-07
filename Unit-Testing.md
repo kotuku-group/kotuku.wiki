@@ -50,4 +50,4 @@ The `assert()` function can be used to confirm that a value is set correctly, an
 
 Exceptions can otherwise be raised manually with `error()` messages.
 
-A test should not be written in such a way as to intentionally pass through uncaught exceptions.
+A test should not be written in such a way as to intentionally pass through uncaught exceptions, as this implies that something unforeseen has occurred.
