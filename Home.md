@@ -6,21 +6,21 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ## Fluid Guides
 
-[Fluid Reference Manual](Fluid-Reference-Manual.md)
+[Fluid Reference Manual](./Fluid-Reference-Manual)
 
-[Common API](./Fluid-Common-API.md) | [FileSearch API](./Fluid-FileSearch-API.md) | [GUI API](./Fluid-GUI-API.md) | [JSON API](./Fluid-JSON-API.md) | [VFX API](./Fluid-VFX-API.md)
+[Common API](./Fluid-Common-API) | [FileSearch API](./Fluid-FileSearch-API) | [GUI API](./Fluid-GUI-API) | [JSON API](./Fluid-JSON-API) | [VFX API](./Fluid-VFX-API)
 
 ## Tools
 
-[Parasol Cmd Tool](Parasol-Cmd-Tool.md) | [Flute / Unit Testing](./Unit-Testing.md)
+[Parasol Cmd Tool](./Parasol-Cmd-Tool) | [Flute / Unit Testing](./Unit-Testing)
 
 ## Document & API Generation
 
-[Embedded Document Formatting](Embedded-Document-Formatting.md) | [FDL Reference Manual](FDL-Reference-Manual.md) | [FDL Tools](FDL-Tools.md)
+[Embedded Document Formatting](./Embedded-Document-Formatting) | [FDL Reference Manual](./FDL-Reference-Manual) | [FDL Tools](./FDL-Tools)
 
 ## Appendix
 
-[System Error Codes](./System-Error-Codes.md)
+[System Error Codes](./System-Error-Codes)
 
 <!--
 ## Dialogs
