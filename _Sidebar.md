@@ -18,9 +18,9 @@
 * [Parasol Cmd Tool](Parasol-Cmd-Tool.md)
 * [Flute / Unit Testing](./Unit-Testing.md)
 
-### Document & API Generation
+### Doc & API Generation
 
-* [Embedded Document Formatting](Embedded-Document-Formatting.md)
+* [Embedded Document Format](Embedded-Document-Formatting.md)
 * [FDL Reference Manual](FDL-Reference-Manual.md)
 * [FDL Tools](FDL-Tools.md)
 
