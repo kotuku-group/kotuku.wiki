@@ -1,5 +1,3 @@
-# Parasol Wiki
-
 This GitHub Wiki is a community oriented centre for articles and general information on using Parasol.
 
 ## Build Process
