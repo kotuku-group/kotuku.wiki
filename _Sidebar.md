@@ -7,7 +7,6 @@
 ### Fluid Guides
 
 * [Fluid Reference Manual](Fluid-Reference-Manual.md)
-
 * [Common API](./Fluid-Common-API.md)
 * [FileSearch API](./Fluid-FileSearch-API.md)
 * [GUI API](./Fluid-GUI-API.md)
