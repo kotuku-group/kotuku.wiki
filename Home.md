@@ -10,6 +10,8 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Common API](./Fluid-Common-API) | [FileSearch API](./Fluid-FileSearch-API) | [GUI API](./Fluid-GUI-API) | [JSON API](./Fluid-JSON-API) | [VFX API](./Fluid-VFX-API)
 
+[Widgets](./Fluid-Widgets)
+
 ## Tools
 
 [Parasol Cmd Tool](./Parasol-Cmd-Tool) | [Flute / Unit Testing](./Unit-Testing)
@@ -23,15 +25,11 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 [System Error Codes](./System-Error-Codes)
 
 <!--
-## Dialogs
-### Colour Dialog
-### Message Dialog
-### File Dialog
-### View Widget
-
 ## C++ Tutorials
 
-## RIPL Tutorials
+## RIPL Guides
+
+[RIPL Reference Manual](...)
 
 ## Using SVG
 
@@ -39,5 +37,4 @@ Interacting With the Scene Graph
 
 ### Recommendations for UI Development
 ### Calling Fluid Scripts from C++
-
 -->

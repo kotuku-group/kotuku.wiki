@@ -12,6 +12,7 @@
 * [GUI API](https://github.com/parasol-framework/parasol/wiki/Fluid-GUI-API)
 * [JSON API](https://github.com/parasol-framework/parasol/wiki/Fluid-JSON-API)
 * [VFX API](https://github.com/parasol-framework/parasol/wiki/Fluid-VFX-API)
+* [Widgets](https://github.com/parasol-framework/parasol/wiki/Widgets)
 
 ### Tools
 
