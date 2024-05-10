@@ -10,7 +10,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Common API](./Fluid-Common-API) | [FileSearch API](./Fluid-FileSearch-API) | [GUI API](./Fluid-GUI-API) | [JSON API](./Fluid-JSON-API) | [VFX API](./Fluid-VFX-API)
 
-[Widgets](./Fluid-Widgets)
+[Widgets](./Widgets)
 
 ## Tools
 
