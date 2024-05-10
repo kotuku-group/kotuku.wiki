@@ -27,6 +27,10 @@ toolbar = gui.toolbar({
 
 If you require deeper insight on how a certain aspect of a widget works, don't hesitate to view the source code for the API.  The state information for widgets isn't typically documented, but can be learned from the code.  All code is available in its original form and includes comments where needed.
 
+## Index
+
+[Button](#button) | [Checkbox](#checkbox) | [Colour Dialog](#colourdialog) | [Combobox](#combobox) | [Dialog](#dialog) | [Divider](#divider) | [File Dialog](#filedialog) | [File View](#fileview) | [Font Dialog](#fontdialog) | [Icon](#icon) | [Input](#input) | [Menu](#menu) | [Menubar](#menubar) | [Scrollbar](#scrollbar) | [Toolbar](#toolbar) | [Tooltip](#tooltip) | [Window](#window) | [Views](#views)
+
 # Widget Interfaces
 
 ## button
@@ -66,7 +70,7 @@ Valid options are:
 |:-|:-|
 |target|Required.  Refers to a viewport that will contain the checkbox.|
 |label|A label to display next to the checkbox.|
-|events|A table of event triggers.  Supported events: `activate`, `show`, `focus`, `lostFocus`, `enable`, `disable`|
+|events|A table of event triggers.  Supported events are `activate`, `show`, `focus`, `lostFocus`, `enable` and `disable`.|
 |state|`1` = Selected, `0` = Not selected, `-1` = Indeterminate|
 |align|The checkbox icon can be aligned to the `left` or to the `right`.  Defaults to `left`.|
 |width|Width of the checkbox (including any label).|
@@ -94,7 +98,7 @@ Valid options are:
 |:-|:-|
 |popOver|Place the dialog window over the referenced surface.|
 |target|Open the dialog window within the referenced viewport.|
-|modal|Set to true if the dialog box needs to be modal (prevents interaction with other windows).|
+|modal|Set to `true` if the dialog box needs to be modal (prevents interaction with other windows).|
 |path|The initial selection path.|
 |feedback|A callback to receive the user's response to the dialog, using the prototype `function(Colour)`.  The Colour will refer to the user's selected colour in RGB string format, e.g. `128,255,64`.  In the event that the dialog is cancelled, the `Colour` is set to `nil`.|
 |colour|The default colour in `R,G,B` format.|
@@ -224,7 +228,7 @@ Valid options are:
 |minA/B|Minimum pixel size of the A or B side.|
 |maxA/B|Maximum pixel size of the A or B side.|
 |fixedSize|Set if the divider position should remain fixed when the window is resized (default is proportional).|
-|style|Set to 'none', 'default' or 'alt' for an alternative divider style.|
+|style|Set to `none`, `default` or `alt` for an alternative divider style.|
 
 ## filedialog
 
@@ -330,7 +334,7 @@ Valid options are:
 |colour|Preset the font colour.  The default is black.|
 |example|Overrides the example text normally printed in the dialog.|
 |face|Preset the font's face and additional details, using the format `Face:Size:Style:Colour`.  Defaults to `Noto Sans`.|
-|feedback|Refers to a function that will receive the user's response to the dialog.  Must be in the format `function(Dialog, Accepted)`.  `Accepted` is true if the user did not cancel the dialog.  The receiver can query the `Dialog` state to get the user's selection details.|
+|feedback|Refers to a function that will receive the user's response to the dialog.  Must be in the format `function(Dialog, Accepted)`.  `Accepted` is `true` if the user did not cancel the dialog.  The receiver can query the `Dialog` state to get the user's selection details.|
 |pointSize|Preset the size of the font, measured in points.|
 |popOver|Place the dialog window over the referenced surface.|
 |modal|Set to `true` if the dialog box needs to be modal (prevents interaction with other windows).|
@@ -410,21 +414,261 @@ Supported methods:
 |:-|:-|
 |:disable()|Disable user interactivity.|
 |:enable()|Enable user interactivity.|
-<!--
+
 ## menu
+
+`gui.menu({ Options... })`
+
+The menu interface provides a convenient interface for creating and managing menus.
+
+The following example illustrates typical usage:
+
+```
+gui.menu({
+   target = surface,
+   x = 10, y = 10,
+   config = {
+      { item='New File', icon='items/file_new', qualifier='CTRL', key='N', feedback=clicked },
+      { item='Open File', icon='office/documents', qualifier='CTRL', key='O', feedback=clicked }
+   }
+})
+```
+
+Valid options are:
+
+|Option|Description|
+|:-|:-|
+|client|Optional vector deemed responsible for instantiating the menu.  Recommended to enable keyboard navigation for the user.|
+|config|Required.  A list of items for configuring the content of the menu.|
+|noTranslation|If `true`, do not translate menu text to the user's native language.|
+|popup|If `true`, locks the position of the menu to the mouse pointer and also grabs the UI focus.|
+|style|The visual style can be set to `menubar`, `list` or `popup`, according to the purpose of the menu.|
+|target|Optional reference to a surface that will contain the menu.  Viewports are not supported.|
+|x, y|The top-left position of the menu.|
+|width|The preferred width of the menu, in pixels.|
+
+The key-values for the `config` option are as follows:
+
+|Key|Description|
+|:-|:-|
+|item|Name of the menu item.|
+|icon|Icon to display alongside the menu text.|
+|qualifier|The shortcut key qualifer, typically `CTRL` or `ALT`|
+|key|The shortcut key for the menu item.|
+|feedback|A callback function for when the menu item is activated.  Must be in the format `feedback(Menu, Item)`.|
+
+Custom key values are permitted in the config items and will be ignored by the menu interface.  It is recommended that they are prefixed with `c_` to differentiate them from reserved key values.
 
 ## menubar
 
+`gui.menubar({ Options... })`
+
+The MenuBar interface creates and manages the use of items and groups of items in the UI, typically using icons, text or both for item representation.  Each item performs a specific application function that is activated via a callback mechanism.
+
+The following example illustrates typical usage:
+
+```
+gui.menubar({
+   target = viewport,
+   x = 0, y = 0, xOffset = 0,
+   createItems = function(Bar)
+      Bar.addItem(1, 'File', 'devices/harddisk', menuCallback, {
+         { item='New File', icon='items/file_new', qualifier='CTRL', key='N', feedback=clicked },
+         { item='Open File', icon='office/documents', qualifier='CTRL', key='O', feedback=clicked },
+         { item='Reload Document', icon='items/reload', key='F5', feedback=clicked },
+         { item='Save File', icon='items/file_save', qualifier='CTRL', key='S', feedback=clicked }
+      })
+      Bar.addItem(2, 'Edit', 'tools/edit', menuCallback, {
+         { item='Undo', icon='items/undo', qualifier='CTRL', key='Z', feedback=clicked },
+         { item='Redo', icon='items/redo', qualifier='CTRL', key='Y', feedback=clicked },
+         { menu={ text='Clipboard', icon='items/clipboard',
+             items={
+               { item='Cut', icon='tools/cut', qualifier='CTRL', key='X', feedback=clicked },
+               { item='Copy', icon='tools/copy', qualifier='CTRL', key='C', feedback=clicked },
+               { item='Paste', icon='tools/paste', qualifier='CTRL', key='V', feedback=clicked }
+             }
+           }
+         }
+      })
+   end
+})
+```
+
+Valid options are:
+
+|Option|Description|
+|:-|:-|
+|createItems|Required.  A function that will define the items to display in the menubar.|
+|x, y|The top-left position of the menubar.|
+|xOffset|Optional x-offset.  Defaults to `0`.|
+
+The `createItems` function must be provided, and is called when the menubar is performing its layout operation.  The `Bar` parameter refers to the menubar's state, and the client is expected to use it to call `addItem()` for each item requiring representation.
+
+Supported menubar methods are:
+
+|Method|Description|
+|:-|:-|
+|addItem(ID, Name, Icon, Function, Menu)|To be used for the creation of menu items during `createItems`.  The `ID` must be unique.  `Name` will be printed in the menubar.  `Icon` can refer to an icon that will accompany the item, in the format `category/icon`. `Function` will be called if the user chooses the item, and is in the format `function(Bar, Item)`.  `Menu` is a config table that is forwarded to the `menu` interface for creating the menu drop-down.|
+|disableItem(ID)|Disable the item identified by `ID`.|
+|enableItem(ID)|Enable the item identified by `ID`.|
+
 ## scrollbar
+
+`gui.scrollbar({ Options... })`
+
+The Scrollbar interface creates horizontal and vertical scrollbars for moving content within a viewport.
+
+The following example illustrates typical usage:
+
+```
+gui.scrollbar({
+   target = viewport,
+   view   = viewport_view,
+   page   = viewport_page
+})
+```
+
+Valid options are:
+
+|Option|Description|
+|:-|:-|
+|target|Required.  Refers to a viewport that will contain the scrollbar.|
+|view|Required.  A viewport that is within the target and contains the page content.  Note that the dimensions of the view will be controlled by the scrollbar, notably the `XOffset` and `YOffset`, which the client should set to zero.|
+|page|Required.  A viewport within the view.  The page will contain the content for display and must use fixed width and height values.|
+|breadth|Overrides the breadth of the scrollbar in pixel units.|
+|direction|Limits scrolling to `vertical` or `horizontal` if desired.  Both axis are enabled by default.|
+
+Functionality:
+
+|Method|Description|
+|:-|:-|
+|scrollPage(DeltaX, DeltaY)|Move the page by (DeltaX, DeltaY) pixel units.  Movement conforms to view restrictions.|
+|setDynamicPageSize(NominalWidth, MinWidth, Height)|In dynamic page mode, a `NominalWidth` declares the length of the longest item.  The page width is automatically expanded to the view's width in this mode, while `Height` behaves normally.  Setting a `MinWidth` is optional.  It should be noted that this feature is not compatible with horizontal scrolling.|
+|setFixedPageSize(Width, Height)|Defines a fixed page size of `Width` x `Height`.|
+
+Internally the scrollbar code works by monitoring the `FM_PATH_CHANGED` event of the provided `view` and `page`.  The `recalcSlidersFromView()` function is responsible for making adjustments to the scrollbars, and alters their visibility as required.
 
 ## toolbar
 
+`gui.toolbar({ Options... })`
+
+The toolbar interface creates and manages the use of items and groups of items in the UI, typically using icons, text or both for item representation.  Each item performs a specific application function that is activated via a callback mechanism.
+
+The following example illustrates basic usage:
+
+```
+tbar = gui.toolbar({
+   target = viewport,
+   x = 0, y = 0, xOffset = 0,
+   createItems = function(Bar)
+      Bar.addGroup(1, 'Navigation', 2)
+      Bar.addItem(2, 'Root', 'Root Directory', 'devices/harddisk', itemCallback)
+      Bar.addItem(3, 'Parent', 'Parent Folder', 'arrows/arrow_nw', itemCallback)
+      Bar.addGroup(4, 'Clipboard', 3)
+      Bar.addItem(5, 'Cut', 'Cut', 'tools/not_an_icon', itemCallback)
+      Bar.addItem(6, 'Copy', 'Copy', 'tools/copy', itemCallback)
+      Bar.addItem(7, 'Paste', 'Paste', 'tools/paste', itemCallback)
+   end
+})
+```
+
+Valid options are:
+
+|Option|Description|
+|:-|:-|
+|cellMargin|The amount of whitespace at the four edges of each item, measured in pixels.|
+|createItems|Required.  Defines the items that will be displayed in the toolbar.|
+|groupMargin|The amount of margin space assigned to groups.|
+|iconSize|Optional.  The preferred size of the toolbar icons, in pixels.  This determines the overall size of the toolbar.|
+|orientation|Defaults to `horizontal` (left to right item arrangement).  Set to `vertical` for top to bottom.|
+|theme|Set to `light` or `dark` for appropriately coloured icons.|
+|x, y|The x and y coordinates of the toolbar.|
+|xOffset|Optional x offset.  If not defined then the toolbar width is calculated based on the number of items.|
+
+The `createItems` function must be provided, and is called when the toolbar is performing its layout operation.  The `Bar` parameter refers to the toolbar's state, and the client is expected to use it to call `addItem()` for each item requiring representation.
+
+Supported toolbar methods are:
+
+|Method|Description|
+|:-|:-|
+|addBreak()|To be used for the creation of toolbar breaks during `createItems`.  Inserts a visual break between the last item and the next.|
+|addItem(ID, Name, Icon, Function)|To be used for the creation of toolbar items during `createItems`.  The `ID` must be unique.  `Name` will be printed in the toolbar if no `Icon` is specified, and will also appears in tooltips.  `Icon` can refer to an icon that will represent the item, in the format `category/icon`. `Function` will be called if the user chooses the item, and is in the format `function(Bar, Item)`.|
+|addGroup(ID, Name, Span)|To be used for the creation of toolbar groups during `createItems`.  Call this method before adding a series of items that form a natural group.  For instance to group Cut, Copy and Paste items under 'Clipboard', call this method with a `Span` of `3` and then create the three items.|
+|disableItem(ID)|Disable the item identified by `ID`.|
+|enableItem(ID)|Enable the item identified by `ID`.|
+|deselectItem(ID)|Deselect a previously selected item identified by `ID`.|
+|selectItem(ID, Exclusive)|Mark a toolbar item as selected, which results in the toolbar item being drawn with a special background to indicate that the item is active.  If `Exclusive` is true, existing selected items are deselected.|
+
+The returned toolbar interface includes the following read-only key-values:
+
+|Key|Description|
+|:-|:-|
+|viewport|The viewport that hosts the toolbar's UI.|
+
 ## tooltip
 
-## treeview
+`gui.tooltip({ Options... })`
+
+The tooltip interface creates a tooltip on the display that vanishes when the user moves the mouse cursor.
+
+Valid options are:
+
+|Option|Description|
+|:-|:-|
+|text|The text to display inside the tool-tip|
+|icon|Optional icon to display alongside the text.|
+
+The surface representing the tooltip will be readable from the `surface` field.  Early termination of the tooltip is possible by calling the `free()` method.
 
 ## window
--->
+
+`gui.window({ Options... })`
+
+The window interface creates and manages windows in the UI.  The table returned by this interface is tracked as a resource, and will need to be stored in at least one variable to keep the window active.  If all references to the window are cleared, the window will be closed during garbage collection.
+
+Valid options are:
+
+|Option|Description|
+|:-|:-|
+|aspectRatio|If `true`, enforces the aspect ratio defined by the `minWidth` and `minHeight` values.|
+|center|Centers the window on screen if `true`.|
+|client|Readable, defines the client boundaries around the frame.|
+|close|Enables the close widget if `true` (default).|
+|events|A table of event triggers.  Supported events are `show`, `focus`, `lostFocus`, `close`, `minimise` and `maximise`.|
+|focus|If `false`, the window does not automatically receive the focus when displayed.|
+|icon|An icon to display in the titlebar.|
+|insideWidth, insideHeight|Alternative to width and height; defines the internal size of the window.|
+|maximise|Enables the maximise widget if `true` (default).|
+|menubar|Optional configuration for a menubar.|
+|minWidth, minHeight|The minimum acceptable width and height of the client area.|
+|minimise|Enables the minimise widget if `true` (default).|
+|modal|If `true`, the window acts as a modal dialog.|
+|moveToBack|Enables the move-to-back widget if `true` (default).|
+|orientation|Set to `portrait` or `landspace` to indicate orientation when fullscreen.|
+|popOver|Keep the window in front of this surface.|
+|quit|If `true`, sends a quit message to the client application when the window closes.|
+|stickToFront|If `true`, keep the window at the front of the display at all times.|
+|target|Optional reference to a viewport or surface that will contain the window.|
+|title|A label to display in the window titlebar.|
+|width, height|Size of the window.|
+|x, y|The top-left position of the window.|
+
+Available methods are:
+
+|Method|Description|
+|:-|:-|
+|:show()|Display the window if not already shown.|
+|:getClientSize()|Returns the size of the client area as { x, y, width, height }.|
+|:getSize()|Returns the size of the window as { x, y, width, height }.|
+|:hide()|Hide the window and move the user focus to the next active window.|
+|:resize(X, Y, Width, Height)|Alter the window dimensions.  Values can be set to nil to leave them unchanged.|
+|:resizeClientArea(Width, Height)|Alter the internal size of the window and adjust the border automatically.  Values can be set to nil to leave them unchanged.|
+|:minimise()|Minimise the window.|
+|:maximise()|Maximise the window.|
+|:moveToBack()|Move the window to the back of the display.|
+|:moveToFront()|Move the window to the front of the display.|
+|:parentSize()|Return the width _and_ height of the space hosting the window.|
+
 ---
 
 # Views
