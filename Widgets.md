@@ -27,6 +27,23 @@ toolbar = gui.toolbar({
 
 If you require deeper insight on how a certain aspect of a widget works, don't hesitate to view the source code for the API.  The state information for widgets isn't typically documented, but can be learned from the code.  All code is available in its original form and includes comments where needed.
 
+## Events
+
+Many widgets support event triggers through an optional `event` setting.  This can be leveraged to receive notification of events such as user hovering and focus changes.  Here's an example that would work for almost any widget:
+
+```
+events = {
+   activate = function(Widget, Event)
+      print('The widget has been actived.')
+   end,
+   focus = function widgetFocus(Widget)
+      print('User gave focus to this widget.')
+   end
+}
+```
+
+Events are standardised, and follow the function protoype `function(Widget, { Event })` where `Event` contains key values relating to what occurred, if applicable.  Standardisation means you are free to use the same function across many different widget types if desired.
+
 ## Index
 
 [Button](#button) | [Checkbox](#checkbox) | [Colour Dialog](#colourdialog) | [Combobox](#combobox) | [Dialog](#dialog) | [Divider](#divider) | [File Dialog](#filedialog) | [File View](#fileview) | [Font Dialog](#fontdialog) | [Icon](#icon) | [Input](#input) | [Menu](#menu) | [Menubar](#menubar) | [Scrollbar](#scrollbar) | [Toolbar](#toolbar) | [Tooltip](#tooltip) | [Window](#window) | [Views](#views)
