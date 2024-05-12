@@ -12,6 +12,10 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Widgets](./Widgets)
 
+## RIPL Guides
+
+[RIPL Reference Manual](./RIPL-Reference-Manual)
+
 ## Tools
 
 [Parasol Cmd Tool](./Parasol-Cmd-Tool) | [Flute / Unit Testing](./Unit-Testing)
@@ -26,10 +30,6 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 <!--
 ## C++ Tutorials
-
-## RIPL Guides
-
-[RIPL Reference Manual](...)
 
 ## Using SVG
 
