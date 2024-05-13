@@ -271,11 +271,11 @@ If the element belongs to a custom style `list`, the `value` attribute must be s
 |Attrib|Type|Description|
 |:-|:-|:-|
 |align|string|Determines the alignment of content within the paragraph.  The default is `left`.  Valid values are `left`, `center` and `right`|
-|font-size|unit|The size of the font face to apply to the paragraph.|
-|font-face|string|The name of a font face to apply to the paragraph.|
-|font-fill|painter|Defines an SVG-style fill operation to apply to the paragraph's text.|
-|font-style|string|Changes the font style to `bold`, `italic` or `bold italic`.|
-|indent|unit|Number of units from the left-hand side to indent the paragraph content.|
+|font-size|unit|The size of the font for this paragraph.|
+|font-face|string|The name of a font face for this paragraph.|
+|font-fill|painter|The fill operation to use when rendering text.|
+|font-style|string|Sets the font style to `bold`, `italic` or `bold italic`.|
+|indent|unit|Indent the paragraph by this amount of whitespace.|
 |kerning|unit|TBA|
 |leading|unit|The leading ratio adjusts the amount of vertical white space that is inserted prior to the paragraph content.  It has precedence over the `v-spacing` value.  If no content precedes the paragraph, the `leading` value is ignored.  This makes the leading ratio ideal for headlines, where no space is desirable at the top of the page, but is needed to clearly separate a headline from preceding content.|
 |line-height|unit|Declares the vertical advance from one line to the next when a wordwrap occurs.  Expressed as a multiplier, `1.0` is the default.|
@@ -319,7 +319,7 @@ The inclusion of SVG support is not intended for direct graphics rendering as su
 
 ## use
 
-The `use` element allows SVG `<symbol>` declarations to be injected directly into the parent viewport (e.g. table cells).  SVG graphics that are created in this way are treated as dynamically rendered background graphics.  All other content will be laid directly over the top, with no clipping considerations.
+The `use` element allows SVG `<symbol>` declarations to be injected directly into the parent viewport (e.g. table cells).  SVG graphics that are created in this way are treated as dynamically rendered background graphics.  Regular content will be laid directly over the top, with no clipping considerations.
 
 If more sophisticated inline or float embedding is required, consider using the [`image`](#image) element.
 
@@ -332,9 +332,9 @@ If more sophisticated inline or float embedding is required, consider using the 
 |:-|:-|:-|
 |function|function|Required.  Refers to the function that will be called.|
 
-Use this element to call a function _during the parsing_ of the document.  All attributes other than `function` are treated as parameters and passed in order of appearance.
+Use this element to call a function _during the parsing_ of the document.  All attributes other than `function` are treated as parameters, and will be passed to the function in order of appearance.
 
-For convenience, it is possible to set variables for the target script by prefixing attribute names with an underscore.
+For convenience, it is possible to set variables for the target script by prefixing attribute names with an underscore.  These will not be passed to the `function`.
 
 To call a function that isn't in the default script, use the naming convention `script.function`.
 
