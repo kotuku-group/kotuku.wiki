@@ -1,4 +1,4 @@
-## idl-c
+# idl-c
 
 The idl-c script is the primary parser for FDL files, producing essential C++ headers and auto-generating interface definitions based on class and module specs.  It also generates XML documentation by way of the idl-doc extension.
 
