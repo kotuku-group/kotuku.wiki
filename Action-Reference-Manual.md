@@ -1,12 +1,26 @@
-Actions are an implementation of the design-by-contract approach to object orientation.  Common activities such as showing and hiding an object on the display, or reading and writing data, all have their own action interface.  The 'contract' exists in the strict objectives of each action, as documented here.  For instance, calling `Show` on a UI object will make it visible, in-line with our expectations.  If an action isn't applicable to the object, the contract is unsupported, and the call does nothing.
+Actions are an implementation of the design-by-contract approach to object orientation.  Common activities such as showing and hiding an object on the display, or reading and writing data have been given a dedicated action interface.  The 'contract' exists in the strict objectives of each action, as documented in this manual.  For instance, calling `Show` and `Hide` actions on a UI object will change its visibility as one would expect.  
+
+If an action isn't applicable to an object, calling it is legal but will do nothing.
 
 This document describes the available action interfaces, including the expectations of behaviour for the client, as well as implementation details of each contract.
 
 Where necessary, classes will often clarify the details of how they support their actions.  These details are documented in the class manuals.
 
+# Action Interfaces
+
+The Core API provides multiple functions for action related tasks.  `Action()` is used to make immediate calls, and requires an object pointer.  `ActionThread()` launches the action in a separate thread and returns immediately.  `QueueAction()` is a pure messaging function, requiring only the object UID and delaying the call until the next message processing cycle.  The aforementioned functions are documented completely in the Core API.
+
+For C++ users, additional macros are also provided.  All actions listed in this document will have an associated stub function prefixed with `ac`.  For example, `acShow(Object)` and `acSetKey(Object, Key, Value)`.  Automated header generation also ensures that relevant methods are created at class level, meaning `Object->show()` and `Object->setKey(Key, Value)` are similarly valid.
+
+Fluid users can call actions by with the `ac` prefix, in this case `object.acShow()` and `object.acSetKey(Key, Value)` would be equivalent to the C++ counterpart.
+
+Run-time inspection is supported with the Core API's `CheckAction()` function, which confirms if an object's class supports a given action.  The `ActionList()` function provides insight into all known actions and their parameters.
+
+Finally, the `SubscribeAction()` function provides a monitoring feature that will call a custom function whenever a given action has been executed for a target object.
+
 # Action Index
 
-[`Activate`](#activate) [`Clear`](#clear) | [`Clipboard`](#clipboard) | [`CopyData`](#copydata) | [`DataFeed`](#datafeed) | [`Deactivate`](#deactivate) | [`Disable`](#disable) | [`DragDrop`](#dragdrop) | [`Draw`](#draw) | [`Enable`](#enable) | [`Flush`](#flush) | [`Focus`](#focus) | [`Free`](#free) | [`GetVar`](#getvar) | [`Hide`](#hide) | [`Init`](#init) | [`Lock`](#lock) | [`Move`](#move) | [`MoveToBack`](#movetoback) | [`MoveToFront`](#movetofront) | [`MoveToPoint`](#movetopoint) | [`Next`](#next) | [`Prev`](#Prev) | [`Query`](#query) | [`Read`](#read) | [`Redimension`](#redimension) | [`Redo`](#redo) | [`Refresh`](#refresh) | [`Rename`](#rename) | [`Reset`](#reset) | [`Resize`](#resize) | [`SaveImage`](#saveimage) | [`SaveSettings`](#savesettings) | [`SaveToObject`](#savetoobject) | [`Scroll`](#scroll) | [`ScrollToPoint`](#scrolltopoint) | [`Seek`](#seek) | [`SelectArea`](#selectarea) | [`SetField`](#setfield) | [`SetVar`](#setvar) | [`Show`](#show) | [`Signal`](#signal) | [`Sort`](#sort) | [`Undo`](#undo) | [`Unlock`](#unlock) | [`Write`](#write)
+[`Activate`](#activate) [`Clear`](#clear) | [`Clipboard`](#clipboard) | [`CopyData`](#copydata) | [`DataFeed`](#datafeed) | [`Deactivate`](#deactivate) | [`Disable`](#disable) | [`DragDrop`](#dragdrop) | [`Draw`](#draw) | [`Enable`](#enable) | [`Flush`](#flush) | [`Focus`](#focus) | [`Free`](#free) | [`GetKey`](#getkey) | [`Hide`](#hide) | [`Init`](#init) | [`Lock`](#lock) | [`Move`](#move) | [`MoveToBack`](#movetoback) | [`MoveToFront`](#movetofront) | [`MoveToPoint`](#movetopoint) | [`Next`](#next) | [`Prev`](#Prev) | [`Query`](#query) | [`Read`](#read) | [`Redimension`](#redimension) | [`Redo`](#redo) | [`Refresh`](#refresh) | [`Rename`](#rename) | [`Reset`](#reset) | [`Resize`](#resize) | [`SaveImage`](#saveimage) | [`SaveSettings`](#savesettings) | [`SaveToObject`](#savetoobject) | [`Scroll`](#scroll) | [`ScrollToPoint`](#scrolltopoint) | [`Seek`](#seek) | [`SelectArea`](#selectarea) | [`SetField`](#setfield) | [`SetKey`](#setkey) | [`Show`](#show) | [`Signal`](#signal) | [`Sort`](#sort) | [`Undo`](#undo) | [`Unlock`](#unlock) | [`Write`](#write)
 
 # Internal Actions
 
@@ -58,7 +72,6 @@ The overall state of the object will normally remain intact - so clearing a file
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Clipboard|OBJECTID|Must refer to a valid `Clipboard` object.|
 |Mode|CLIPMODE|The mode that will be used to shift data between the target object and clipboard system.|
 
 The `Clipboard` action is used on objects for the purpose of shifting data between them and the clipboard system.  Generally, clients should only use this action when the user has done something that requires it to be called, for instance, holding the `CTRL+C` keys to make a copy operation.
@@ -75,7 +88,7 @@ The specifics of how a target object interacts with a clipboard is down to the d
 
 ### Implementation Details
 
-Supporting the system-wide clipboard service requires code to be written for the `Clipboard` action.  This action is closely related to the `Clipboard` class, as you will be passed a `Clipboard` object and will be expected to interact with it. The `Mode` reflects the type of action that needs to be performed.
+Supporting the system-wide clipboard service requires code to be written for the `Clipboard` action.  This action is closely related to the `Clipboard` class, which you will need to instantiate as necessary. The `Mode` reflects the type of action that needs to be performed.
 
 Copy and cut operations are identical, apart from the fact that cutting data will require you to delete the information after pasting it into the clipboard. To copy data to a clipboard, use any of the mechanisms supported by the `Clipboard` class, such as the `AddText()` method.  Please refer to the documentation for the `Clipboard` class for more information.
 
@@ -87,7 +100,7 @@ To paste data from a clipboard into one of your objects, call the `GetFiles()` m
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Dest|OBJECTID|The unique ID of the destination object.|
+|Dest|OBJECTPTR|The unique ID of the destination object.|
 
 The `CopyData` action is used to copy data between objects.  To execute the copy process, call the `CopyData` action on the _source_ object, and set the `Dest` to  the object that you are copying the data to.  If the  source object does not recognise the destination object type, it will make calls to the [`Write`](#Write) action to copy the data across.  If it does understand the destination object type, it may make an 'intelligent' copy.  For instance, when copying the data from one Bitmap to another, the image source will be _drawn_ to the destination.
 
@@ -108,7 +121,7 @@ ERROR acDataText(Object, CSTRING Buffer)
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Object|OBJECTID|Must refer to the unique ID of the object that you represent.  If you do not represent an object, set this parameter to the current task ID.|
+|Object|OBJECTPTR|Must refer to the unique ID of the object that you represent.  If you do not represent an object, set this parameter to the current task ID.|
 |Datatype|DATA|The type of data being sent.|
 |Buffer|APTR|The data being sent to the target object.|
 |Size|LONG|The size of the data in `Buffer`.|
@@ -196,7 +209,7 @@ Support for the `Disable` action should also be matched with support for the [`E
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Source|OBJECTID|Refers to the object containing the source data.|
+|Source|OBJECTPTR|Refers to the object containing the source data.|
 |Item|LONG|An item ID, relevant to the source object.|
 |Datatype|DATA|The type of data represented by the source item.|
 
@@ -260,14 +273,14 @@ To support drag and drop, do not write a routine specifically targeting the `Dra
 ## Draw
 
 ```
-ERROR acDrawArea(Object, DOUBLE X, DOUBLE Y, DOUBLE Width, DOUBLE Height)
+ERROR acDrawArea(Object, LONG X, LONG Y, DOUBLE LONG, LONG Height)
 ERROR acDraw(Object)
 ```
 
 |Name|Type|Description|
 |:-|:-|:-|
-|X, Y|DOUBLE|The position of the region to be drawn.|
-|Width, Height|DOUBLE|The size of the region to be drawn.|
+|X, Y|LONG|The top-left position of the region to be drawn.|
+|Width, Height|LONG|The size of the region to be drawn.|
 
 This action will draw an object's graphics, either to the video display or to a virtual drawing space, according to the object state and class specifications.  If the object is not linked to a drawable area, or if the object belongs to a non-graphical class, calling this action will usually have no effect and an error code will be returned.
 
@@ -321,119 +334,125 @@ If your class needs to be informed when one of its objects has lost the focus, s
 
 ## Free
 
-`ERROR acFree(Object)`
+`ERROR FreeResource(Object)`
 
-When an object is no longer required, it can be removed as a resource via the `Free` action.  If the object has one or more child objects attached to it, they will also be removed as a result of calling this action.  Once the object has been freed from the system, remove any UID or pointer references to it as a measure of bug prevention.
+Objects are permanently removed with the `Free` action, which is achieved via a call to `FreeResource()`.  If the object has one or more child objects attached to it, they will also be removed as a result of calling this action.  After calling `Free`, remove any UID and pointer references to the object as a measure of bug prevention.
 
-It is important to note that if you have an exclusive lock on the object at the time of calling the `Free` action,  the object will only be marked for deletion.  This means that the object will continue to remain in memory until the last lock is removed.
+If an exclusive lock is active at the time of calling `Free`,  the object will be _marked for deletion_ only.  The object will not be permanently removed until the last lock is released.
+
+__NOTE:__ The means of terminating an object can vary between languages.  C++ uses `FreeResource()`, while in Fluid, objects are manually terminated with the `obj:free()` interface, or automatically via garbage collection.  The specifics of this should be documented in your language of choice.
 
 ### Implementation Details
 
-This critical function is essential to all classes that allocate resources.  It is correctly implemented by removing all resources that were created during an object's life-cycle.
+`Free` support is essential for all classes that allocate resources.  It is correctly implemented by removing all resources that were created during an object's life-cycle.
 
-Sub-classes only need to support this action if their code makes allocations on top of those made by the base class.
-
-To prevent allocations between a base-class and sub-class from being confused, the fields that reference resources should be driven to `NULL` after their termination.  Remember that if your sub-class requires its own private data fields, the `prvChild` field is available to be taken advantage of.
+Sub-classes need to support this action if their code tracks resources seperately to the base class.  To prevent allocations between a base-class and sub-class from being confused, the fields that reference resources should be driven to `NULL` after their termination.  If your sub-class requires its own private data area for resource management, the `ChildPrivate` field is available for this purpose.
 
 ## FreeWarning <!-- Private -->
 
-Used for receiving an early warning before an object is freed.
+This is an internal action that is used for receiving a warning prior to an object being freed.  It should never be called from client code.
 
 ### Implementation Details
 
-This action can be useful in rare circumstances where you might want to prevent an object from being freed from the system.  Usually when an object has the Free action called upon it then the situation is terminal, but you can circumvent this by creating a FreeWarning support routine.
+`FreeWarning` is useful for preventing an object from being terminated when it is in an unready state.  This is achieved by returning an error code of `ERR::InUse`.  All other error codes are ignored.
 
-If you support the FreeWarning action then the termination process will call your routine to check if it is possible to free the object.  If you return an error code of `ERR::InUse`, then the object's termination will be aborted.  Any other error code that you return will cause the object to be removed as normal.
+If an object is in a `collecting` state, for instance if the app is shutting down, then it will not be possible to abort termination.  If this is an important factor for your code, use the C++ `collecting()` method to verify the object's state.
 
-## GetVar
+## GetKey
 
-`ERROR acGetVar(Object, STRING Field, STRING Buffer, LONG Size)`
+`ERROR acGetKey(Object, STRING Key, STRING Value, LONG Size)`
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Field|STRING|The name of the field value that is to be obtained.|
-|Buffer|STRING|Pointer to a buffer space large enough to hold the retrieved value.|
+|Key|STRING|The name of a key value.|
+|Value|STRING|Pointer to a buffer space large enough to hold the retrieved value.|
 |Size|LONG|Indicates the byte size of the Buffer.|
 
-The GetVar action is used to retrieve object fields that are not officially listed as part of an object's structure.  Generally the objects that are created by the Core will have all of their fields defined by the class specification that they originate from, allowing you to access them through `GetField()` and `SetField()` functionality.  However,  there are cases where  dynamic field manipulation is required, and this is what both the `GetVar` and [`SetVar`](#SetVar) actions are for.
+The `GetKey` action is used to retrieve custom key-values from an object.  Keys can either be functional, as is the case for `XML`'s xpath support, or they can be created by the client using [`SetKey`](#SetKey).
 
-Unless an object has specially documented behaviour for `GetVar` support, this action is only able to retrieve fields that have previously been set through a call to [`SetVar`](#SetVar).  Variable fields are always handled as strings for ease of use, so if you need to store integers or floating point numbers you will need to convert them to and from their equivalent string values (the Strings module provides various functions for this purpose).
+To retrieve a key-value, set the `Key` and use `Value` to point to a buffer large enough to hold the string that is expected.  The `Size` declares the maximum number of bytes that can be written to `Value`, including the null terminator.
 
-To retrieve a variable field, set the `Field`, then the `Buffer` parameter to point to an area of reserved space that is large enough to hold the string that you expect to receive.  The `Size` parameter must be set to the total size of the provided buffer in order to prevent an overflow from occurring.
-
-If the requested field does not exist, the `ERR::UnsupportedField` error code will usually be returned from the object's class.
+If the requested key doesn't exist, `ERR::UnsupportedField` will typically be returned from the object's class.
 
 ### Implementation Details
 
-If your class design allows for variable fields then you will need to support this action.  A 'variable field' is a field that is not officially listed as part of an object's structure.  This provides a great way of being able to store miscellaneous data through the standard field mechanisms, or for supporting special field descriptors.  The GetVar action is specifically used for the retrieval of variable field data, while the SetVar action is used for creating and setting variable fields.
+If your class design allows for key-values then you will need to support `GetKey`.  This can include support for functional keys, which are key names that are documented in advance and backed by coded functionality.  The `XML` class is one such example that does this to support the xpath standard.
 
-If this action is called then you will be provided with information on the field name and a string Buffer that you need to write the data to.  The Size parameter defines the length of the Buffer - you must be careful not to write out more data than the Buffer can hold or you can crash the process.  If you do not have any record of the specified Field, return an error code of `ERR::UnsupportedField`. Otherwise, write the field data to the buffer and return `ERR::Okay`.  If there is not enough buffer space to write out the value, just make do with the space that is available and return `ERR::Okay` anyway (if necessary, you can print a warning to the debugger).
+If the requested `Key` does not exist, return an error code of `ERR::UnsupportedField`.
 
-Please note that if you support this action then it is recommended that you provide a reasonable amount of documentation so that the developer knows just how your class supports variable fields.
+Use the `Size` parameter to prevent overwriting the `Value` buffer.  If there is insufficient space, clip the outgoing string and return `ERR::Okay` (a warning message printed to the log may be advised).
+
+Adequate documentation for the client is strongly recommended when supporting this action.
 
 ## Hide
 
 `ERROR acHide(Object)`
 
-Hiding is an action that is used to remove objects from the sight of the user. Examples of this include hiding Screen and File objects. After you have hidden an object, call the [`Show`](#Show) action if you need to make it visible again.
+Hiding is used to remove objects from the sight of the user. Examples of this include hiding `Vector` and `File` objects.  Use the [`Show`](#Show) action to make the object visible again.
 
 ### Implementation Details
 
-If your class is designed to create objects that are 'visible' to the user (for example, a GUI class) then you may also want to provide a way to make it invisible.  You can do this by providing support for the Hide action.  It is recommended that you also support the Show action so that it is possible to make a hidden object visible again.
+If a class represents objects that are visible to the user (for example, a UI class) then being able to control that visibility is usually necessary.  
+
+If the visible state of the object is already hidden, do nothing and return `ERR::Okay`.
+
+Hiding a graphics object can trigger a redraw of the display, but this is at your discretion.  Documenting whether or not the changes will be immediately visible is advised.
+
+`Hide` and `Show` should always be supported in tandem as expected by the client.
 
 ## Init
 
 `ERROR acInit(Object)`
 
-This action  initialises objects so that they can be used for their intended purpose. The process of initialisation is   compulsory, and  _you may not use any other actions on an object until it has been initialised_.  Exceptions to this rule only apply to the [`Free`](#Free), [`GetVar`](#GetVar) and [`SetVar`](#SetVar) actions.
+This action  initialises objects so that they can be used for their intended purpose. The process of initialisation is   compulsory, and  _you may not use any other actions on an object until it has been initialised_.  Exceptions to this rule only apply to the [`Free`](#Free), [`GetKey`](#GetKey) and [`SetKey`](#SetKey) actions.
 
-If the initialisation of an object fails due to a support problem (for example, if you ask a `Picture` object to load a JPEG file when it only supports IFF), the Init action will look for a sub-class that can handle the data. If a sub-class that can provide ample support exists, a partial transfer of ownership will occur and the object's management will be shared between both the base class and the sub-class.
+If the initialisation of an object fails due to a support problem (for example, if you ask a `Picture` object to load a TIFF image when it only supports PNG), the `Init` action can look for a sub-class that handles the data. If a supporting sub-class exists, a partial transfer of ownership will occur and the object's management will be shared between both the base-class and the sub-class.
 
-If an object does not support the data or specifications that have been set for it,  an error code of `ERR::NoSupport` will be returned to indicate that the base class does not support the object data.
+Part of the initialisation process is to check a client's configuration settings up-front, and a suitable error code will be returned if these checks are failed.
+
+C++ users can check the initialisation state of an object by calling its `initialised()` method.
 
 ### Implementation Details
 
 This action is called when a program initialises an object that belongs to your class.  The purpose of this action is to prepare the object for the necessary handling for other actions such as `Draw`, `Activate`, `Show` etc.
 
-If your class is data-centric, then in cases where you cannot handle the data (e.g. an IFF class tries to interpret a JPEG file) then your routine must undo any changes it has made to the object's structure.  You must then return an error code of `ERR::NoSupport`. This will cause the initialisation management routine to look for a sub-class that can support the object correctly.  If the object was recognised but initialisation fails due to a system  error or similar, then any error-code can be returned (except for `ERR::NoSupport` and `ERR::Okay`). This will cause the initialisation action to fail immediately and return to the program.
+Data-centric classes that fail to recognise the source data should always return `ERR::NoSupport` (e.g. a PNG class cannot process a JPEG file).  Your code should also strive to keep the object state untarnished.  The initialisation manager will look for a sub-class that can support the object correctly.  If your class supports the data but initialisation fails due to a system  error or similar, return any error-code other than `ERR::NoSupport` and `ERR::Okay`. This will cause the initialisation process to fail immediately and return to the program.
 
-It is highly recommended that before proceeding with full initialisation of an object, you always check the data sources and ensure that you understand them. If you check the data near the middle or end of your routine, you may make things difficult to undo if you find that you need to return `ERR::NoSupport`.
+It is a requirement that the object state is sufficiently validated when `Init` is called.  Do not assume that the object is configured correctly by the client.
 
-You must never free your object while inside the initialisation routine. If your routine fails then the object will be freed at a time when it is appropriate to do so.
+Never free an object from inside its own initialisation routine; this is a matter for the client.
 
 ## Lock
 
 `ERROR acLock(Object)`
 
-The Lock action can be used on an object when you don't want it to be physically moved or deleted for a short period of time.  The most common example of locking under any system is in the file system. For instance, locking a file prevents it from being deleted or moved to a new location, which is useful if you want it to stay in one place while you are reading or writing to it.
+The `Lock` action can be used on an object when you don't want it to be moved, deleted or otherwise altered by other processes for a period of time.  This is commonly needed for files.
 
-The original and any subsequent calls to  Lock must be matched with  calls to the [`Unlock`](#Unlock) action, because locks will nest.  Once all locks have been removed,  the ability to physically manipulate the object  becomes available again.  The following conditions apply to locking behaviour:
+Each initial and subsequent calls to Lock must be matched with calls to the [`Unlock`](#Unlock) action, because locks will nest.  Once all locks have been removed, manipulation of the object is possible again.  The following conditions apply to locking behaviour:
 
-* Other tasks _may_ be able to gain limited access to the object's data after you have locked it (e.g. locking a file may prevent writing, but other tasks could still read the file). The object you are attempting to lock should have specific documentation on this. If it doesn't, work on  the assumption that other tasks will have some limited access to the object's data.
-* The object will be fixed in place and cannot be moved or deleted, even by your own task, until it is unlocked.
-* If you [`Free`](#Free) a locked object, its class will  automatically reverse all locks that exist at the time of termination.
+* Other tasks _may_ be able to gain limited access to the object's data after you have locked it (e.g. locking a file may prevent writing, but other processes could still read the file). The class should document this behaviour.  If it doesn't, work on the assumption that other processes will have read access to the object's data.
+* The object will be fixed in place and cannot be moved or deleted, even by your own process, until it is unlocked.
+* If you [`Free`](#Free) a locked object, its class will automatically reverse all locks that exist at the time of termination.
 
-Please be aware that locking an object and gaining exclusive access to an object are not the same thing.  To clarify, the `AccessObject()` function is used to gain exclusive, temporary access to the use of an object.  On the other hand, an object's locking behaviour is always defined by the controlling class,  which does not affect access to the object itself, although it can affect access to the physical data or equivalent representation of the object.
+Please be aware that the `Lock` action and `LockObject()` are functionally very different.  To clarify, the `LockObject()` function is used to gain exclusive, temporary access to the use of an object's interface.  It has no impact on the material use of the underlying data that the object might be referencing.
 
 ### Implementation Details
 
-Locking is provided for developers that want to prevent objects from physically moving position (e.g. files and directories) and prevents tasks from performing certain actions and changes to an object. Locks can either be shared or exclusive to tasks, depending on what is suitable for the object.
+Locking is provided for developers that need to prevent object data from being altered. Locks can either be shared or exclusive to processes, depending on what is suitable for the object and its class.
 
-As a result of locking, the object will be fixed in place and cannot be moved or deleted, even by the task that holds the lock, until the object is unlocked with the Unlock action.  As the class programmer, you have a responsibility to enforce  your own rules to support locks.  Feel free to place other restrictions on the object where appropriate.
+As a result of locking, the object will be fixed in place and cannot be moved or deleted, even by the process that holds the lock, until the object is unlocked with the `Unlock` action.  As the developer, you have a responsibility to enforce  your own rules to support locks.  Feel free to place other restrictions on the object where appropriate.
 
-It is extremely important that you document the behaviour of locking for your particular object. The issue of shared/exclusive locking on public objects is an important issue for you to consider.
+Detailed documentation on locking behaviour is strongly recommended for the client.
 
-You must also support the [`Unlock`](#Unlock) action, this is the only way that you can receive information on the unlocking of an object.
+Supporting the [`Unlock`](#Unlock) action is required in tandem with `Lock`.  Multiple locking calls are expected to nest, and a counter should be used to ensure that this is the case.
 
 ## LostFocus <!-- Private -->
 
-This is an internal action managed by the `Surface` class.
+This is an internal action managed by the `Surface` class.  It should never be called by the client.
 
 ### Implementation Details
 
-This action is usually called on drawable objects (e.g. Surface objects) when the user stops interacting with them and takes an interest in other objects.  Your class should only support this action if it is used in an area that is in close proximity to the user's actions.
-
-If your class requires notification when a drawable object has lost the focus, do not write support for the LostFocus action.  You should instead use the `SubscribeAction()` function to listen to the LostFocus action of the drawable object that you are interested in.
+This action is automatically called on `Surface` objects when they lose the user focus.  Other UI classes are not expected to support it.
 
 ## Move
 
@@ -441,49 +460,47 @@ If your class requires notification when a drawable object has lost the focus, d
 
 |Name|Type|Description|
 |:-|:-|:-|
-|DeltaX|DOUBLE|The amount of units  to move along the horizontal axis.|
-|DeltaY|DOUBLE|The amount of units to move along the vertical axis.|
-|DeltaZ|DOUBLE|The amount of units to move along the Z axis.|
+|DeltaX, DeltaY, DeltaZ|DOUBLE|The number of units to move along each axis.|
 
-The Move action is  provided to move graphical objects to new coordinates within drawable areas.  The result of moving an object is determined by the object's current coordinates in combination with the unit changes that you want to apply.  For instance, if the object is at position (43x, 95y) and you apply movement parameters of (-3x, 2y, 0) then the object will be moved to position (40x, 97y).  If you need to know the current coordinates of an object in order to move it to a specific location, read its X and Y fields to determine its current position.
+The `Move` action is provided to move graphical objects to a new position.  Coordinates are specified as a delta, so the current position of the object will be taken into account.  If the current coordinates of an object are needed to compute the desired target position, reading the `X` and `Y` fields is the most typical way of doing so.
 
-Please note that while most graphical objects will support the ability to be moved on the X and Y axis, the DeltaZ parameter is ignored unless the object supports 3 dimensional space.
+Note: The `DeltaZ` parameter is ignored if the target does not support three dimensions.
+
+The [`MoveToPoint`](#MoveToPoint) action may also be available as an alternative choice to `Move`, and uses absolute positioning.
 
 ### Implementation Details
 
-If your class supports a coordinate system (this is typically the case for all graphical classes) then you should support the Move action.  Movement originating from this action is relevant to the current position of the object, rather than being based on absolute coordinates.  If for example a program wishes to move your object 5 units to the left, it will set the DeltaX parameter to -5 and the other parameters to zero.
+If a class supports a coordinate system (typically the case for all graphics classes) then supporting the `Move` action is advised.  Movement is achieved with delta values, so the current X, Y and Z positions will need to be tracked and available to the client via equivalent field values.
 
-If there is a limit as to how far an object can move in any direction, you can limit its movement by reducing the number of units if they would place the object in an out-of-bounds position.  For example, if an object is at position (15,18) and a program wants to move it 40 units upwards, you could reduce that value to 18 units if you wanted to prevent the object moving into negative space.  You should still return an error code of `ERR::Okay` in such a case.
-
-In conjunction with your support of the Move action, your class definition should define X and Y fields if it is 2-dimensional and a Z field if it is 3-dimensional.  If you do not support these standard fields then it will be difficult for a program to determine the position of your objects.
+If there is a limit as to how far an object can move in any direction, keeping the object to the edge of its bounds is permitted.  You should still return an error code of `ERR::Okay` in cases where it was not possible to move by the requested amount.
 
 ## MoveToBack
 
 `ERROR acMoveToBack(Object)`
 
-The MoveToBack and MoveToFront actions are used for shuffling objects to the back or front of their containers. Generally this is applied to graphical classes, but  other class types can support these actions for  more obscure purposes  (sorting for example).
+The `MoveToBack` and `MoveToFront` actions are used for shuffling objects to the back or front of their containers. Generally this is applied to graphics classes, but other class types can support these actions for sorting purposes.
 
-In some instances it may not be possible for an object to be moved completely to the front or back, in which case the object can only move as close to the requested position as possible.  This situation will often occur when  groups of  objects are locked at specific positions, preventing others from getting ahead of them.
+In some instances it may not be possible for an object to be moved completely to the front or back, in which case the object will move as close to the requested position as possible.  This situation will typically occur when groups of objects are locked to their position, preventing others from being promoted ahead of them.
 
 ### Implementation Details
 
-In many instances where displayable objects are on screen, the graphics will inevitably overlap each other.  If you support the MoveToBack and MoveToFront actions, you can provide the developer with some assistance in the arrangement of an object in relation to other objects.
+Support `MoveToBack` and `MoveToFront` to allow the client to make adjustments to the sort order of overlapping objects.
 
-If your class supports the Lock action, it may be best for a locked object to hold its position when the MoveToBack action is called.  Whether you decide to do this or not is up to you, so document the class' behaviour in this area.
+If your class supports the `Lock` action, it may be appropriate for locked objects to hold their position when at the front of the queue.  This is a design choice, so documenting the class' behaviour in this area is recommended.
 
 ## MoveToFront
 
 `ERROR acMoveToFront(Object)`
 
-The MoveToBack and MoveToFront actions are used for shuffling objects to the back or front of their containers. Generally this is applied to graphical classes, but  other class types can support these actions for  more obscure purposes  (sorting for example).
+The `MoveToBack` and `MoveToFront` actions are used for shuffling objects to the back or front of their containers. Generally this is applied to graphics classes, but other class types can support these actions for sorting purposes.
 
-In some instances it may not be possible for an object to be moved completely to the front or back, in which case the object can only move as close to the requested position as possible.  This situation will often occur when  groups of  objects are locked at specific positions, preventing others from getting ahead of them.
+In some instances it may not be possible for an object to be moved completely to the front or back, in which case the object will move as close to the requested position as possible.  This situation will typically occur when groups of objects are locked to their position, preventing others from being promoted ahead of them.
 
 ### Implementation Details
 
-In many instances where displayable objects are on screen, the graphics will inevitably overlap each other.  If you support the `MoveToBack` and `MoveToFront` actions, you can provide the developer with some assistance in the arrangement of an object in relation to other objects.
+Support `MoveToBack` and `MoveToFront` to allow the client to make adjustments to the sort order of overlapping objects.
 
-If your class supports the `Lock` action, it may be best for a locked object to hold its position when the MoveToFront action is called.  Whether you decide to do this or not is up to you, so document the class' behaviour in this area.
+If your class supports the `Lock` action, it may be appropriate for locked objects to hold their position when at the front of the queue.  This is a design choice, so documenting the class' behaviour in this area is recommended.
 
 ## MoveToPoint
 
@@ -491,65 +508,66 @@ If your class supports the `Lock` action, it may be best for a locked object to 
 
 |Name|Type|Description|
 |:-|:-|:-|
-|X|DOUBLE|The horizontal coordinate to move the object to.|
-|Y|DOUBLE|The vertical coordinate to move the object to.|
-|Z|DOUBLE|The depth position to move the object to.|
-|Flags|MTF|Flags that indicate the parameters that you have specified.  (`MTF_X`, `MTF_Y` and `MTF_Z` respectively).|
+|X, Y, Z|DOUBLE|The new position to move the object to.|
+|Flags|MTF|Set the relevant `MTF` flag for each provided parameter.|
 
-The MoveToPoint action is provided to move graphical objects to new coordinates within drawable areas.  The shift to that position is immediate, but may be subject to certain conditions - for instance it may not be possible to move to negative coordinates.  Limitations may be imposed depending on the circumstances and are subject to class specifications.  An Okay error code will be returned irrespective of whether or not movement to the requested location was succesful.  If you need to determine the coordinates of the object after calling for a move, read the `X` and `Y` fields to determine the current position of the object.
+The `MoveToPoint` action is provided to move graphical objects to a new position.  The shift to the new position is immediate, but may be subject to certain conditions - for instance it may not be possible to move to negative coordinates.  Limitations may be circumstantial and subject to class specifications.  An `ERR::Okay` code will be returned irrespective of whether or not movement to the requested position was succesful.  The coordinates of the object can be confirmed after the move by reading the `X` and `Y` fields.
 
-You are required to set the `MTF_X`, `MTF_Y` and/or `MTF_Z` flags according to the parameters that you have specified.  This feature allows you to move the object to a specific horizontal coordinate without altering the vertical position, for example.
+The client is required to set the `MTF::X`, `MTF::Y` and/or `MTF::Z` flags according to the parameters that were specified.  This feature allows you to move the object to a specific horizontal coordinate without altering the vertical position, for example.
+
+The [`Move`](#Move) action may also be available as an alternative choice to `MoveToPoint`, and uses relative positioning.
 
 ## NewChild <!-- Private -->
 
 |Name|Type|Description|
 |:-|:-|:-|
-|NewChild|OBJECTID|Indicates the unique ID of the new child.|
+|NewChild|OBJECTPTR|Pointer to the new child.|
 
-Used by classes that need to be alerted when an object receives a new child.
+For internal use only.
 
 ### Implementation Details
 
-If you need to be aware of occasions where an object has inherited a new child object from the `SetOwner()` function, you should support the NewChild action.  By supporting this action you can respond to the arrival of new children, as well as preventing objects from forming direct attachments if they do not meet your criteria (simply by returning an error code).
+The `NewChild` action is used to alert an object that it has inherited a new child from the Core's `SetOwner()` function.  By supporting this action you can respond to the presence of new children immediately, as well as preventing objects from forming an attachment if they fail your own criteria (return an error code to do this).
 
-In some rare circumstances it may be necessary for a new child to be automatically 'passed through' to another object that would be better suited as an owner.  If you want to do this, your support routine should call the SetOwner() function to pass the child through to another object, then you should return an `ERR::OwnerPassThrough` error code to indicate that a pass-through has occurred.  Any other error code will be interpreted as failure, which would cause the process to abort.
+In some circumstances it may be necessary for a new child to be forwarded to another object that is better suited as the owner.  To do this legitimately, call the `SetOwner()` function to forward the child to the other object, then return `ERR::OwnerPassThrough`.  Any other error code will be interpreted as failure, which would cause the process to abort.
 
 ## NewOwner
 
-Called when the owner of an object is about to change.
-
 |Name|Type|Description|
 |:-|:-|:-|
-|NewOwner|OBJECTID|The unique ID of the new owner.|
-|Class|CLASSID|The class ID of the new owner.|
+|NewOwner|OBJECTPTR|Pointer to the new owner.|
+
+For internal use only.
 
 ### Implementation Details
 
-If you need to be aware of occasions where a program is changing the owner of an object with the `SetOwner()` function, you should support the NewOwner action.  This will allow you to respond to the alteration of an object's owner as you see fit.
+The `NewOwner` action is used to alert an object that its owner has been changed successfully.  Supporting this action provides an opportunity to respond to the change before the client next uses the object.
 
-The error code that you return will not have an impact on the `SetOwner()` process.
+The error code returned by your function will have no effect on the `SetOwner()` process.
 
 ## NewObject <!-- Private -->
 
-Called when a new object has been created from a base class.
+For internal use only.
 
 ### Implementation Details
 
-This action is called whenever a new instance of an object belonging to your class has been created.  The routine that you place here should be fairly simple as the object kernel will take care of the creation process - all you need to do is take care of any extra resource allocations.  Some classes also like to write default values to their objects as a pre-initialisation process.
+`NewObject` is called when a new object instance from your class has been created.  It is recommended that your support routine performs the bare necessities only, meaning the setting of default values and allocating resources without initialising them.  Anything more important should occur in the `Init` action.
 
-If you return an error code then the object creation process will fail.
+Returning an error code will cause the object creation process to fail.
 
 ## Query
 
 `ERROR acQuery(Object)`
 
-Calling the Query action will update the target object so that it reflects all changes in status  since the last Query or [`Init`](#Init) call.  Querying is typically used  to get information on  object data and for analysing objects that have constant status updates originating from an external source.
+Calling the `Query` action will update the target object's state to match its source, typically in the form of a file or hardware device.
 
-It is recommended that you check the documentation for the target object before calling the Query action, as there is no clear-cut procedure for classes to follow in supporting this action.
+Check the class documentation for the target object before utilising `Query`, as the exact nature of the process will be implementation dependent.
 
 ### Implementation Details
 
-Query is a commonly supported action that programs can use to get updated information on an object.  It is commonly supported by data-centric objects as well as objects that support dynamic hardware values originating from devices such as keyboards and joyports.  If you want to support the Query action, then you will need to decide what fields you are going to update in your support routine, then document this behaviour accordingly.
+`Query` is useful action for ensuring that an object's state is reflective of the external source that it represents.  Classes that are linked to some form of hardware will often benefit by supporting it.  A basic example is the `Time` class, which updates its time values whenever `Query` is used.
+
+It is advised that your documentation specifies the exact fields that are updated after a successful `Query` call.
 
 ## Read
 
@@ -558,28 +576,28 @@ Query is a commonly supported action that programs can use to get updated inform
 |Name|Type|Description|
 |:-|:-|:-|
 |Buffer|APTR|Points a buffer that will receive the data.|
-|Length|LONG|The total number of bytes to read from the object.  This value cannot exceed the size of the Buffer.|
-|Result|LONG|The Read action will write this parameter with the total number of bytes read into the Buffer.|
+|Length|LONG|The total number of bytes to read from the object.  This value cannot exceed the size of the `Buffer`.|
+|Result|LONG|The Read action will write this parameter with the total number of bytes read into the `Buffer`.|
 
-Use the `Read` action to read data from an object and into a supplied memory buffer.  While the most obvious use for this action is in file I/O, it can be supported by any class that can store data or retrieve it from an external source.
+Use the `Read` action to read data from an object and into a supplied memory buffer.  While commonly used for file I/O, `Read` is useful for many situations involving the streaming of data from an external source.
 
-Making a `Read` call will result in the object reading the total amount of bytes defined by `Length`,  into the  memory area pointed to by the Buffer parameter. If positioning is supported,  the object will start reading from the point defined  in its `Position` field. The Position field will be incremented by the amount of bytes read  if the call succeeds.  This means that further calls to Read will  begin from the  position set by the last `Read` call.  If you need to alter the current data position of an object, make a call to the [`Seek`](#Seek) action.
+Making a `Read` call will result in the object reading the total number of bytes defined by `Length` into the provided `Buffer`. If the class supports a seek marker, the read will start from the `Position` field's index. The `Position` will be incremented by the amount of bytes read  if the call succeeds.  Altering the position of the seek marker is possible with the [`Seek`](#Seek) action, if the class supports it.
 
-If the Length exceeds the total amount of data left in the object, the `Read` action will only read as many bytes as there are left in the object. If you want to know how many bytes are left to read, get the `Position` and `Size` field values from the object and subtract the `Position` from the `Size` to get the amount of bytes left.
+If the `Length` exceeds the total number of bytes left in the object, `Read` will only read as many bytes as there are available.  If the class supports a `Size` field then it can be used to determine the number of bytes that are left to read.
 
-Make sure that the `Length` value that you specify is not larger than the size of your `Buffer`, or an overflow will occur that could potentially crash your program.
-
-The `Result` parameter will be updated to reflect the total  amount of data that was read into the supplied `Buffer`.   If an error occurred, or if no data is left to read, the Result parameter will be set to zero.
+The `Result` parameter will be updated to reflect the total amount of data that was read into the supplied `Buffer`.   If an error occurred, or if no data is left to read, the `Result` will be set to zero.
 
 ### Implementation Details
 
-The `Read` action was initially provided in order to support reading and writing data to Files.  Despite this intention, a class which supports a data storage area should support the Read action for managing raw data.
+The `Read` action is commonly used to read data from files, but can theoretically be used in any circumstance involving data storage and streaming content.
 
-The `Buffer` parameter points directly to the area that will receive data from your Object.  The Length will indicate the amount of bytes that a program wants to retrieve from your object.  If the Length is larger than the amount of data that is actually available, just write out the maximum amount of bytes that are in the object.
+The `Buffer` parameter points directly to the area that will receive data from your object.  The `Length` will indicate the number of bytes that a program wants to retrieve.  If the `Length` is larger than the amount of data that is available, write out the full amount of data remaining.
 
-Your class should support a `Position` field in its structure to indicate the byte position from which the Read action will start reading data. After the read operation, you must increment the `Position` field by the amount of bytes that were read from the object's data store.  This will provide the developer with more versatility when it comes to reading and writing data.  You should also consider supporting the [`Seek`](#Seek) action to manipulate the Position field.
+Your class should support a `Position` field to indicate the current byte position from which the `Read` action will start. Increment the `Position` by the number of bytes that were read from the object's data store before returning to the client.  Also consider supporting the [`Seek`](#Seek) action to manipulate the `Position` value.
 
-Before returning, your support routine must set the Result parameter to indicate the total amount of bytes that were read from the object.  If no bytes were read, you should still return `ERR::Okay` but make sure that the `Result` is set to zero.
+Your class should also support a `Size` field if the total amount of available data is a known quantity.  If the source is a stream of unknown size then the `Size` should be set to zero, and the client should be given a means to determine that the source is streaming.
+
+Before returning, your support routine must set the `Result` parameter to indicate the total amount of bytes that were read from the object.  If no data is available to read, return `ERR::Okay` and make sure that the `Result` is set to zero.
 
 ## Redimension
 
@@ -587,18 +605,16 @@ Before returning, your support routine must set the Result parameter to indicate
 
 |Name|Type|Description|
 |:-|:-|:-|
-|X|DOUBLE|The new horizontal coordinate to apply to the target object.|
-|Y|DOUBLE|The new vertical coordinate to apply to the target object.|
-|Z|DOUBLE|The new Z coordinate (or scale factor) to apply to the target object.|
-|Width|DOUBLE|The new width.|
-|Height|DOUBLE|The new height.|
-|Depth|DOUBLE|The new depth.|
+|X, Y, Z|DOUBLE|The new position to apply to the target object.|
+|Width, Height, Depth|DOUBLE|The new size of the target object.|
 
-Use `Redimension` to reposition and resize an object in a single action call.  This is considered to be more optimal than moving and resizing an object with sequential calls to the Move and Resize actions.  By default, the target object will be redrawn automatically as a result of calling this action.
+Use `Redimension` to reposition and resize an object in a single action call.  This is considered to be more optimal than moving and resizing an object with sequential calls to the `Move` and `Resize` actions.  By default, the target object will be redrawn automatically as a result of calling this action.
 
-If the target object contains other drawable objects, they will often respond by adjusting their dimensions to the new size.  The exact result will depend on what children are contained by the target object  and how they are programmed.
+If the target contains other drawable objects, they will often respond by adjusting their dimensions to the new size.  The exact result will depend on their configuration.
 
-If you need to resize only one area dimension (for example if you want to resize the `Width` and leave the `Depth` and `Height` "as is"),  set the other parameters to zero.  The `Depth` parameter is typically used for objects supporting a Z-order or Z-axis - set it to zero if not applicable.  If the `Z` coordinate represents a scale factor, a setting of `1.0` would represent the normal size of the target object.
+Setting any of the `Width`, `Height` and `Depth` values to zero is permitted if the existing dimension should be unchanged.
+
+The `Depth` parameter is typically used for objects supporting a Z-order or Z-axis, and can be set to zero if not applicable.  If the `Z` coordinate represents a scale factor, a setting of `1.0` would represent the normal size of the target object.
 
 ## Redo
 
@@ -610,15 +626,15 @@ Calling Redo will reverse previous calls to the [`Undo`](#Undo) action.  This ac
 
 `ERROR acRefresh(Object)`
 
-Some classes support the `Refresh` action if their objects represent external data sources.  For example, the FileView class represents a view of the file system, which is external to a FileView object.  If the file system changes, manually refreshing the FileView will update it to reflect those changes.
+Some classes support the `Refresh` action if their objects represent external data sources.  For example, the Document class can be refreshed if the source has changed.
 
-If a Refresh action fails, the object should remain in its original state unless the documentation for the object class states otherwise.
+If a `Refresh` action fails, the object should remain in its original state unless the object's class states otherwise.
 
 ### Implementation Details
 
-If your class represents a view of an 'external' data source, you may need to support the Refresh action.  The purpose of a refresh is to re-read the origins of an object's data and then update the object to reflect any differences between the object and its data source.
+A class that represents a view of an 'external' data source should typically support the `Refresh` action.  The purpose of a refresh is to re-read the origins of an object's data and then update the object to reflect any differences between the object and its data source.
 
-If your support code fails, it is recommended that you leave the object in its original state when returning a fail code.
+If the refresh process fails, avoid allowing the object to fall into an invalid state.  It is recommended that either the object is left in its original state, or that the object reports the error in a way that makes it known to the user.
 
 ## Rename
 
@@ -628,25 +644,29 @@ If your support code fails, it is recommended that you leave the object in its o
 |:-|:-|:-|
 |Name|STRING|The new name for the object.|
 
-Objects that support naming conventions will typically support renaming through the Rename action.   The `File` class is a typical example of a class that provides this kind of support.  Although Rename does not impose limits on the length of the supplied name, you should read the object's documentation for what limits might be imposed.
+Objects that support naming conventions will typically support the `Rename` action.   The `File` class is a typical example of a class that provides this kind of support to change filenames.  
+
+`Rename` does not impose limits on the length of the supplied `Name`, but the underlying system might; for instance all filesystems impose a hard limit on filename length.
 
 ### Implementation Details
 
-If your class supports naming (e.g. for the purpose of representing a data location such as a file name) then you may want to support the Rename action.  How you support this action is entirely dependent on the focus of the class, as this action does not require you to adhere to any restrictions.  If there is a limit on the amount of characters that are supported by your routine, you should document this fact in the class manual.
-
-Please note that an internal name as defined by your class is not the same as a public object name, as defined by the `SetName()` function.
+If your class supports naming (e.g. for the purpose of representing a data location such as a filename) then support the `Rename` action.  If there is a limit on the number of characters that are supported by your code, document this restriction in the class manual.
 
 ## Reset
 
 `ERROR acReset(Object)`
 
-This action will reset an object to a state that is similar to when the object was first initialised. The resulting  behaviour depends greatly on the object that you are trying to reset, but as a rule, object data will not be destroyed as a result of calling this action (the [`Clear`](#Clear) action is typically used for this purpose). A common response to resetting is to [`Seek`](#Seek) back to a position of zero, stop any currently running activity, then reset the object state back to normal.
+Using `Reset` on an object will revert its state to one that is similar to when it was first initialised. 
 
-Resetting an object  is not the same as using the [`Flush`](#Flush) action.   Some objects will flush themselves automatically on receiving a Reset action, others may not. It depends on the circumstances, but if you want the data flushed then use the [`Flush`](#Flush) action instead.
+The exact behaviour of a reset is class dependent, but as a rule, object data will not be destroyed as a result of calling this action (the [`Clear`](#Clear) action is typically used for this purpose). A common example of a reset is to [`Seek`](#Seek) back to a position of zero, stop any currently running activity, then reset the object state back to normal.
+
+Be wary of confusing the consequences of a `Reset` with the [`Flush`](#Flush) action.   Some objects will flush themselves as a consequence of a `Reset`, but the key difference is that calling [`Flush`](#Flush) will not result in a change of state.
 
 ### Implementation Details
 
-The most common reason for supporting the Reset action is to allow an object to get itself back to a refreshed state, similar to when the object was first initialised.  Examples could be resetting a file position back to the beginning, or restarting a running procedure from scratch.  It is recommended that you do not actually destroy any data in your Reset support routine, although you may manipulate it as much as necessary.
+The most common reason for supporting the `Reset` action is to allow an object to get back to its most basic state, similar to when the object was first initialised.  Examples could be resetting a file position back to the beginning, or restarting a running procedure from scratch.  
+
+It is strongly recommended that you do not destroy any data in your support routine, but you may manipulate the object's state as required.
 
 ## Resize
 
@@ -654,21 +674,13 @@ The most common reason for supporting the Reset action is to allow an object to 
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Width|DOUBLE|The new width for the object.|
-|Height|DOUBLE|The new height for the object.|
-|Depth|DOUBLE|The new depth for the object.|
+|Width, Height, Depth|DOUBLE|The new size of the object.|
 
-The Resize action is used to alter the width, height and depth of an object with a single action call.  Resizing is commonly used in the UI for manipulating  drawable areas that represent gadgets like windows, buttons and scrollbars.  This means that it is typically applied to Surface objects, but it can also be useful for quickly adjusting the dimensions of graphical objects  like boxes and ellipses.
+The `Resize` action is used to alter the size of an object with a single action call.  Resizing is commonly used in the UI for manipulating vector dimensions.
 
-If a resized object contains other drawable objects, they will often respond to the resize by adjusting their dimensions to the new size.  The exact result will depend on what children are contained by the target object  and how you have programmed them.
+If a resized object contains other drawable objects, they may respond to the resize by adjusting their dimensions to the new size.  The exact result will dependent on their configuration.
 
-If you only want to resize a particular dimension (for example if you want to resize the Width and leave the Depth and Height "as is"),  set the other parameters to zero.  The Depth parameter is only used for 3-Dimensional objects - set it to zero if you know that the object is represented in 2D only.
-
-### Implementation Details
-
-If a class is designed to represent a 2-dimensional or 3-dimensional space then it should support the Resize action if that space is intended to be adjustable.  In conjunction with this action the class must support Width and Height fields, as well as a Depth field if the object is 3-dimensional. After a successful resize has taken place, these fields must be updated to reflect the object's new dimensions.
-
-If the developer only wants to resize a particular dimension such as the Width, then only the Width parameter will be set and the others will be driven to zero.
+Setting any of the `Width`, `Height` and `Depth` values to zero is permitted if the existing dimension should be unchanged.
 
 ## SaveImage
 
@@ -676,17 +688,20 @@ If the developer only wants to resize a particular dimension such as the Width, 
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Dest|OBJECTID|Must refer to an initialised object that the class should save the image data to.|
+|Dest|OBJECTPTR|Refers to an object that will receive the encoded image data.|
+|ClassID|CLASSID|The `Picture` class to use for encoding the image data.|
 
-The SaveImage action is used to save the visual representation of an object to a storage object of your choosing.    The image will be saved in a file format that can be reloaded using the `Picture` class.  In most cases the object that you specify in the `Dest` parameter should  be a File object, although you can use any object type that you wish if its class supports the [`Write`](#Write) action and the concept of data storage.
+`SaveImage` is used to save an object's graphics to a storage object of your choosing.  The process of saving the image will leverage the `Picture` class, which by default saves images in PNG format.  If an alternative image format provided by a `Picture` sub-class is desired, it can be referenced in the `ClassID` parameter.  For instance, specifying `ID_JPEG` in `ClassID` is sufficient to save an image in JPEG format.
 
-In some cases, the SaveImage and [`SaveToObject`](#SaveToObject) actions will both save image information (for example the `Picture` and `Bitmap` classes will do this) but objects that can be represented as an image and in a native data format will make a clear distinction between the two.
+The object referenced in `Dest` must be from a class that supports the [`Write`](#Write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
+
+In some cases, the `SaveImage` and [`SaveToObject`](#SaveToObject) actions will both save image information (for example the `Picture` and `Bitmap` classes will do this) but objects that can be represented as an image and in a native data format will make a clear distinction between the two.
 
 ### Implementation Details
 
-This action is provided for classes that wish to make a distinction between the image of an object and the data of an object.  For instance, saving a GUI object could store information on the object's construction, while saving its image would store the object as a graphic (like a camera snapshot).
+This action is provided for classes that wish to make a distinction between the image of an object and the data of an object.  For instance, using `SaveToObject` on a GUI object could store its meta information, while `SaveToImage` can save the object as it is seen by the user.
 
-When supporting this action you should store the image using the `Picture` or `Bitmap` class so that the data can be saved in the user's preferred format. Otherwise, you should [`Write`](#Write) the image to the Destination using a widely recognised image format.
+When supporting this action you must save the image using the `Picture` class so that the data can be saved in the user's preferred format.
 
 ## SaveSettings
 
@@ -700,15 +715,20 @@ The SaveSettings action exists to simplify the saving of configuration informati
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Dest|OBJECTID|Must refer to an initialised object that the class should save data to.|
+|Dest|OBJECTPTR|Refers to an object that will receive the encoded data.|
+|ClassID|CLASSID|Can refer to a sub-class that should be used when encoding the data.|
 
-This action will save an object's data to a storage object of your choosing.  The data will be saved in a file format that can be re-loaded at a later time using the object's documented mechanism for loading data.  In most cases the object that you specify in the `Dest` parameter should  be a File object, although you can use any object type that you wish if its class supports the [`Write`](#Write) action and the concept of data storage.
+This action will save an object's data to a storage object of your choosing.  The data will be saved in a file format that can be reloaded at a later time using the same class.  
+
+The object referenced in `Dest` must be from a class that supports the [`Write`](#Write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
+
+The `ClassID` is optional, and can be used to specify a sub-class that is preferred for encoding the object data.  For example, the `Sound` class supports WAV data by default, but to save audio in MP3 format we could reference the `MP3` class here.
 
 ### Implementation Details
 
-By supporting the `SaveToObject` action, you can make it possible to save an object's data to a File or other data storage object. This action is considered to be extremely important in creating functional data-centric objects based on pictures, sounds, documents and so forth.
+By supporting the `SaveToObject` action, you can make it possible to save an object's data to a `File` or similar data storage object.
 
-When your `SaveToObject` support routine is called, you will be sent a Destination object which is initialised and is supportive of Write calls.  All you are required to do is Write your data to the given object.  You must save your file information in a format that is recognised by your class, so that it can be loaded back at a later time.
+It is a requirement that the data being saved can be loaded by the class at a later time.
 
 ## Scroll
 
@@ -716,9 +736,7 @@ When your `SaveToObject` support routine is called, you will be sent a Destinati
 
 |Name|Type|Description|
 |:-|:-|:-|
-|DeltaX|DOUBLE|The amount of units to scroll along the horizontal axis.|
-|DeltaY|DOUBLE|The amount of units to scroll along the vertical axis.|
-|DeltaZ|DOUBLE|The amount of units to scroll along the Z axis.|
+|DeltaX, DeltaY, DeltaZ|DOUBLE|The number of units to scroll along each axis.|
 
 The Scroll action is used to scroll the graphical contents of drawable objects.  Simply provide the necessary values to indicate the shift in direction and apply the action to the target object to scroll its contents.
 
@@ -736,10 +754,8 @@ This action is typically supported by GUI components that have scrollable conten
 
 |Name|Type|Description|
 |:-|:-|:-|
-|X|DOUBLE|The horizontal coordinate to scroll to.|
-|Y|DOUBLE|The vertical coordiante to scroll to.|
-|Z|DOUBLE|The Z coordinate to scroll to (zoom factor).|
-|Flags|STF|Accepts `STF_X`, `STF_Y` and `STF_Z` for determining which of the `X`, `Y` and `Z` parameters are defined.|
+|X, Y, Z|DOUBLE|The absolute position to scroll to.|
+|Flags|STF|Accepts `STF::X`, `STF::Y` and `STF::Z` for determining which of the `X`, `Y` and `Z` parameters are defined.|
 
 The `ScrollToPoint` action allows graphical objects to be scrolled to new coordinates within their viewing area.  The shift to the requested position is usually immediate and causes a redraw.  Scrolling may be subject to limitations, for instance, it may not be possible to scroll to coordinates that would place part of the object outside of the visible page space.
 
@@ -747,7 +763,7 @@ The support routine can still succeed if it was not possible to scroll to the ex
 
 The coordinate values that you provide will almost always need to be equal or less than zero if the top-left origin of the object is `(0,0)`.
 
-You are required to set the `STF_X`, `STF_Y` and/or `STF_Z` flags according to the parameters that you have specified.  This feature allows you to scroll the object along a single axis for example.
+You are required to set the `STF::X`, `STF::Y` and/or `STF::Z` flags according to the parameters that you have specified.  This feature allows you to scroll the object along a single axis for example.
 
 ## Seek
 
@@ -787,35 +803,33 @@ Seeking beyond the boundaries of an object's data is not permitted.  In other wo
 
 |Name|Type|Description|
 |:-|:-|:-|
-|X|DOUBLE|Horizontal coordinate of the target area.|
-|Y|DOUBLE|Vertical coordinate of the target area.|
-|Width|DOUBLE|Width of the target area.|
-|Height|DOUBLE|Height of the target area.|
+|X, Y|DOUBLE|Top-left position of the target area.|
+|Width, Height|DOUBLE|Size of the target area.|
 
 Selects a specific region within an object's graphical area
 
-## SetVar
+## SetKey
 
-`ERROR acSetVar(Object, STRING Field, STRING Value)`
+`ERROR acSetKey(Object, STRING Key, STRING Value)`
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Field|STRING|The name of the field that you want to set.|
-|Value|STRING|The value that will be written to the variable field, specified in string format.|
+|Key|STRING|The name of the target key.|
+|Value|STRING|The string value to associate with `Key`.|
 
-The SetVar action is used to set object fields that are not officially listed as part of an object's structure.  Most class definitions will declare their supported fields, allowing you to access them through `GetField()`, `SetField()` and similar functions.  However,  there are cases where  dynamic field manipulation is required and this is catered for by [`GetVar`](#GetVar) and `SetVar`.
+The `SetKey` action is used to set key-values that are not officially listed as part of an object's structure.  Most class definitions will declare their supported fields, allowing you to access them through `GetField()`, `SetField()` and similar functions.  However,  there are cases where  dynamic field manipulation is required and this is catered for by [`GetKey`](#GetKey) and `SetKey`.
 
-Variable fields are always handled in string format, so if you need to store integers or floating point numbers, you will need to convert the values to their equivalent string format first (the Strings module provides various functions for this purpose).
+Key values are always handled in string format, so if you need to store integers or floating point numbers, you will need to convert the values to their equivalent string format first (the Strings API provides various functions for this purpose).
 
-Please note that the SetVar action can only be used on objects that specifically offer support for variable fields.
+Please note that the SetKey action can only be used on objects that specifically offer support for key values.
 
 ### Implementation Details
 
-If your class design allows for variable fields then you will need to support this action.  A 'variable field' is a field that is not officially listed as part of an object's structure.  This provides a way of being able to store miscellaneous data through the standard field mechanisms, or for supporting special field descriptors.  The `SetVar` action is specifically used for storing variable field names and data, while the `GetVar` action is used for retrieving variable field values.
+If your class design allows for key values then you will need to support this action.  A 'key value' is a field that is not officially listed as part of an object's structure.  This provides a way of being able to store miscellaneous data through the standard field mechanisms, or for supporting special field descriptors.  The `SetKey` action is specifically used for storing key value names and data, while the `GetKey` action is used for retrieving key values.
 
 If this action is called then you will be provided with information on the field name and a string `Value` that contains the field data.  Unless you are going to dynamically interpret the field value in your routine, you will have to store the field value in the object.  To do this you should come up with a simple mechanism to store multiple field names and values in a buffer that belongs to the object.  You should also develop your routine so that it checks whether or not a value for the `Field` already exists at the time of calling. If the `Field` exists, then your routine should delete the existing value and replace it with the new Value that has been provided.
 
-Please note that if you support this action then it is recommended that you provide a reasonable amount of documentation so that the developer knows just how your class supports variable fields.
+Please note that if you support this action then it is recommended that you provide a reasonable amount of documentation so that the developer knows just how your class supports key values.
 
 ## Show
 
