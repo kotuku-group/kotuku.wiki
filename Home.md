@@ -26,6 +26,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ## Appendix
 
+[Action Reference Manual](./Action-Reference-Manual)
 [System Error Codes](./System-Error-Codes)
 
 <!--

@@ -20,7 +20,7 @@ Finally, the `SubscribeAction()` function provides a monitoring feature that wil
 
 # Action Index
 
-[`Activate`](#activate) [`Clear`](#clear) | [`Clipboard`](#clipboard) | [`CopyData`](#copydata) | [`DataFeed`](#datafeed) | [`Deactivate`](#deactivate) | [`Disable`](#disable) | [`DragDrop`](#dragdrop) | [`Draw`](#draw) | [`Enable`](#enable) | [`Flush`](#flush) | [`Focus`](#focus) | [`Free`](#free) | [`GetKey`](#getkey) | [`Hide`](#hide) | [`Init`](#init) | [`Lock`](#lock) | [`Move`](#move) | [`MoveToBack`](#movetoback) | [`MoveToFront`](#movetofront) | [`MoveToPoint`](#movetopoint) | [`Next`](#next) | [`Prev`](#Prev) | [`Query`](#query) | [`Read`](#read) | [`Redimension`](#redimension) | [`Redo`](#redo) | [`Refresh`](#refresh) | [`Rename`](#rename) | [`Reset`](#reset) | [`Resize`](#resize) | [`SaveImage`](#saveimage) | [`SaveSettings`](#savesettings) | [`SaveToObject`](#savetoobject) | [`Scroll`](#scroll) | [`ScrollToPoint`](#scrolltopoint) | [`Seek`](#seek) | [`SelectArea`](#selectarea) | [`SetField`](#setfield) | [`SetKey`](#setkey) | [`Show`](#show) | [`Signal`](#signal) | [`Sort`](#sort) | [`Undo`](#undo) | [`Unlock`](#unlock) | [`Write`](#write)
+[`Activate`](#activate) [`Clear`](#clear) | [`Clipboard`](#clipboard) | [`CopyData`](#copydata) | [`DataFeed`](#datafeed) | [`Deactivate`](#deactivate) | [`Disable`](#disable) | [`DragDrop`](#dragdrop) | [`Draw`](#draw) | [`Enable`](#enable) | [`Flush`](#flush) | [`Focus`](#focus) | [`Free`](#free) | [`GetKey`](#getkey) | [`Hide`](#hide) | [`Init`](#init) | [`Lock`](#lock) | [`Move`](#move) | [`MoveToBack`](#movetoback) | [`MoveToFront`](#movetofront) | [`MoveToPoint`](#movetopoint) | [`Next`](#next) | [`Prev`](#Prev) | [`Query`](#query) | [`Read`](#read) | [`Redimension`](#redimension) | [`Redo`](#redo) | [`Refresh`](#refresh) | [`Rename`](#rename) | [`Reset`](#reset) | [`Resize`](#resize) | [`SaveImage`](#saveimage) | [`SaveSettings`](#savesettings) | [`SaveToObject`](#savetoobject) | [`Seek`](#seek) | [`SetField`](#setfield) | [`SetKey`](#setkey) | [`Show`](#show) | [`Signal`](#signal) | [`Undo`](#undo) | [`Unlock`](#unlock) | [`Write`](#write)
 
 # Internal Actions
 
@@ -372,11 +372,13 @@ The `GetKey` action is used to retrieve custom key-values from an object.  Keys 
 
 To retrieve a key-value, set the `Key` and use `Value` to point to a buffer large enough to hold the string that is expected.  The `Size` declares the maximum number of bytes that can be written to `Value`, including the null terminator.
 
-If the requested key doesn't exist, `ERR::UnsupportedField` will typically be returned from the object's class.
+`Key` names are case-insensitive unless documented otherwise.  If the requested `Key` doesn't exist, `ERR::UnsupportedField` will typically be returned from the object's class.
 
 ### Implementation Details
 
 If your class design allows for key-values then you will need to support `GetKey`.  This can include support for functional keys, which are key names that are documented in advance and backed by coded functionality.  The `XML` class is one such example that does this to support the xpath standard.
+
+Keys should be case-insensitive by default.  If this is not the case, document this fact for the client.
 
 If the requested `Key` does not exist, return an error code of `ERR::UnsupportedField`.
 
@@ -396,9 +398,9 @@ If a class represents objects that are visible to the user (for example, a UI cl
 
 If the visible state of the object is already hidden, do nothing and return `ERR::Okay`.
 
-Hiding a graphics object can trigger a redraw of the display, but this is at your discretion.  Documenting whether or not the changes will be immediately visible is advised.
+Changing the visible state of a graphics object can trigger a redraw of the display, but this is at your discretion.  Documenting whether or not the changes will be immediately visible is advised.
 
-`Hide` and `Show` should always be supported in tandem as expected by the client.
+`Hide` and `Show` should always be supported in tandem as would be expected by the client.
 
 ## Init
 
@@ -722,48 +724,13 @@ This action will save an object's data to a storage object of your choosing.  Th
 
 The object referenced in `Dest` must be from a class that supports the [`Write`](#Write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
 
-The `ClassID` is optional, and can be used to specify a sub-class that is preferred for encoding the object data.  For example, the `Sound` class supports WAV data by default, but to save audio in MP3 format we could reference the `MP3` class here.
+The `ClassID` is optional, and can be used to specify a sub-class that is preferred for encoding the object data.  For example, the `Sound` class supports WAV data by default, but we could save audio in MP3 format if the `MP3` class was referenced here.
 
 ### Implementation Details
 
 By supporting the `SaveToObject` action, you can make it possible to save an object's data to a `File` or similar data storage object.
 
 It is a requirement that the data being saved can be loaded by the class at a later time.
-
-## Scroll
-
-`ERROR acScroll(Object, DOUBLE DeltaX, DOUBLE DeltaY, DOUBLE DeltaZ)`
-
-|Name|Type|Description|
-|:-|:-|:-|
-|DeltaX, DeltaY, DeltaZ|DOUBLE|The number of units to scroll along each axis.|
-
-The Scroll action is used to scroll the graphical contents of drawable objects.  Simply provide the necessary values to indicate the shift in direction and apply the action to the target object to scroll its contents.
-
-Sending a Scroll action to a drawable object will always succeed, because the object itself will not  respond to scrolling  activity.    However,   objects that are listening for scroll requests will detect the action call and respond accordingly.  The `Text` class is a good example of a class that has extensive support for scrolling activity.  Whether or not a foreign object succeeds in its  processing is not reflected in the returned error-code.
-
-The  interpretation of the parameters that you supply are relative to the object you are scrolling.  In most cases the scroll direction will be measured in  pixels, but not always.  The documentation for the object you are trying to scroll will specify how it interprets the scrolling distance if it is not pixel based.
-
-### Implementation Details
-
-This action is typically supported by GUI components that have scrollable contents.  The coordinate parameters can be interpreted as you wish - usually in pixels, but the exact details are up to you.  Make sure that you document how coordinate alterations are interpreted by your class.
-
-## ScrollToPoint
-
-`ERROR acScrollToPoint(Object, DOUBLE X, DOUBLE Y, DOUBLE Z, STF Flags)`
-
-|Name|Type|Description|
-|:-|:-|:-|
-|X, Y, Z|DOUBLE|The absolute position to scroll to.|
-|Flags|STF|Accepts `STF::X`, `STF::Y` and `STF::Z` for determining which of the `X`, `Y` and `Z` parameters are defined.|
-
-The `ScrollToPoint` action allows graphical objects to be scrolled to new coordinates within their viewing area.  The shift to the requested position is usually immediate and causes a redraw.  Scrolling may be subject to limitations, for instance, it may not be possible to scroll to coordinates that would place part of the object outside of the visible page space.
-
-The support routine can still succeed if it was not possible to scroll to the exact coordinates given, but to the nearest approximation.  If you need to determine the coordinates of the object after scrolling, read the `X` and `Y` fields to determine the current position of the object.
-
-The coordinate values that you provide will almost always need to be equal or less than zero if the top-left origin of the object is `(0,0)`.
-
-You are required to set the `STF::X`, `STF::Y` and/or `STF::Z` flags according to the parameters that you have specified.  This feature allows you to scroll the object along a single axis for example.
 
 ## Seek
 
@@ -776,12 +743,12 @@ ERROR acSeekCurrent(Object, DOUBLE Offset)
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Offset|DOUBLE|The  position that you want to seek to, relative to the `Position` parameter.|
-|Position|POS|Either `POS_START`, `POS_CURRENT` or `POS_END`.|
+|Offset|DOUBLE|The desired offset to seek to, relative to the `Position` parameter.|
+|Position|POS|The position that defines the starting point for `Offset`.|
 
-The Seek action sets the read/write position for the target object.  This position is used by both the Read and Write actions as a place to start reading or writing.  In some cases it can also affect other areas of object behaviour, for instance seeking to a new position of an audio based object can affect the point at which it will play-back the audio.
+The `Seek` action defines the next read/write position for the [`Read`](#read) and [`Write`](#write) actions.  In some cases this can affect live tracking, for instance seeking to a new position in an active `MP3` object has an immediate effect on audio playback.
 
-The Position can be set to  `POS_START`, `POS_CURRENT` or `POS_END` to indicate the  relative start position. For example, +20 from `POS_CURRENT` is `20` bytes from the current position, while `-20` would be `20` bytes back from the current position.
+The `Position` can be set to  `POS::START`, `POS::CURRENT` or `POS::END` to indicate the  relative start position. For example, +20 from `POS::CURRENT` is `20` bytes from the current position, while `-20` would be `20` bytes back from the current position.  In `POS::START` and `POS::END` modes the `Position` should be unsigned; if the value is negative then the sign will be dropped.
 
 You cannot seek beyond the 'end' of an object, nor can you seek  to a position less than zero.
 
@@ -789,24 +756,13 @@ To get the current position of an object, read its `Position` field.
 
 ### Implementation Details
 
-If your object supports the `Read` and `Write` actions, you will most probably want to support Seek as well.  Seeking is used to position the 'read/write head' so that the next time some I/O occurs, it will start at the seeked position.
+A class that supports the `Read` and `Write` actions should support `Seek` wherever possible.  Seeking is used to position the 'read/write head' so that the next time some I/O occurs, it will start at the seeked position.
 
-Your class is required to define a `Position` field that always reflects the current byte position in your object's data.  When the Seek action is called, the `Position` must be altered to reflect the absolute byte position that the program has seeked to.
+Your class is required to define a `Position` field that always reflects the current byte position in your object's data.  When the `Seek` action is called, the `Position` must be altered to reflect the absolute byte position that the program has seeked to.
 
-When writing your support routine, you must write code for each of the three different modes - `POS_START`, `POS_CURRENT` and `POS_END`.  `POS_START` refers to the beginning of the data, POS_CURRENT refers to the current byte position and `POS_END` refers to the end of the data.  The Position parameter can be set to both negative and positive values when the `POS_CURRENT` mode is used, but in the `POS_START` and `POS_END` modes the sign of the Position is not relevant (for this reason, it is recommended that you ensure that the `Position` is interpreted as an absolute value that is offset in the appropriate direction according to the `Mode`).
+When writing your support routine, you must write code for each of the three different modes - `POS::START`, `POS::CURRENT` and `POS::END`.  `POS::START` refers to the beginning of the data, `POS::CURRENT` refers to the current byte position and `POS::END` refers to the end of the data.  The `Position` parameter can be either negative or positive when used in conjunction with `POS::CURRENT`, but in the `POS::START` and `POS::END` modes the sign of the `Position` is ignored (i.e. read it as an absolute value and then offset in the appropriate direction).
 
-Seeking beyond the boundaries of an object's data is not permitted.  In other words, the resulting byte position from a Seek action cannot be less than zero, and cannot be greater than the data size.  If the boundary will be broken, you should restrict the Position field to the appropriate boundary value.
-
-## SelectArea
-
-`ERROR acSelectArea(Object, DOUBLE X, DOUBLE Y, DOUBLE Width, DOUBLE Height)`
-
-|Name|Type|Description|
-|:-|:-|:-|
-|X, Y|DOUBLE|Top-left position of the target area.|
-|Width, Height|DOUBLE|Size of the target area.|
-
-Selects a specific region within an object's graphical area
+Seeking beyond the boundaries of an object's data is not permitted.  If the client makes such a request, the new position value must be clamped and `ERR::Okay` should still be returned.
 
 ## SetKey
 
@@ -817,17 +773,17 @@ Selects a specific region within an object's graphical area
 |Key|STRING|The name of the target key.|
 |Value|STRING|The string value to associate with `Key`.|
 
-The `SetKey` action is used to set key-values that are not officially listed as part of an object's structure.  Most class definitions will declare their supported fields, allowing you to access them through `GetField()`, `SetField()` and similar functions.  However,  there are cases where  dynamic field manipulation is required and this is catered for by [`GetKey`](#GetKey) and `SetKey`.
+The `SetKey` action is used to set custom key-values on an object.  Keys can either be functional, as is the case for `XML`'s xpath support, or they can be created by the client ad-hoc and permanently stored with the object.
 
-Key values are always handled in string format, so if you need to store integers or floating point numbers, you will need to convert the values to their equivalent string format first (the Strings API provides various functions for this purpose).
-
-Please note that the SetKey action can only be used on objects that specifically offer support for key values.
+`Key` names are case-insensitive unless documented otherwise, and can be retrieved with the [`GetKey`](#getkey) action.
 
 ### Implementation Details
 
-If your class design allows for key values then you will need to support this action.  A 'key value' is a field that is not officially listed as part of an object's structure.  This provides a way of being able to store miscellaneous data through the standard field mechanisms, or for supporting special field descriptors.  The `SetKey` action is specifically used for storing key value names and data, while the `GetKey` action is used for retrieving key values.
+If your class design allows for key-values then you will need to support `SetKey` as the mechanism for setting the values.
 
-If this action is called then you will be provided with information on the field name and a string `Value` that contains the field data.  Unless you are going to dynamically interpret the field value in your routine, you will have to store the field value in the object.  To do this you should come up with a simple mechanism to store multiple field names and values in a buffer that belongs to the object.  You should also develop your routine so that it checks whether or not a value for the `Field` already exists at the time of calling. If the `Field` exists, then your routine should delete the existing value and replace it with the new Value that has been provided.
+The general recommendation for C++ developers to use a `std::unordered_map` to store the key values.  Be sure that your method can overwrite existing values when the same key is set more than once.
+
+Keys should be case-insensitive by default.  If this is not the case, document this fact for the client.
 
 Please note that if you support this action then it is recommended that you provide a reasonable amount of documentation so that the developer knows just how your class supports key values.
 
@@ -835,25 +791,33 @@ Please note that if you support this action then it is recommended that you prov
 
 `ERROR acShow(Object)`
 
-Calling this action will make the target object visible to the user.  If the object is represented visually then it will usually appear on the video display. Non-visual objects such as files may simply have a permission switch changed. If you show an object that is already visible, there will be no effect.
+Calling this action will make the target object visible to the user.  While graphics objects are the obvious use-case for this action, non-visual objects such as files can also support visibility changes.
 
-If you want to make the target object invisible, call the [`Hide`](#Hide) action.
+Showing an object that is already visible has no effect.  To make the target object invisible, call the [`Hide`](#Hide) action.
 
 ### Implementation Details
 
-If your class is designed to create objects that are 'visible' to the user (for example, a GUI class) then you may want to provide support for the `Show` and `Hide` actions to manage object visibility.  Generally you should automatically show an object to the user on its initialisation, but by supporting the Show and Hide actions you can provide the developer with a little extra flexibility in this area after initialisation has taken place.
+If a class represents objects that are visible to the user (for example, a UI class) then being able to control that visibility is usually necessary.  
 
-## Sort
+If the visible state of the object is already `true`, do nothing and return `ERR::Okay`.
 
-`ERROR acSort(Object)`
+Changing the visible state of a graphics object can trigger a redraw of the display, but this is at your discretion.  Documenting whether or not the changes will be immediately visible is advised.
 
-Objects that contain multiple items can be sorted with this action.  The sort will be in ascending order (A - Z or 0 - 9) unless the object is configured for a descending sort.  The sort will be based on the default value elected for the items - this will typically be an ID value if available, or the name of each item.
+`Hide` and `Show` should always be supported in tandem as would be expected by the client.
+
+## Signal
+
+`ERROR acSignal(Object)`
+
+The signalling of objects is a feature created specifically for the Core API's `WaitForObjects()` function.  By calling `Signal` on an object that has been referenced in a `WaitForObjects()` call, the process will be woken up.
+
+Further detail is available in the `WaitForObjects()` documentation.
 
 ## Undo
 
 `ERROR acUndo(Object)`
 
-The Undo action reverses the last data process performed by the object.  Objects that support this action maintain an internal stack of all data operations that have been performed since the creation of the object (subject to undo buffer limits).  You may call Undo for as many operations as have been recorded on the stack.
+The `Undo` action reverses the last activity performed by the object.  Objects that support this action maintain an internal stack of operations that have been performed since the creation of the object (subject to undo buffer limits).  You may call `Undo` for as many operations as have been recorded on the stack.
 
 There is no distinction between user and automated operations performed against the object's data - both are treated equally.
 
@@ -863,15 +827,9 @@ Some class types may need to be configured before they will initialise an undo b
 
 `ERROR acUnlock(Object)`
 
-The Unlock action complements the [`Lock`](#Lock) action in order to provide the necessary means for  releasing locks.   Once you have unlocked an object, all of the locking conditions placed on that object will be removed (although  locks will nest, so you will need to call Unlock for every Lock that is still waiting to be freed).
+The `Unlock` action complements [`Lock`](#lock) in order to provide the necessary means for  releasing locks.   Unlocking an object will release all the locking conditions that have been placed on it (but bear in mind that multiple locks will nest).
 
-If you [`Free`](#Free) an object with locks that are still waiting to be unlocked, the object will automatically undo  [`Free`](#Free) action will automatically Unlock them for you.
-
-### Implementation Details
-
-This action serves as an accompanient to the Lock action.  It is not compulsory to support Unlock if you have written a Lock routine, but it would be an unusual case if you were not to write a support routine for this action.
-
-What you do for your Unlock support is entirely up to you, so long as you do not allocate any resources in the routine.
+If you [`Free`](#Free) an object that is still under lock conditions, the object will automatically unlock itself.
 
 ## Write
 
@@ -879,24 +837,26 @@ What you do for your Unlock support is entirely up to you, so long as you do not
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Buffer|APTR|Points to a buffer containing the data that will be written to the object.|
-|Length|LONG|The total amount of bytes to write to the object.|
-|Result|LONG|The Write action will update this parameter with the total number of bytes written from the buffer.|
+|Buffer|APTR|A buffer containing the data that will be written to the object.|
+|Length|LONG|The total number of bytes to write to the object.|
+|Result|LONG|This parameter with be updated with the total number of bytes written from the buffer.|
 
-The `Write` action is used to write buffered data  directly to an object's data storage area.   Objects that support the `Write` action are typically developed to provide data storage or data output services.  This normally involves use of the local file-system, but memory  and other storage or output  mediums can  be employed by some objects.  You could for instance, write data to a printer, a command line, or an audio output device.
+Use the `Write` action to write data from a buffer to an object.  While commonly used for file I/O, `Write` is useful for many situations involving the streaming of data to an external source.
 
-Making a `Write` call will result in the object reading the  total amount of bytes from the provided `Buffer`, as indicated by the `Length` parameter. If positioning is supported by the object, it will start the write operation from the  point determined by its Position field. The `Position` field will be incremented to `Position + Length` if the `Write` call succeeds.  Further calls to Write will typically begin from the  position set by previous Write calls.  If you need to alter the current data position of an object, make a call to the [`Seek`](#Seek) action.
+Making a `Write` call will write `Length` number of bytes from the provided `Buffer` to the object. If the class supports a seek marker, it will start the write operation from the  point determined by the `Position` field. The `Position` field will be incremented to `Position + Length` if the call succeeds.  Altering the position of the seek marker is possible with the [`Seek`](#Seek) action, if the class supports it.
 
-If the object is at capacity (i.e. it cannot store or output any more data) then it may attempt to increase its data space to write out the entire buffer that you have provided.  If it cannot do this, it will try to write out as much information as it can and return an `ERR::Okay` error code.  If it cannot write out any data, it will return a fail code.
+If the object is at capacity then it may attempt to increase its space to write out the entire `Buffer` that has been provided.  If it cannot do this, it will attempt to write as much information as possible and return an `ERR::Okay` code.  If it cannot write out any data, it will return a fail code.  If the object's class has a `Size` field, this may be expanded as a result of the call.
 
-To check how much data was written during  a Write call, check the Result parameter to see if it matches the Length value that you originally supplied.
+To confirm how much data was written after a successful `Write` call, check the `Result` parameter and compare it to the `Length` that was supplied.
 
 ### Implementation Details
 
-The `Write` action was initially provided in order to support the writing of data to Files.  Despite this intention, any class that supports a data storage area should support the Write action for managing raw data.
+The `Write` action is commonly used to write data to files, but can theoretically be used in any circumstance involving data storage and streaming content.
 
-The `Buffer` parameter points directly to the area that contains the data that should be written to your object.  The Length parameter indicates the byte size of the Buffer.  If the Length exceeds the total amount of space available for writing data, return an error code of `ERR::LowCapacity`.
+ If the `Length` exceeds the total amount of space available for writing data and nothing further can be written, return an error code of `ERR::LowCapacity`.
+ 
+Your class should support a `Position` field to indicate the current byte position from which the `Write` action will start. Increment the `Position` by the number of bytes that were written to the object's data store before returning to the client.  Also consider supporting the [`Seek`](#Seek) action to manipulate the `Position` value.
 
-Your class should support a `Position` field in its structure to indicate the byte position from which the `Write` action will start writing data. After the write operation, you must increment the `Position` field by the amount of bytes that were written to the object's data store.  This will provide the developer more versatility when it comes to reading and writing data.  You should also consider supporting the Seek action to manipulate the `Position` field.
+Your class should also support a `Size` field if the size of its objects is discrete.  If an object is functioning as a stream, the `Size` should be set to zero, and the client should be given a means to determine that the object is in streaming mode.
 
-Before returning, your support routine must set the Result parameter to indicate the total amount of bytes that were written to the object.
+Before returning to the client, your support routine must set the `Result` parameter to indicate the total number of bytes that were written to the object.
