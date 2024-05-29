@@ -44,7 +44,7 @@ events = {
 
 Events are standardised, and follow the function protoype `function(Widget, { Event })` where `Event` contains key values relating to what occurred, if applicable.  Standardisation means you are free to use the same function across many different widget types if desired.
 
-## Index
+# Index
 
 [Button](#button) | [Checkbox](#checkbox) | [Colour Dialog](#colourdialog) | [Combobox](#combobox) | [Dialog](#dialog) | [Divider](#divider) | [File Dialog](#filedialog) | [File View](#fileview) | [Font Dialog](#fontdialog) | [Icon](#icon) | [Input](#input) | [Menu](#menu) | [Menubar](#menubar) | [Scrollbar](#scrollbar) | [Toolbar](#toolbar) | [Tooltip](#tooltip) | [Window](#window) | [Views](#views)
 
