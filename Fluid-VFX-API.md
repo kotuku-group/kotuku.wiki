@@ -1,4 +1,4 @@
-The VFX API provides a set of functions that can be used to apply animated effects to viewport objects.  Each effect has a very specific purpose, and additional options allow tweaking of their behaviour.  Accessing the real power of the API comes from chaining effects together to create more complex custom animations.
+The VFX API provides a set of functions that can be used to apply animated effects to viewport objects.  Each effect has a very specific purpose, and additional options allow tweaking of their behaviour.  Taking advantage of the power in this API comes from chaining effects together to create complex, customised animations.
 
 To load the VFX API:
 
