@@ -110,7 +110,7 @@ Use `exec()` to parse a Fluid statement and execute it.  Can raise an exception 
 ---
 ### Exception Handling
 
-Calls to the Parasol API do not raise exceptions by default, instead opting to return `ERR` codes that can be managed by the client (or ignored).  Promoting ERR codes to exceptions can be a useful at times, so some functionality is provided to enable this feature as seen in the functions described below.
+Calls to the Parasol API do not raise exceptions by default, instead opting to return `ERR` codes that can be managed by the client (or ignored).  Promoting `ERR` codes to exceptions can be a useful at times, so some functionality is provided to enable this feature as seen in the functions described below.
 
 #### check()
 
@@ -127,9 +127,9 @@ Calls to the Parasol API do not raise exceptions by default, instead opting to r
 
 #### catch()
 
-Use `catch()` to switch on exception handling for functions that return ERR codes, as well as regular exceptions that would otherwise be caught by `pcall()`.  Affected code includes: `obj.new()`; any module function that returns an `ERR` type; and any method or action call.
+Use `catch()` to switch on exception handling for functions that return `ERR` codes, as well as regular exceptions that would otherwise be caught by `pcall()`.  Affected code includes: `obj.new()`; any module function that returns an `ERR` type; and any method or action call.
 
-`catch()` is typically called with two parameters - the first being a custom function that will be executed, and the second a function handler that will be activated if an exception is raised.  The handler will receive an Exception parameter that contains fields that describe what happened.  The fields are `code` for the ERR code (if any); `message` describes the exception; `line` is the line number that raised the fault.
+`catch()` is typically called with two parameters - the first being a custom function that will be executed, and the second a function handler that will be activated if an exception is raised.  The handler will receive an Exception parameter that contains fields that describe what happened.  The fields are `code` for the `ERR` code (if any); `message` describes the exception; `line` is the line number that raised the fault.
 
 ```
 catch(function()
@@ -207,18 +207,15 @@ While type conversion is convenient, we recommend using the correct type wheneve
 
 ### Buffer Handling
 
-When calling functions that copy results to a user-supplied buffer, you must allocate a buffer using the memory or string interface.  The following example illustrates reading content from a file into a memory buffer:
+When calling functions that copy results to a user-supplied buffer, pass an array interface.  The following example illustrates reading content from a file into an array buffer:
 
 ```lua
-buffer = mem.alloc(file.size+1)
+buffer = array.new(file.size, 'byte')
 err, result = file.acRead(buffer)
+print(tostring(buffer))
 ```
 
-Notice that in this example, the `acRead()` call has not been given the required second argument (the amount of data to read).  This is possible because Fluid knows the size of the buffer and will use it for the second argument if not already defined.
-
-One possible flaw in the given example is that memory buffers are typeless.  If we wanted to print the file content, this won't be possible because the buffer needs to be declared as a string.  The recommended work-around for this problem is to use `string.rep()` as an allocator as follows:
-
-`buffer = string.rep(' ', file.size)`
+Notice that the `acRead()` call hasn't been given its second parameter (the amount of data to read).  This is possible because Fluid knows the size of the buffer and will use it for the second parameter if not already defined.
 
 ### Multiple Result Values
 
@@ -230,11 +227,11 @@ The first result is an `ERR` code.  The second result is stored in the variable 
 
 `if (!ListMemory(0, &memory)) { ... }`
 
-In Fluid, result-pointer arguments are excluded from the function specification as the ability to write to variable addresses is not available.  Instead, such arguments are handled internally and their values are returned as part of the result set.  This is how we would use the ListMemory() function in Fluid:
+In Fluid, result-pointer arguments are excluded from the function specification, as the ability to write to variable addresses is a risk to stability.  Instead, such arguments are handled internally and their values are returned as part of the result set.  The following example shows how to call `ListMemory()` in Fluid:
 
 `local err, list = mSys.ListMemory(0)`
 
-In many cases a function like the above might be returning a chunk of allocated memory or some other form of temporary resource.  These are normally marked as such in the function definition, which allows the garbage collector to automatically remove it once its references have been reduced to zero.  Remember to use `local` wherever possible to clean up resources that have gone out of scope.
+Some functions like the above can return allocated memory or some other form of temporary resource.  These are normally marked as such in the function definition, which allows the garbage collector to automatically remove it once its references have been reduced to zero.  Remember to use `local` wherever possible to clean up resources that have gone out of scope.
 
 ---
 
@@ -265,9 +262,9 @@ In the event of an error, `new()` will return `nil` as the first result and does
 
 ### Object Relationships
 
-Parasol includes an integrated OO feature that allows objects to be attached to each other so that they form parent, child and sibling relationships.  Behind the scenes, the running Fluid script exists as a runtime object and all objects that are created by `obj.new()` will belong to it.
+Parasol includes an integrated OO feature that allows objects to be attached to each other so that they form parent, child and sibling relationships.  By default, all objects created by `obj.new()` are owned by the Fluid script (which exists as a runtime object).
 
-Sometimes you will need to declare that a new object has a relationship to an existing object.  Imagine for instance, that we have a window open and we want to draw a rectangle to it.  We can achieve that with something like this:
+Sometimes a new object will need to be declared as the child of an existing object.  Imagine for instance, that we have a window open and we want to draw a rectangle to it.  This can be achieved with something like:
 
 ```
 viewport = glWindow:clientViewport({ aspectRatio = ARF_MEET })
@@ -354,7 +351,7 @@ For example:
 
 If the named flag is set, a value of 1 is returned, otherwise 0.
 
-To get the value of a flag or lookup field in string format, prefix the name of the field with a $ symbol when using the `get()` method as follows:
+To get the value of a flag or lookup field in string format, prefix the name of the field with a `$` symbol when using the `get()` method as follows:
 
 `name = object.get('$flags')`
 
@@ -362,7 +359,7 @@ To get the value of a flag or lookup field in string format, prefix the name of 
 
 ## Action & Method Subscriptions
 
-Parasol supports a concept that allows a client to 'listen' to the functional execution of an object.  For instance, one common technique involves subscribing to the `free()` action of an object so that the client is notified of object termination.
+Parasol allows clients to monitor the functional execution of an object by subscribing to its actions and methods.  One commonly used strategy involves subscribing to the `free()` action of an object so that the client is notified of object termination.
 
 Subscription is enabled via the `subscribe()` method.  The following example illustrates the creation of an HTTP object that performs a download and calls `my_function()` on completion of the download process.  Note that `Args` is a table that contains named arguments for the action that was subscribed to.  The `CustomRef` is an optional value that will be passed to the subscriber.
 
@@ -376,7 +373,7 @@ http.acActivate()
 handle = http.subscribe('deactivate', my_function, customref)
 ```
 
-To unsubscribe from an action, call `unsubscribe()` with the action/method name.  This can be very important as it allows the garbage collection process to remove resources that are no longer required.
+To unsubscribe from an action, call `unsubscribe()` with the action/method name.  Doing so will allow the garbage collector to remove associated resources that are no longer required.
 
 ---
 ## Processing Interface
@@ -471,146 +468,6 @@ The `Error` parameter in the callback reflects the `ERR` code returned by the ac
 
 ---
 
-## Memory Interface
-
-A memory management interface is provided for the purpose of managing raw data buffers in a way that is compatible with C/C++.  You may be required to use it when a function argument points to a buffer that will receive binary output.
-
-### Interface Creation
-
-The memory interface is accessible through the 'mem' name reference.  There are two functions available that you can use to create memory objects that are linked to the memory interface, as follows:
-
-### mem.alloc()
-
-`memobject = mem.alloc(size, [flags])`
-
-Tbis method allocates a new memory object that contains an open buffer of the given size.  The type of memory that is allocated can be altered according to the optional MEM flags that you specify.  MEM flags are documented in the Core API.  The return value is a new memory interface that contains an empty buffer of the given size.
-
-### mem.link()
-
-`memobject = mem.link(memory_id)`
-
-If you have a memory ID and wish to access that block directly, use the link() method.  The return value is a new memory interface that is connected to the given memory ID.
-
-<i>In protected environments this method is considered a security risk and should be disabled.</i>
-
-### mem.linkptr()
-
-`memobject = mem.linkptr(address, size)`
-
-If you have a memory address and wish to access the memory data directly, use the linkptr() method.  You are required to specify the size of the address so that the bounds of the memory address can be protected.  If you do not know the size of the accessible memory area, you must not use this method or your program will be at risk of memory corruption issues.  The return value is a memory interface that is connected to the given memory address.
-
-<i>In protected environments this method is considered a security risk and should be disabled.</i>
-
-### Data Access
-
-The data held in a memory buffer can be treated as direct-lookup array using a field type of your choosing.
-
-### mem.set*()
-
-`mem.set[char|word|long|large|float|double](index, value, ...)`
-
-Writing to the memory data at array indexes is fully supported.  A series of set* methods are provided for this purpose - `setchar()`, `setword()`, `setlong()`, `setlarge()`, `setfloat()` and `setdouble()`.  Each method requires you to specify the array index that will be written, and at least one value to write to that index (use a list of comma separated values if you need to write numerous values in sequence).  The method will fail if the index is outside the bounds of the memory data.
-
-### mem.getstring()
-
-`text = mem.getstring(start, [length])`
-
-This method extracts a string from the memory buffer, converting it to the Lua string format.  If the length argument is nil, the entire buffer beginning from the start index will be returned, although this will be shorter if a zero byte is encountered before then.
-
-### mem.setstring()
-
-`mem.setstring(string, [start], [length])`
-
-This method copies a string to the memory buffer, beginning from the position indicated by 'start' (0 if nil) and limited by 'length' (if nil, the length of the string is used but will not exceed the size of the memory buffer).  As Lua strings can include characters set to zero, this method can be used to copy raw data directly to the memory buffer.
-
-### mem.setarray()
-
-`mem.setarray({ array }, [destindex], [length], [arraystart], [elementsize])`
-
-This method copies a Lua array to the memory block.  The array must consist of numbers only.  The destindex indicates the byte index to which the source data will be copied.  The length will limit the total number of elements that can be copied from the source array.  The arraystart dicates the first array element from which the copy will start (note that the first element is `1` and not `0`).  The elementsize can be set to 1, 2, 4 or 8 (`BYTE`, `WORD`, `LONG` and `LARGE` respectively).  If the elementsize is not set, the default is to use byte sized numbers.
-
-### mem.copy()
-
-`mem.copy(address, [destindex], length)`
-
-This method copies data from any memory address to the memory block.  The destindex indicates the byte index to which the source data will be copied.  The length indicates the number of bytes to copy.  The address must be a valid address pointer to which the program has access.  If the address is invalid, the program will crash.  If the destindex or length are invalid, they will be automatically restricted to prevent the memory block boundaries from being overwritten.
-
-### Data Retrieval via Array Indexing
-
-`value = mem.char(index)`
-Returns the value at the given index as a signed 8-bit value.
-
-`value = mem.word(index)`
-Returns the value at the given index as a signed 16-bit value.
-
-`value = mem.long(index)`
-Returns the value at the given index as a signed 32-bit numeric value.
-
-`value = mem.large(index)`
-Returns the value at the given index as a signed 64-bit numeric value.
-
-`value = mem.float(index)`
-Returns the value at the given index as a signed floating point value.  The value is retrieved as a 32-bit type and upscaled to 64-bit for Lua.
-
-`value = mem.double(index)`
-Returns the value at the given index as a signed 64-bit floating point value.
-
-### Memory Block Management
-
-### mem.realloc()
-
-`mem.realloc(size)`
-
-Use the `realloc()` method if you need to increase or decrease the size of the memory data while retaining the existing data of the memory block.  An error is thrown if the size is invalid or the system is out of memory.  You may not resize linked memory blocks as they are not owned by your script.
-
-### mem.free()
-
-This method manually destroys the memory buffer that has been allocated to the memory block.
-
-### Memory Locking
-
-If the memory block is linked to a public memory ID, or if in the original allocation you used the `MEM_PUBLIC` flag, then the memory block will be allocated as shared memory.  The data of a shared memory block cannot be accessed unless the block is temporarily locked while the read/write operation is performed.  This lock is performed for you automatically, but is time consuming over the course of many access attempts.  To improve the speed of your code, you may wish to manually lock the memory block while you process the buffered data - however be aware that you must release the lock as soon as possible so as to prevent the memory being permanently locked from other processes.
-
-### mem.access()
-
-This method locks the memory block so that other processes cannot access it.  There is potential for an error to be thrown if the lock fails due to a timeout error (due to another process keeping a lock on the memory).  Repeated access() calls will nest, so each access() call must be matched with a call to the release() method.
-
-### mem.release()
-
-This method releases a lock that has been obtained with the access() method.
-
-### Memory Functions
-
-### index = mem.find(keyword, [start], [case])
-
-This method searches for the first occurance of a keyword within the memory buffer.  The keyword must be a standard Lua string.  If you wish to search for a binary sequence, use Lua's `string.char()` function to generate a byte array in string format.  The start parameter is the byte position from which to start the search.  The optional case parameter must be set to true if you wish to perform a case sensitive search (if using a binary string, you must set this parameter to true or risk unintended results).
-
-This method returns the byte position of the keyword if discovered.  If the keyword is not found, nil is returned.
-
-### mem.shift([from], [to], [size])
-
-This method moves part of the memory buffer's data from one position to another.  The from and to parameters indicate the byte positions of the start and destination indexes respectively.  If either of these parameters is nil, the relevant offset defaults to zero.  The size indicates the total number of bytes to be copied.  If the size exceeds the length of the memory buffer, it is automatically limited (without error) to prevent the possibility of an illegal memory access.
-
-### Memory Fields
-
-### mem.ptr
-
-The ptr field returns the address pointer for the memory block.  The pointer is treated as a lightuserdata type.
-
-### mem.id
-
-All memory blocks, whether private or public, are given a unique memory ID.  Reading the ID field will give you that number.
-
-### mem.size
-
-The size of the memory block is stored in this field.
-
-### mem.string
-
-The memory data can be converted to a standard Lua string by reading the string field.  A check will be made to ensure that the memory block has the `MEM_STRING` flag set (this will need to be defined when the memory block is allocated).  If it is not a string-based memory block, an error will be thrown.  The `MEM_STRING` limitation can be avoided by using the `getstring()` method.
-
----
-
 ## Structure Interface
 
 The structure interface is provided so that Fluid can use C/C++ structures declared in the Parasol API.  You will find that many class and module API's use structures for returning condensed information.
@@ -692,23 +549,33 @@ To create an array, use the `new()` method with the following prototype:
 
 `myarray = array.new(size, type)`
 
-The size indicates the total number of entries in the array.  The type is a string that declares the type to use for each element in the array.  Supported types are `byte`, `word`, `long`, `large`, `string`, `float` and `double`.
+The size indicates the total number of entries in the array.  The type is a string that declares the type to use for each element in the array.  Supported types are `byte`, `word`, `long`, `large`, `string`, `ptr`, `float` and `double`.
+
+Strings can also be converted into an array of bytes using the special `bytestring` type, as in the following template:
+
+`myarray = array.new('enter your string here', 'bytestring')`
+
+### Array Indexes
 
 Array elements can be retrived using the Lua syntax for array referencing:
 
 `var = myarray[20]`
 
-It is not possible to write to the array from Fluid code - only system code is permitted to do that.  For more complex I/O you should consider using the Memory Interface instead.
+The total number of elements in the array, as defined on the array's creation, can be retrieved by using the '#' prefix:
 
-The total number of elements in the array, as defined on the array's creation, can be retrieved by reading the size field:
-
-`total = array.size`
+`total = #array`
 
 ### array.getstring()
 
-The getstring() method is available for byte arrays only.  It converts part of the array into a Lua string.  The prototype is as follows:
+`string = myarray.getstring(Start, [Length])`
 
-`string = myarray.getstring(start, [length])`
+The `getstring()` method is available for byte arrays only.  It converts part of the array into a Lua string.  If the `Length` is unspecified then the full length of the array is retrieved as a string.
+
+### array.copy()
+
+`array.copy(Source, [DestIndex], [TotalElements])`
+
+The `copy()` method is used to copy the data from `Source` to the array, targeting `DestIndex`.  The `Source` can be either a `string` type or another `array`.
 
 ---
 

@@ -32,7 +32,7 @@ These actions are implemented for use internally, and must never be called from 
 
 ## Activate
 
-`ERROR acActivate(Object)`
+`ERR acActivate(Object)`
 
 `Activate` causes an object to perform its "native activity".  Although ambiguous, the activity should be relevant to the class in question.  Here are a few examples of what some existing classes do when their objects are activated:
 
@@ -54,7 +54,7 @@ Remember to support the `Deactivate` action if background activity can be cancel
 
 ## Clear
 
-`ERROR acClear(Object)`
+`ERR acClear(Object)`
 
 This action will clear an object of all its data.  Typical use cases are the clearing of graphics and data records.  Here are some examples:
 
@@ -68,7 +68,7 @@ The overall state of the object will normally remain intact - so clearing a file
 
 ## Clipboard
 
-`ERROR acClipboard(Object, OBJECTID Clipboard, CLIPMODE Mode)`
+`ERR acClipboard(Object, OBJECTID Clipboard, CLIPMODE Mode)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -96,7 +96,7 @@ To paste data from a clipboard into one of your objects, call the `GetFiles()` m
 
 ## CopyData
 
-`ERROR acCopyData(Object, OBJECTID Dest)`
+`ERR acCopyData(Object, OBJECTID Dest)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -113,10 +113,10 @@ If you wish to write your routine so that it only supports recognised classes, r
 ## DataFeed
 
 ```
-ERROR acDataFeed(Object, OBJECTID Object, DATA Datatype, APTR Buffer, LONG Size)
-ERROR acDataXML(Object, CSTRING Buffer)
-ERROR acDataContent(Object, CSTRING Buffer)
-ERROR acDataText(Object, CSTRING Buffer)
+ERR acDataFeed(Object, OBJECTID Object, DATA Datatype, APTR Buffer, LONG Size)
+ERR acDataXML(Object, CSTRING Buffer)
+ERR acDataContent(Object, CSTRING Buffer)
+ERR acDataText(Object, CSTRING Buffer)
 ```
 
 |Name|Type|Description|
@@ -175,7 +175,7 @@ The XML datatype shares the same qualities as `DATA::TEXT`, but explicitly decla
 
 ## Deactivate
 
-`ERROR acDeactivate(Object)`
+`ERR acDeactivate(Object)`
 
 Deactivating an object that is still in an active state from the [`Activate`](#Activate) action will cause it to halt its activity.  If the object is not in an active state, this action does nothing.
 
@@ -187,7 +187,7 @@ If the target object is in an inactive state at the time of the `Deactivate` cal
 
 ## Disable
 
-`ERROR acDisable(Object)`
+`ERR acDisable(Object)`
 
 The `Disable` action is used to put an object into a state where it cannot respond to user interaction.  It is typically used to temporarily "turn off" objects in the interface.  For instance, disabling a `Vector` object will cause it to drop incoming user events such as button clicks and cursor motion.  An object will remain in a disabled state until enabled again with the [`Enable`](#Enable) action.
 
@@ -205,7 +205,7 @@ Support for the `Disable` action should also be matched with support for the [`E
 
 ## DragDrop
 
-`ERROR acDragDrop(Object, OBJECTID Source, LONG Item, DATA Datatype)`
+`ERR acDragDrop(Object, OBJECTID Source, LONG Item, DATA Datatype)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -273,8 +273,8 @@ To support drag and drop, do not write a routine specifically targeting the `Dra
 ## Draw
 
 ```
-ERROR acDrawArea(Object, LONG X, LONG Y, DOUBLE LONG, LONG Height)
-ERROR acDraw(Object)
+ERR acDrawArea(Object, LONG X, LONG Y, DOUBLE LONG, LONG Height)
+ERR acDraw(Object)
 ```
 
 |Name|Type|Description|
@@ -294,7 +294,7 @@ The dimension parameters are provided so that the client can declare the precise
 
 ## Enable
 
-`ERROR acEnable(Object)`
+`ERR acEnable(Object)`
 
 The Enable action is provided for the purposes of reactivating objects that have been disabled with the [`Disable`](#Disable) action.  When an object is enabled, it should be operating in its normal state.
 
@@ -306,7 +306,7 @@ If an `Enable` call is made to an object that is not disabled, do nothing and re
 
 ## Flush
 
-`ERROR acFlush(Object)`
+`ERR acFlush(Object)`
 
 This action will flush all buffered data from an object. Flushing can be useful when applied to I/O based objects  that  buffer data to speed up processing times. As a result of flushing,  unwritten data will either be dumped to its  physical location or  related output device, depending on the object specifications.
 
@@ -318,7 +318,7 @@ Flush is a useful action for buffered objects such as files, as it ensures that 
 
 ## Focus
 
-`ERROR acFocus(Object)`
+`ERR acFocus(Object)`
 
 The `Focus` action is primarily used within the UI for focussing on interactive widgets.  Objects supporting the `Focus` action are typically members of the Drawable category, of which the `Surface` and `Vector` classes currently qualify.
 
@@ -334,7 +334,7 @@ If your class needs to be informed when one of its objects has lost the focus, s
 
 ## Free
 
-`ERROR FreeResource(Object)`
+`ERR FreeResource(Object)`
 
 Objects are permanently removed with the `Free` action, which is achieved via a call to `FreeResource()`.  If the object has one or more child objects attached to it, they will also be removed as a result of calling this action.  After calling `Free`, remove any UID and pointer references to the object as a measure of bug prevention.
 
@@ -360,7 +360,7 @@ If an object is in a `collecting` state, for instance if the app is shutting dow
 
 ## GetKey
 
-`ERROR acGetKey(Object, STRING Key, STRING Value, LONG Size)`
+`ERR acGetKey(Object, STRING Key, STRING Value, LONG Size)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -388,7 +388,7 @@ Adequate documentation for the client is strongly recommended when supporting th
 
 ## Hide
 
-`ERROR acHide(Object)`
+`ERR acHide(Object)`
 
 Hiding is used to remove objects from the sight of the user. Examples of this include hiding `Vector` and `File` objects.  Use the [`Show`](#Show) action to make the object visible again.
 
@@ -404,7 +404,7 @@ Changing the visible state of a graphics object can trigger a redraw of the disp
 
 ## Init
 
-`ERROR acInit(Object)`
+`ERR acInit(Object)`
 
 This action  initialises objects so that they can be used for their intended purpose. The process of initialisation is   compulsory, and  _you may not use any other actions on an object until it has been initialised_.  Exceptions to this rule only apply to the [`Free`](#Free), [`GetKey`](#GetKey) and [`SetKey`](#SetKey) actions.
 
@@ -426,7 +426,7 @@ Never free an object from inside its own initialisation routine; this is a matte
 
 ## Lock
 
-`ERROR acLock(Object)`
+`ERR acLock(Object)`
 
 The `Lock` action can be used on an object when you don't want it to be moved, deleted or otherwise altered by other processes for a period of time.  This is commonly needed for files.
 
@@ -458,7 +458,7 @@ This action is automatically called on `Surface` objects when they lose the user
 
 ## Move
 
-`ERROR acMove(Object, DOUBLE DeltaX, DOUBLE DeltaY, DOUBLE DeltaZ)`
+`ERR acMove(Object, DOUBLE DeltaX, DOUBLE DeltaY, DOUBLE DeltaZ)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -478,7 +478,7 @@ If there is a limit as to how far an object can move in any direction, keeping t
 
 ## MoveToBack
 
-`ERROR acMoveToBack(Object)`
+`ERR acMoveToBack(Object)`
 
 The `MoveToBack` and `MoveToFront` actions are used for shuffling objects to the back or front of their containers. Generally this is applied to graphics classes, but other class types can support these actions for sorting purposes.
 
@@ -492,7 +492,7 @@ If your class supports the `Lock` action, it may be appropriate for locked objec
 
 ## MoveToFront
 
-`ERROR acMoveToFront(Object)`
+`ERR acMoveToFront(Object)`
 
 The `MoveToBack` and `MoveToFront` actions are used for shuffling objects to the back or front of their containers. Generally this is applied to graphics classes, but other class types can support these actions for sorting purposes.
 
@@ -506,7 +506,7 @@ If your class supports the `Lock` action, it may be appropriate for locked objec
 
 ## MoveToPoint
 
-`ERROR acMoveToPoint(Object, DOUBLE X, DOUBLE Y, DOUBLE Z, MTF Flags)`
+`ERR acMoveToPoint(Object, DOUBLE X, DOUBLE Y, DOUBLE Z, MTF Flags)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -559,7 +559,7 @@ Returning an error code will cause the object creation process to fail.
 
 ## Query
 
-`ERROR acQuery(Object)`
+`ERR acQuery(Object)`
 
 Calling the `Query` action will update the target object's state to match its source, typically in the form of a file or hardware device.
 
@@ -573,7 +573,7 @@ It is advised that your documentation specifies the exact fields that are update
 
 ## Read
 
-`ERROR acRead(Object, APTR Buffer, LONG Length, LONG *Result)`
+`ERR acRead(Object, APTR Buffer, LONG Length, LONG *Result)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -603,7 +603,7 @@ Before returning, your support routine must set the `Result` parameter to indica
 
 ## Redimension
 
-`ERROR acRedimension(Object, DOUBLE X, DOUBLE Y, DOUBLE Z, DOUBLE Width, DOUBLE Height, DOUBLE Depth)`
+`ERR acRedimension(Object, DOUBLE X, DOUBLE Y, DOUBLE Z, DOUBLE Width, DOUBLE Height, DOUBLE Depth)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -620,13 +620,13 @@ The `Depth` parameter is typically used for objects supporting a Z-order or Z-ax
 
 ## Redo
 
-`ERROR acRedo(Object)`
+`ERR acRedo(Object)`
 
 Calling Redo will reverse previous calls to the [`Undo`](#Undo) action.  This action can be called once for every previous call to Undo.  If there is nothing to undo, `ERR::NothingDone` will be returned.
 
 ## Refresh
 
-`ERROR acRefresh(Object)`
+`ERR acRefresh(Object)`
 
 Some classes support the `Refresh` action if their objects represent external data sources.  For example, the Document class can be refreshed if the source has changed.
 
@@ -640,7 +640,7 @@ If the refresh process fails, avoid allowing the object to fall into an invalid 
 
 ## Rename
 
-`ERROR acRename(Object, STRING Name)`
+`ERR acRename(Object, STRING Name)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -656,7 +656,7 @@ If your class supports naming (e.g. for the purpose of representing a data locat
 
 ## Reset
 
-`ERROR acReset(Object)`
+`ERR acReset(Object)`
 
 Using `Reset` on an object will revert its state to one that is similar to when it was first initialised. 
 
@@ -672,7 +672,7 @@ It is strongly recommended that you do not destroy any data in your support rout
 
 ## Resize
 
-`ERROR acResize(Object, DOUBLE Width, DOUBLE Height, DOUBLE Depth)`
+`ERR acResize(Object, DOUBLE Width, DOUBLE Height, DOUBLE Depth)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -686,7 +686,7 @@ Setting any of the `Width`, `Height` and `Depth` values to zero is permitted if 
 
 ## SaveImage
 
-`ERROR acSaveImage(Object, OBJECTID Dest)`
+`ERR acSaveImage(Object, OBJECTID Dest)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -707,13 +707,13 @@ When supporting this action you must save the image using the `Picture` class so
 
 ## SaveSettings
 
-`ERROR acSaveSettings(Object)`
+`ERR acSaveSettings(Object)`
 
 The SaveSettings action exists to simplify the saving of configuration information to a default file path.  In some classes it can also save altered object data back to its origin file.
 
 ## SaveToObject
 
-`ERROR acSaveToObject(Object, OBJECTID Dest)`
+`ERR acSaveToObject(Object, OBJECTID Dest, CLASSID ClassID)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -735,10 +735,10 @@ It is a requirement that the data being saved can be loaded by the class at a la
 ## Seek
 
 ```
-ERROR acSeek(Object, DOUBLE Offset, LONG Position)
-ERROR acSeekStart(Object, DOUBLE Offset)
-ERROR acSeekEnd(Object, DOUBLE Offset)
-ERROR acSeekCurrent(Object, DOUBLE Offset)
+ERR acSeek(Object, DOUBLE Offset, LONG Position)
+ERR acSeekStart(Object, DOUBLE Offset)
+ERR acSeekEnd(Object, DOUBLE Offset)
+ERR acSeekCurrent(Object, DOUBLE Offset)
 ```
 
 |Name|Type|Description|
@@ -766,7 +766,7 @@ Seeking beyond the boundaries of an object's data is not permitted.  If the clie
 
 ## SetKey
 
-`ERROR acSetKey(Object, STRING Key, STRING Value)`
+`ERR acSetKey(Object, STRING Key, STRING Value)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -789,7 +789,7 @@ Please note that if you support this action then it is recommended that you prov
 
 ## Show
 
-`ERROR acShow(Object)`
+`ERR acShow(Object)`
 
 Calling this action will make the target object visible to the user.  While graphics objects are the obvious use-case for this action, non-visual objects such as files can also support visibility changes.
 
@@ -807,7 +807,7 @@ Changing the visible state of a graphics object can trigger a redraw of the disp
 
 ## Signal
 
-`ERROR acSignal(Object)`
+`ERR acSignal(Object)`
 
 The signalling of objects is a feature created specifically for the Core API's `WaitForObjects()` function.  By calling `Signal` on an object that has been referenced in a `WaitForObjects()` call, the process will be woken up.
 
@@ -815,7 +815,7 @@ Further detail is available in the `WaitForObjects()` documentation.
 
 ## Undo
 
-`ERROR acUndo(Object)`
+`ERR acUndo(Object)`
 
 The `Undo` action reverses the last activity performed by the object.  Objects that support this action maintain an internal stack of operations that have been performed since the creation of the object (subject to undo buffer limits).  You may call `Undo` for as many operations as have been recorded on the stack.
 
@@ -825,7 +825,7 @@ Some class types may need to be configured before they will initialise an undo b
 
 ## Unlock
 
-`ERROR acUnlock(Object)`
+`ERR acUnlock(Object)`
 
 The `Unlock` action complements [`Lock`](#lock) in order to provide the necessary means for  releasing locks.   Unlocking an object will release all the locking conditions that have been placed on it (but bear in mind that multiple locks will nest).
 
@@ -833,7 +833,7 @@ If you [`Free`](#Free) an object that is still under lock conditions, the object
 
 ## Write
 
-`ERROR acWrite(Object, APTR Buffer, LONG Length, LONG Result)`
+`ERR acWrite(Object, APTR Buffer, LONG Length, LONG Result)`
 
 |Name|Type|Description|
 |:-|:-|:-|
