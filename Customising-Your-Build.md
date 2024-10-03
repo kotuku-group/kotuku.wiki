@@ -41,3 +41,7 @@ VECTOR     Vector API     Dependent on Display, Font
 ```
 
 If you disable an API that has child dependencies, the dependent APIs will not be included in the build.  For instance, disabling Network will also result in HTTP being disabled.
+
+### Base Assets
+
+A default build will not only produce compiled binaries, but additional assets such as fonts, icons, UI scripts and utilities.  These are considered standard items and their deletion may have unintended consequences - for instance removing certain fonts could impact UI presentation.  We don't provide the ability to disable them for that reason, but if a build needs to be trimmed further then we suggest a post-build script to remove unwanted assets in a targeted manner.

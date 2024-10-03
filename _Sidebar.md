@@ -4,6 +4,11 @@
 * [Windows Builds](https://github.com/parasol-framework/parasol/wiki/Windows-Builds)
 * [Customising Your Build](https://github.com/parasol-framework/parasol/wiki/Customising-Your-Build)
 
+### Technical Manuals
+
+* [Parasol Objects](https://github.com/parasol-framework/parasol/wiki/Parasol-Objects)
+* [Parasol In Depth](https://github.com/parasol-framework/parasol/wiki/Parasol-In-Depth)
+
 ### Fluid Guides
 
 * [Fluid Reference Manual](https://github.com/parasol-framework/parasol/wiki/Fluid-Reference-Manual)
@@ -13,6 +18,10 @@
 * [JSON API](https://github.com/parasol-framework/parasol/wiki/Fluid-JSON-API)
 * [VFX API](https://github.com/parasol-framework/parasol/wiki/Fluid-VFX-API)
 * [Widgets](https://github.com/parasol-framework/parasol/wiki/Widgets)
+
+### RIPL Guides
+
+* [RIPL Reference Manual](https://github.com/parasol-framework/parasol/wiki/RIPL-Reference-Manual)
 
 ### Tools
 

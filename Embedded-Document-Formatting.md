@@ -4,7 +4,7 @@ A benefit of our approach is that you will be able to intersperse documentation 
 
 Documentation can be written for a class-based API or a module-based API.  The tools will not accept a mixture of both in one file, nor can two or more of either type be processed in one session.
 
-The type of documentation that you are writing is determined by the first 'mark', which must be either a `-MODULE-` or `-CLASS-` mark.  This is followed by the API's name and a short description.  The full introduction to the API can then follow as a series of paragraphs.  
+The type of documentation that you are writing is determined by the first 'mark', which must be either a `-MODULE-` or `-CLASS-` mark.  This is followed by the API's name and a short description.  The full introduction to the API can then follow as a series of paragraphs.
 
 Here's an example header for the Config class:
 
@@ -88,7 +88,7 @@ The following table lists the base types that are recognised for declaring input
 
 Further to the above, if a typed parameter is a pointer that receives a result, prefix the type with `&`.  For instance, the C type `LONG *` can be represented as `&int`.  If the result is an allocated resource pointer that can be terminated with `FreeResource()`, use `!` instead of `&`.  This will allow the resource to be terminated by Fluid so that it cannot be leaked.
 
-#### 
+####
 
 ### Results
 
@@ -118,7 +118,6 @@ When documenting a class, all fields declared in the class blueprint must be doc
 -FIELD-
 [name]: A short description of the field's purpose.
 Lookup: Can refer to a named const type declared in the API's FDL.
-Status: Can be set to 'variable' if the field exists as a key-value string and is not in the blueprint.
 Private: If true, the field will not appear in generated documentation.
 
 ...Long description follows...
@@ -163,7 +162,7 @@ Use `~Module.Function()` to refer to the function of an external module.
 
 #### Constant References
 
-Use `&Name` to link to constants and struct definitions declared in the module's FDL file.  
+Use `&Name` to link to constants and struct definitions declared in the module's FDL file.
 
 There is a special usage in which `&Name` can be declared on a single line with no other content. This results in the entire definition being pulled into the document and represented in a table.
 

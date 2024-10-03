@@ -8,7 +8,7 @@ Where necessary, classes will often clarify the details of how they support thei
 
 # Action Interfaces
 
-The Core API provides multiple functions for action related tasks.  `Action()` is used to make immediate calls, and requires an object pointer.  `ActionThread()` launches the action in a separate thread and returns immediately.  `QueueAction()` is a pure messaging function, requiring only the object UID and delaying the call until the next message processing cycle.  The aforementioned functions are documented completely in the Core API.
+The Core API provides multiple functions for action related tasks.  `Action()` is used to make immediate calls, and requires an object pointer.  `AsyncAction()` launches the action in a separate thread and returns immediately.  `QueueAction()` is a pure messaging function, requiring only the object UID and delaying the call until the next message processing cycle.  The aforementioned functions are documented completely in the Core API.
 
 For C++ users, additional macros are also provided.  All actions listed in this document will have an associated stub function prefixed with `ac`.  For example, `acShow(Object)` and `acSetKey(Object, Key, Value)`.  Automated header generation also ensures that relevant methods are created at class level, meaning `Object->show()` and `Object->setKey(Key, Value)` are similarly valid.
 
