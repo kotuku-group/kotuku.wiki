@@ -299,7 +299,7 @@ Valid options are:
 |Option|Description|
 |-|-|
 |autoMode|Automatically perform `open`, `edit` or `view` if a folder or file is activated by the user.|
-|fileSelected|Callback for the user selecting a file, in the format `function(FileView)`.|
+|fileSelected|Callback for the user selecting a file, in the format `function(FileView)`.  Use the `selection()`, `selectionFile()` and `selectionPath()` methods for information on the selected item.|
 |filter|Show only the files that match this wildcard filter, e.g. `*.csv`.|
 |limitPath|Limit browsing to this folder and its sub-folders.|
 |noExtensions|If `true`, file extensions are not displayed when this option is active.|

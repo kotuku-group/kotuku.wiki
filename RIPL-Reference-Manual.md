@@ -183,7 +183,7 @@ This HTML compatible element is used as a short-form for defining a hyperlink.  
 |x|unit|Increases the cursor's horizontal position.|
 |y|unit|Increases the cursor's vertical position.|
 
-The advance element controls the position of the cursor during the parsing of a document page.  
+The advance element controls the position of the cursor during the parsing of a document page.
 
 When the parser encounters an advance element, it will move the cursor by the number of pixels indicated by the `x` and `y` attribute values.  The provided values must be positive, as it is not possible to move the cursor to an earlier point in the document.
 
@@ -193,18 +193,18 @@ When the parser encounters an advance element, it will move the cursor by the nu
 |:-|:-|:-|
 |clip-path|uri|Refer to an SVG clip definition to mask graphics outside of the clipping path.|
 |cursor-stroke|painter|Defines an SVG stroke operation for the text cursor.|
-|fill|painter|Defines the fill operation for the background.|
+|fill|painter|Defines the fill operation for the background.  Set to 'none' to disable the background and make the document transparent.|
 |font-face|string|Defines the default font face.|
 |font-size|unit|Defines the default font size.|
 |font-fill|painter|Defines the default font fill.|
 |line-height|integer|Defines the default line height.|
 |link|painter|The default fill for hyperlinked text can be defined here.  Applies to URI-based hyperlinks only.|
 |select-fill|painter|The default fill operation to use for a hyperlink when it has been selected (e.g. via tab key).|
-|margins|string|The default size of all four page margins can be defined here.  Specify four unit values in the order of `Left Top Right Bottom`.|
+|margins|string|The default size of all four page margins can be defined here.  Specify four unit values in clockwise order, `Left Top Right Bottom`.|
 |v-link|painter|The default fill operation for previously visited hyperlinks.|
 |width|dimension|Declares the width of the page, either as a fixed pixel value, or as a percentage of the available viewing area.  The default is 100% of the viewing area.|
 
-The body element defines global page body attributes.  
+The body element defines global page body attributes.
 
 If the body contains user defined content, it will be used as a template through which page content may be displayed.  For instance, one might want to create an appealing graphical frame for the borders of a page and display content within it.  This could be achieved by creating a table in the body and then using an [`inject`](#inject) element in the cell where the [`page`](#page) content is to be displayed.
 
@@ -523,7 +523,7 @@ Declares a table row for containing `cell` elements.  The `row` must be a child 
 |align|string|Defines the position of the table within its page area.  Valid values are `left` (default), `center` and `right`|
 |cell-padding|unit|Defines the spacing (margins) inside each cell.|
 |collapsed|bool|If `true`, all spacing is disabled around the edges of the table.|
-|columns|string|A CSV string of column widths, measured in pixels and/or percentages.|
+|columns|string|A CSV string of column widths, measured in pixels and/or percentages.  When using percentages, the total of all values must not exceed 100%.  Negative numbers are an error.|
 |fill|painter|The fill operation to apply to the table's background.  If not defined, the table is transparent.|
 |h-spacing|unit|Horizontal spacing between cells.|
 |padding|integer|This attribute is a synonym for the margins attribute.|
