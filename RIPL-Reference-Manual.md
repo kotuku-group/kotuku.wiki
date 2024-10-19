@@ -342,9 +342,9 @@ To call a function that isn't in the default script, use the naming convention `
 
 |Attrib|Type|Description|
 |:-|:-|:-|
-|msg|string|A message that you wish to print.|
+|msg|string|A message to be logged.|
 
-The `debug` element allows messages to be printed to the application log during parsing of the document.
+The `debug` element sends messages to the application log during parsing of the document.
 
 ## editdef
 
@@ -357,12 +357,12 @@ The `debug` element allows messages to be printed to the application log during 
 |line-breaks|bool|If `true`, allow the user to add line breaks with the enter key.|
 |max-chars|integer|Limit the number of characters to this value.|
 |name|string|A unique name for the editing area.|
-|on-change|function|Call this function whenever content changes.|
-|on-enter|function|Call this function when the user activates the editing area (gains focus).|
-|on-exit|function|Call this function when the user leaves the editing area (lost focus).|
+|on-change|function|Function to call whenever content changes.|
+|on-enter|function|Function to call when the user activates the editing area (gains focus).|
+|on-exit|function|Function to call when the user leaves the editing area (lost focus).|
 |select-fill|painter|Use this fill operation when content in the editing area is selected.|
 
-WORK IN PROGRESS
+*WORK IN PROGRESS*
 
 Defines an area that the user can edit with the text cursor.  For use by editable table cells only.
 
@@ -491,7 +491,7 @@ The following table illustrates the events that you may monitor:
 
 |Event|Args|Description|
 |:-|:-|:-|
-|border|string|Defines the borders that will be painted for the cell, in conjunction with `stroke`.  Can consist of any variation of the following values, in CSV format: `all`, `top`, `left`, `bottom`, `right`.|
+|border|string|Defines the borders that will be painted for the cell.  Can consist of any variation of the following values, in CSV format: `all`, `top`, `left`, `bottom`, `right`.  Styling utilises the table `stroke-width` and `stroke` if the cell equivalents are not specified.|
 |col-span|integer|Allows the cell to span multiple columns.  Minimum value is 1.|
 |fill|painter|The fill operation to apply to the cell's background.  If not defined, the cell is transparent.|
 |edit|string|Enables user editing mode within the cell if this value refers to a named `editdef`.|
@@ -501,10 +501,13 @@ The following table illustrates the events that you may monitor:
 |on-motion|function|The referenced function is called when the user moves the mouse cursor over the cell.|
 |row-span|integer|Allows the cell to span multiple rows.  Minimum value is 1.|
 |select|boolean|Give the cell the user focus (only valid if the cell has editing enabled).|
-|stroke|painter|A stroke operation to apply when drawing the `border` of the cell.|
-|stroke-width|float|The width of the `stroke`.|
+|stroke|painter|A stroke operation to apply when drawing the `border` of the cell.  Overrides the table `stroke`.|
+|stroke-width|float|The width of the `stroke`.  Overrides the table `stroke-width`.|
 
-The `cell` defines a table cell that can encapsulate content.  The `cell` must be a child of a [`row`](#row) element.
+The `cell` defines a table cell that can encapsulate content.  The `cell` must be a child of a [`row`](#row) element.  Each cell is processed as if it were an independent page within the table.
+
+> [!TIP]
+> The `use` element can inject vector graphics into the background of table cells.
 
 ## row
 
@@ -548,11 +551,11 @@ Synonym for the [`row`](#row) element, provided to assist HTML compatibility onl
 
 ## b
 
-Enforces bold styling for all text encapsulated by the element.
+Activates bold styling for all text encapsulated by the element.
 
 ## br
 
-Forces a new line, also known as a carriage return.  Encapsulated content is not expected and will be ignored.
+Forces a new line.  Encapsulated content is not expected and will be ignored.
 
 ## font
 

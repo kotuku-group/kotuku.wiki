@@ -675,8 +675,8 @@ Available methods are:
 |Method|Description|
 |:-|:-|
 |:show()|Display the window if not already shown.|
-|:getClientSize()|Returns the size of the client area as { x, y, width, height }.|
-|:getSize()|Returns the size of the window as { x, y, width, height }.|
+|:getClientSize()|Returns the size of the client area as `{ x, y, width, height }`.|
+|:getSize()|Returns the size of the window as `{ x, y, width, height }`.|
 |:hide()|Hide the window and move the user focus to the next active window.|
 |:resize(X, Y, Width, Height)|Alter the window dimensions.  Values can be set to nil to leave them unchanged.|
 |:resizeClientArea(Width, Height)|Alter the internal size of the window and adjust the border automatically.  Values can be set to nil to leave them unchanged.|
@@ -716,9 +716,9 @@ Common initialisation options for all views are:
 |:-|:-|
 |dragDrop|Set to `true` to enable support for drag and drop.|
 |items|Declare a list of items for immediate display after initialisation.|
-|multiSelect|If true, more than one item can be selected at a time by the user.|
+|multiSelect|If `true`, more than one item can be selected at a time by the user.|
 |noIcons|Do not display icons if true.|
-|sensitive|If true, activation will occur when a new item is selected (double click no longer necessary).|
+|sensitive|If `true`, activation will occur when a new item is selected (double click no longer necessary).|
 |target|The surface or vector viewport that will host the view.|
 |width, height|Width and height values of the viewport, defaults to `100%`.|
 |x, y|Top left coordinates.  Defaults to `0, 0`.|

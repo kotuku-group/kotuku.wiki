@@ -1,4 +1,4 @@
-Actions are an implementation of the design-by-contract approach to object orientation.  Common activities such as showing and hiding an object on the display, or reading and writing data have been given a dedicated action interface.  The 'contract' exists in the strict objectives of each action, as documented in this manual.  For instance, calling `Show` and `Hide` actions on a UI object will change its visibility as one would expect.  
+Actions are an implementation of the design-by-contract approach to object orientation.  Common activities such as showing and hiding an object on the display, or reading and writing data have been given a dedicated action interface.  The 'contract' exists in the strict objectives of each action, as documented in this manual.  For instance, calling `Show` and `Hide` actions on a UI object will change its visibility as one would expect.
 
 If an action isn't applicable to an object, calling it is legal but will do nothing.
 
@@ -181,7 +181,7 @@ Deactivating an object that is still in an active state from the [`Activate`](#A
 
 ### Implementation Details
 
-A class that supports the `Activate` action should consider support for `Deactivate` if the object's active state persists beyond the original `Activate` call.  
+A class that supports the `Activate` action should consider support for `Deactivate` if the object's active state persists beyond the original `Activate` call.
 
 If the target object is in an inactive state at the time of the `Deactivate` call, do nothing and return `ERR::Okay` to the client.
 
@@ -252,7 +252,7 @@ A choice can be made between defining a `path` or `object`.  The `object` must b
 
 A choice can be made between defining a `path` or `object`.  The object must belong to either the `Picture` or `Bitmap` classes.
 
-#### DATA::RAW 
+#### DATA::RAW
 
 `<raw path="[FilePath]" object="[Object]"/>`
 
@@ -262,7 +262,7 @@ A choice can be made between defining a `path` or `object`.  The object must sup
 
 `<text>[UTF8Content]</text>`
 
-#### DATA::XML 
+#### DATA::XML
 
 `<xml>[XMLContent]</xml>`
 
@@ -340,7 +340,8 @@ Objects are permanently removed with the `Free` action, which is achieved via a 
 
 If an exclusive lock is active at the time of calling `Free`,  the object will be _marked for deletion_ only.  The object will not be permanently removed until the last lock is released.
 
-__NOTE:__ The means of terminating an object can vary between languages.  C++ uses `FreeResource()`, while in Fluid, objects are manually terminated with the `obj:free()` interface, or automatically via garbage collection.  The specifics of this should be documented in your language of choice.
+> [!NOTE]
+> The means of terminating an object can vary between languages.  C++ uses `FreeResource()`, while in Fluid, objects are manually terminated with the `obj:free()` interface, or automatically via garbage collection.  The specifics of this should be documented in your language of choice.
 
 ### Implementation Details
 
@@ -394,7 +395,7 @@ Hiding is used to remove objects from the sight of the user. Examples of this in
 
 ### Implementation Details
 
-If a class represents objects that are visible to the user (for example, a UI class) then being able to control that visibility is usually necessary.  
+If a class represents objects that are visible to the user (for example, a UI class) then being able to control that visibility is usually necessary.
 
 If the visible state of the object is already hidden, do nothing and return `ERR::Okay`.
 
@@ -646,7 +647,7 @@ If the refresh process fails, avoid allowing the object to fall into an invalid 
 |:-|:-|:-|
 |Name|STRING|The new name for the object.|
 
-Objects that support naming conventions will typically support the `Rename` action.   The `File` class is a typical example of a class that provides this kind of support to change filenames.  
+Objects that support naming conventions will typically support the `Rename` action.   The `File` class is a typical example of a class that provides this kind of support to change filenames.
 
 `Rename` does not impose limits on the length of the supplied `Name`, but the underlying system might; for instance all filesystems impose a hard limit on filename length.
 
@@ -658,7 +659,7 @@ If your class supports naming (e.g. for the purpose of representing a data locat
 
 `ERR acReset(Object)`
 
-Using `Reset` on an object will revert its state to one that is similar to when it was first initialised. 
+Using `Reset` on an object will revert its state to one that is similar to when it was first initialised.
 
 The exact behaviour of a reset is class dependent, but as a rule, object data will not be destroyed as a result of calling this action (the [`Clear`](#Clear) action is typically used for this purpose). A common example of a reset is to [`Seek`](#Seek) back to a position of zero, stop any currently running activity, then reset the object state back to normal.
 
@@ -666,7 +667,7 @@ Be wary of confusing the consequences of a `Reset` with the [`Flush`](#Flush) ac
 
 ### Implementation Details
 
-The most common reason for supporting the `Reset` action is to allow an object to get back to its most basic state, similar to when the object was first initialised.  Examples could be resetting a file position back to the beginning, or restarting a running procedure from scratch.  
+The most common reason for supporting the `Reset` action is to allow an object to get back to its most basic state, similar to when the object was first initialised.  Examples could be resetting a file position back to the beginning, or restarting a running procedure from scratch.
 
 It is strongly recommended that you do not destroy any data in your support routine, but you may manipulate the object's state as required.
 
@@ -720,7 +721,7 @@ The SaveSettings action exists to simplify the saving of configuration informati
 |Dest|OBJECTPTR|Refers to an object that will receive the encoded data.|
 |ClassID|CLASSID|Can refer to a sub-class that should be used when encoding the data.|
 
-This action will save an object's data to a storage object of your choosing.  The data will be saved in a file format that can be reloaded at a later time using the same class.  
+This action will save an object's data to a storage object of your choosing.  The data will be saved in a file format that can be reloaded at a later time using the same class.
 
 The object referenced in `Dest` must be from a class that supports the [`Write`](#Write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
 
@@ -797,7 +798,7 @@ Showing an object that is already visible has no effect.  To make the target obj
 
 ### Implementation Details
 
-If a class represents objects that are visible to the user (for example, a UI class) then being able to control that visibility is usually necessary.  
+If a class represents objects that are visible to the user (for example, a UI class) then being able to control that visibility is usually necessary.
 
 If the visible state of the object is already `true`, do nothing and return `ERR::Okay`.
 
@@ -854,7 +855,7 @@ To confirm how much data was written after a successful `Write` call, check the 
 The `Write` action is commonly used to write data to files, but can theoretically be used in any circumstance involving data storage and streaming content.
 
  If the `Length` exceeds the total amount of space available for writing data and nothing further can be written, return an error code of `ERR::LowCapacity`.
- 
+
 Your class should support a `Position` field to indicate the current byte position from which the `Write` action will start. Increment the `Position` by the number of bytes that were written to the object's data store before returning to the client.  Also consider supporting the [`Seek`](#Seek) action to manipulate the `Position` value.
 
 Your class should also support a `Size` field if the size of its objects is discrete.  If an object is functioning as a stream, the `Size` should be set to zero, and the client should be given a means to determine that the object is in streaming mode.

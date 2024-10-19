@@ -23,6 +23,7 @@ Example scripts are provided in the `examples` folder of this distribution.  We 
 [install-path]/parasol --log-error [source-path]/examples/widgets.fluid
 ```
 
-Try running a second time with `--log-api` to observe run-time log output while toying with the example.  Try a few of the other examples to get a feel for what you can achieve, and load them into a text editor to see how they were created.
+> [!TIP]
+> Try running a second time with `--log-api` to observe run-time log output while toying with the example.  Try a few of the other examples to get a feel for what you can achieve, and load them into a text editor to see how they were created.
 
 Congratulations, if you made it this far then you have a working build installed correctly!
