@@ -559,11 +559,19 @@ Functionality:
 
 |Method|Description|
 |:-|:-|
-|scrollPage(DeltaX, DeltaY)|Move the page by (DeltaX, DeltaY) pixel units.  Movement conforms to view restrictions.|
+|changeViewport(View, Page)|Change the `view` and `page` references to new viewport objects.  The scrollbar size will be recalculated.|
+|scrollPage(DeltaX, DeltaY)|Move the page by `(DeltaX, DeltaY)` pixel units.  Movement conforms to view restrictions.|
 |setDynamicPageSize(NominalWidth, MinWidth, Height)|In dynamic page mode, a `NominalWidth` declares the length of the longest item.  The page width is automatically expanded to the view's width in this mode, while `Height` behaves normally.  Setting a `MinWidth` is optional.  It should be noted that this feature is not compatible with horizontal scrolling.|
 |setFixedPageSize(Width, Height)|Defines a fixed page size of `Width` x `Height`.|
 
 Internally the scrollbar code works by monitoring the `FM_PATH_CHANGED` event of the provided `view` and `page`.  The `recalcSlidersFromView()` function is responsible for making adjustments to the scrollbars, and alters their visibility as required.
+
+The scrollbar state consists of the following readable fields:
+
+|Field|Description|
+|:-|:-|
+|hbar|Direct reference to the horizontal bar viewport.|
+|vbar|Direct reference to the vertical bar viewport.|
 
 ## toolbar
 
@@ -595,6 +603,7 @@ Valid options are:
 |:-|:-|
 |cellMargin|The amount of whitespace at the four edges of each item, measured in pixels.|
 |createItems|Required.  Defines the items that will be displayed in the toolbar.|
+|flush|If true, the toolbar will be drawn without a margin and edges are pushed flush against the containing viewport.|
 |groupMargin|The amount of margin space assigned to groups.|
 |iconSize|Optional.  The preferred size of the toolbar icons, in pixels.  This determines the overall size of the toolbar.|
 |orientation|Defaults to `horizontal` (left to right item arrangement).  Set to `vertical` for top to bottom.|
@@ -714,6 +723,7 @@ Common initialisation options for all views are:
 
 |Option|Description|
 |:-|:-|
+|borderless|If `true`, no border will be drawn around the view.|
 |dragDrop|Set to `true` to enable support for drag and drop.|
 |items|Declare a list of items for immediate display after initialisation.|
 |multiSelect|If `true`, more than one item can be selected at a time by the user.|

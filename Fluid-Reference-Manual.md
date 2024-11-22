@@ -161,7 +161,7 @@ end)
 
 In all other cases the `ERR` code is returned by default.
 
-Be aware that the scope of catch runs deep, and extends into any functions that are called.  Using `catch()` over a broad section of code is considered mis-use, and can lead to unexpected confusion.  Consider using `pcall()` instead when broad exception handling is desired.
+Be aware that the scope of catch runs deep, and extends into any functions that are called.  Using `catch()` over a broad section of code is considered mis-use, and can lead to unexpected confusion.  Consider using `xpcall()` instead when broad exception handling is desired.
 
 The following `ERR` codes are _not_ treated as exceptions:
 

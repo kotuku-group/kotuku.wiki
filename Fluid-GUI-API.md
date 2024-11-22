@@ -13,68 +13,83 @@ When the GUI API is initialised for the first time, it will construct a set of c
 To give you a direct insight into the variables in the gui table, the following is cut straight from the API code:
 
 ```
-fonts = {
+gui.fonts = {
   -- Use percentages for scalable sizes, where 100% is equivalent to the value of gui.interface.fontSize
-  default  = { face='Noto Sans,Source Sans 3', size='100%' },
-  window   = { face='Noto Sans,Source Sans 3', size='100%' }, -- For text that is not inside a widget
-  button   = { face='Noto Sans,Source Sans 3', size='100%' }, -- Text inside buttons
-  icon     = { face='Noto Sans,Source Sans 3', size='100%' }, -- Text at the bottom of icons
-  menu     = { face='Noto Sans,Source Sans 3', size='100%' }, -- Menu item text
+  default  = { face='Noto Sans,Source Sans Pro', size='100%' },
+  window   = { face='Noto Sans,Source Sans Pro', size='100%' }, -- For text that is not inside a widget
+  button   = { face='Noto Sans,Source Sans Pro', size='100%' }, -- Text inside buttons
+  icon     = { face='Noto Sans,Source Sans Pro', size='100%' }, -- Text at the bottom of icons
+  menu     = { face='Noto Sans,Source Sans Pro', size='100%' }, -- Menu item text
   titlebar = { face='Noto Sans', size='100%' }, -- Window titlebar text
   small    = { face='Tiny', size='60%' }, -- Recommended text for small sizes
-  large    = { face='Noto Sans,Source Sans 3', size='130%' }, -- Recommended text for headers
-  widget   = { face='Noto Sans,Source Sans 3', size='100%' }, -- Text inside widgets (e.g. combobox)
-  label    = { face='Noto Sans,Source Sans 3::bold', size='100%' } -- Text for labels and outside widgets
-},
-colours = {
-  -- These are all fills, so any SVG compliant fill value can potentially be used to define a 'colour'.
-  widgetText   = 'rgb(255,255,255)',
-  widgetBkgd   = 'rgb(0,0,0,100)',
-  widgetStroke = 'rgb(255,255,255,60)',
-  widgetStrokeFocus    = 'rgb(255,255,255,160)',
-  widgetStrokeDisabled = 'rgb(255,255,255,60)',
-  shadow        = 'rgb(0,0,0,100)', -- Base colour/alpha value for stroked shadows
-  highlight     = 'rgb(255,255,255,150)', -- Base colour/alpha value for stroked highlights
-  button        = 'rgb(230,230,230)', -- Button background (raised)
-  buttonClick   = 'rgb(200,200,200)', -- Button background when clicked (depressed)
-  menubar       = 'rgb(190,190,190)', -- Menubar background fill
-  menu          = 'rgb(240,240,240)', -- Menu background fill
-  border        = 'rgb(144,144,144)', -- Standard border for any area filled with 'background'
-  borderFocus   = 'rgb(160,160,160)', -- Colour to use when 'border' has the user's focus
-  menuborder    = 'rgb(200,200,200)', -- Menu border
-  desktop       = 'rgb(160,160,160)', -- Background colour for the desktop
-  recess        = 'rgb(160,160,160)', -- Background colour for recessed areas with no content.
-  background    = 'rgb(255,255,255)', -- Standard background for hosting text & paper-based layouts
-  textHighlight = 'rgb(224,224,240)', -- Background fill for text that is highlighted
-  window        = 'rgb(220,220,220)', -- Background fill for windows
-  windowText    = 'rgb(0,0,0)'        -- Colour for text that is drawn directly to the window
-},
-interface = {
-  inputBorder   = 1,  -- Stroke size for borders that receive keyboard input
-  outputBorder  = 1,  -- Stroke size for borders containing immutable content
-  widgetMargin  = 5,  -- Recommended internal margin for widgets (px)
-  widgetGap     = 6,  -- Recommended gap between widgets (px)
-  fontSize      = 11, -- Default font-size for everything (pt)
-  sliderSize    = 16, -- Max size for slider widgets (px)
-  scrollSize    = 18, -- Max size for scroll widgets (px)
-  scrollOpacity = 100, -- Opacity for scrollbar background fills
-  iconTheme     = 'Default',
-  iconSize      = 20   -- Recommended default size for icons (px) and should be linked to fontSize
-},
-iconThemes = {
-   default = { first={ r=90,g=90,b=90 }, last={ r=70,g=70,b=110 } },
-   carbon  = { first={ r=90,g=90,b=90 }, last={ r=70,g=70,b=110 } },
-   yellow  = { first={ r=0xec,g=0xef,b=0x9e }, last={ r=0xd6,g=0x87,b=0x10 }, stroke={ r=60, g=30, b=30, a=90 } },
-   orange  = { first={ r=0xFD,g=0xC8,b=0x30 }, last={ r=0xF3,g=0x73,b=0x35 } },
-   blue    = { first={ r=0x4b,g=0x6c,b=0xb7 }, last={ r=0x18,g=0x28,b=0x48 } },
-   ocean   = { first={ r=0xA8,g=0xC0,b=0xFF }, last={ r=0x3F,g=0x2B,b=0x96 } },
-   green   = { first={ r=0x7e,g=0x9d,b=0x13 }, last={ r=0x00,g=0x65,b=0x32 } },
-   red     = { first={ r=0xf5,g=0xaf,b=0x19 }, last={ r=0xf1,g=0x27,b=0x11 } },
-   indigo  = { first={ r=0xad,g=0x53,b=0x89 }, last={ r=0x3c,g=0x10,b=0x53 } },
-   rose    = { first={ r=0xff,g=0xc3,b=0xa0 }, last={ r=0xFF,g=0xAF,b=0xBD } },
-   pink    = { first={ r=0xff,g=0xdd,b=0xe1 }, last={ r=0xee,g=0x9c,b=0xa7 } },
-   grey    = { first={ r=100,g=100,b=100 }, last={ r=70,g=70,b=70 } },
-   pearl   = { first={ r=250,g=249,b=248 }, last={ r=210,g=211,b=212 } }
+  large    = { face='Noto Sans,Source Sans Pro', size='130%' }, -- Recommended text for headers
+  widget   = { face='Noto Sans,Source Sans Pro', size='100%' }, -- Text inside widgets (e.g. combobox)
+  label    = { face='Noto Sans,Source Sans Pro::bold', size='100%' } -- Text for labels and outside widgets
+}
+
+gui.style = {
+  -- All colour values are fills, so gradient and pattern references are also permitted for 'colours'.
+  page = {
+    bkgd        = gui.palette.bkgd,     -- Background for hosting text & paper-based layouts
+    stroke      = gui.palette.prime,    -- Border stroke for any area surrounding 'bkgd'
+    strokeFocus = gui.palette.contrast, -- Stroke to use when 'border' has the user's focus
+    strokeWidth = 2,
+    text        = gui.palette.text,   -- Default colour for text drawn over 'bkgd'
+    icon        = nil,                -- Default icon theme for icons drawn over 'bkgd'
+    textHighlight     = gui.palette.altText,  -- Colour for 'text' during user hover
+    textHighlightBkgd = gui.palette.prime,    -- Background fill for 'text' during user hover
+    iconHighlight     = nil,                  -- Recommended icon theme when highlighted
+    textSelect        = gui.palette.altText,  -- Colour for 'text' when selected
+    textSelectBkgd    = gui.palette.contrast, -- Background fill for 'text' when selected
+    iconSelect        = nil                   -- Recommended icon theme when selected
+  },
+  widget = {
+    text   = gui.palette.altText,
+    bkgd   = gui.palette.prime,
+    stroke = 'rgb(255,255,255,60)',
+    strokeFocus    = 'rgb(255,255,255,160)',
+    strokeDisabled = 'rgb(255,255,255,60)',
+    strokeWidth = 2,
+    width  = 160, -- Default width for common widgets (px)
+    gap    = 6,   -- Recommended gap between widgets (px)
+    margin = 6    -- Recommended internal margin for widgets (px)
+  },
+  window = {
+    bkgd = gui.palette.neutral,
+    text = 'rgb(0,0,0)'        -- Colour for text that is drawn directly to the window
+  },
+  button = {
+    bkgd = gui.palette.invBkgd,       -- Default background
+    bkgdActive = gui.palette.contrast -- Background when temporarily clicked (depressed)
+  },
+  menubar = {
+    bkgd = gui.palette.invBkgd,
+    text = gui.palette.altText,
+    highlight = gui.palette.contrast
+  },
+  menu = {
+    bkgd   = gui.palette.bkgd,
+    border = 'rgb(200,200,200)'  -- Stroke for menu border
+  },
+  desktop = {
+    bkgd = 'rgb(160,160,160)'
+  }
+}
+
+gui.iconThemes = {
+  default = { first={ r=90,g=90,b=90 }, last={ r=70,g=70,b=110 } },
+  carbon  = { first={ r=90,g=90,b=90 }, last={ r=70,g=70,b=110 } },
+  yellow  = { first={ r=0xec,g=0xef,b=0x9e }, last={ r=0xd6,g=0x87,b=0x10 }, stroke={ r=60, g=30, b=30, a=90 } },
+  orange  = { first={ r=0xFD,g=0xC8,b=0x30 }, last={ r=0xF3,g=0x73,b=0x35 } },
+  blue    = { first={ r=0x4b,g=0x6c,b=0xb7 }, last={ r=0x18,g=0x28,b=0x48 } },
+  ocean   = { first={ r=0xA8,g=0xC0,b=0xFF }, last={ r=0x3F,g=0x2B,b=0x96 } },
+  green   = { first={ r=0x7e,g=0x9d,b=0x13 }, last={ r=0x00,g=0x65,b=0x32 } },
+  red     = { first={ r=0xf5,g=0xaf,b=0x19 }, last={ r=0xf1,g=0x27,b=0x11 } },
+  indigo  = { first={ r=0xad,g=0x53,b=0x89 }, last={ r=0x3c,g=0x10,b=0x53 } },
+  rose    = { first={ r=0xff,g=0xc3,b=0xa0 }, last={ r=0xFF,g=0xAF,b=0xBD } },
+  pink    = { first={ r=0xff,g=0xdd,b=0xe1 }, last={ r=0xee,g=0x9c,b=0xa7 } },
+  grey    = { first={ r=100,g=100,b=100 }, last={ r=70,g=70,b=70 } },
+  pearl   = { first={ r=250,g=249,b=248 }, last={ r=210,g=211,b=212 } }
 }
 ```
 
@@ -88,13 +103,13 @@ Apply `Fill` to every fill attribute for `Vector`, its siblings and children, ex
 
 ### gui.createIcon()
 
-`gui.createIcon(Scene, Path, Size, Theme, [Name])`
+`Info = gui.createIcon(Scene, Path, Size, Theme, [Name])`
 
 Build an icon sourced from `Path`, styled with the given `Theme`, and register it as a VectorPattern under `Name`.  The `Size` is applied to the VectorPattern's PageWidth and PageHeight values, and affects the size of the pre-rendered bitmap cache.  If `Name` is not given, the `Path` is used to name the pattern.
 
-The geenerated pattern can be used as a fill, i.e. `url(#Name)`.  The pattern can be used in two ways: As a fill in a VectorRectangle, which is akin to a cached bitmap (fast); or applied to a VectorViewport for live rendering (higher quality transforms).
+The generated pattern can be used as a fill, i.e. `url(#Name)`.  The pattern can be used in two ways: As a fill in a VectorRectangle, which is akin to a cached bitmap (fast); or applied to a VectorViewport for live rendering (higher quality transforms).
 
-The resulting `Icon` table will only be returned if this is the first initialisation of the icon registered under `Name`.  Otherwise the function returns immediately with nil.   The Icon table consists of `size`, `pattern`, `svg`
+If the function succeeds, a table is returned that contains values for `name`, `theme`, `size`, `path` and `fill`.  Use `fill` to set the `Fill` vector field wherever the icon is to be used.
 
 This function is designed to throw an exception if an error occurs.
 
@@ -136,15 +151,15 @@ Convert an HSV table to RGB.
 
 ### gui.interpolateRGB()
 
-`RGB = gui.interpolateRGB(RGB, RGB)`
+`RGB = gui.interpolateRGB(RGB1, RGB2, [Ratio])`
 
-Interpolate two RGB colours, returning a new RGB table.
+Interpolate two RGB colours, returning a new RGB table.  `Ratio` is a value between 0.0 and 1.0 that determines the strength of `RGB2` over `RGB1`.
 
 ### gui.interpolateHSV()
 
-`HSV = gui.interpolateHSV(HSV, HSV)`
+`HSV = gui.interpolateHSV(HSV1, HSV2, [Ratio])`
 
-Interpolate two HSV colours, returning a new HSV table.
+Interpolate two HSV colours, returning a new HSV table.  `Ratio` is a value between 0.0 and 1.0 that determines the strength of `RGB2` over `RGB1`.
 
 ### gui.rgbToSVG()
 
