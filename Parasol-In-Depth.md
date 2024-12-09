@@ -67,9 +67,9 @@ target_sources (${MOD} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${MOD}.cpp")
 flute_test (${MOD}_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/test.fluid")
 ```
 
-The `idl_gen()` call will generate automated headers and documents from the `xml.fdl` file, which contains the public specifications of the module.  This process is further discussed in the [FDL](./FDL-Tools.md) manuals in this Wiki.  
+The `idl_gen()` call will generate automated headers and documents from the `xml.fdl` file, which contains the public specifications of the module.  This process is further discussed in the [FDL](./FDL-Tools.md) manuals in this Wiki.
 
-The `add_library()` call registers the module with the build process and `set_module_defaults()` pre-configures the build for the named module.  The `target_sources()` call associates the `cpp` source files with the module.  
+The `add_library()` call registers the module with the build process and `set_module_defaults()` pre-configures the build for the named module.  The `target_sources()` call associates the `cpp` source files with the module.
 
 The `flute_test()` references a Fluid script that will test the module's functionality; this is further discussed in the [Unit Testing](./Unit-Testing.md) manual in this Wiki.
 
@@ -293,11 +293,11 @@ static const struct MethodEntry clXMLMethods[] = {
 };
 
 static const struct ActionArray clXMLActions[] = {
-   { AC_Clear, XML_Clear },
-   { AC_DataFeed, XML_DataFeed },
-   { AC_Free, XML_Free },
-   { AC_GetKey, XML_GetKey },
-   { AC_Init, XML_Init },
+   { AC::Clear, XML_Clear },
+   { AC::DataFeed, XML_DataFeed },
+   { AC::Free, XML_Free },
+   { AC::GetKey, XML_GetKey },
+   { AC::Init, XML_Init },
    ...
    { 0, NULL }
 };
@@ -459,15 +459,15 @@ Actions are declared during MetaClass creation and utilise the `ActionArray`, as
 
 ```cpp
 static const struct ActionArray clXMLActions[] = {
-   { AC_Clear,        XML_Clear },
-   { AC_DataFeed,     XML_DataFeed },
-   { AC_Free,         XML_Free },
-   { AC_GetKey,       XML_GetKey },
-   { AC_Init,         XML_Init },
-   { AC_NewObject,    XML_NewObject },
-   { AC_Reset,        XML_Reset },
-   { AC_SaveToObject, XML_SaveToObject },
-   { AC_SetKey,       XML_SetKey },
+   { AC::Clear,        XML_Clear },
+   { AC::DataFeed,     XML_DataFeed },
+   { AC::Free,         XML_Free },
+   { AC::GetKey,       XML_GetKey },
+   { AC::Init,         XML_Init },
+   { AC::NewObject,    XML_NewObject },
+   { AC::Reset,        XML_Reset },
+   { AC::SaveToObject, XML_SaveToObject },
+   { AC::SetKey,       XML_SetKey },
    { 0, NULL }
 };
 
@@ -589,10 +589,10 @@ Sub-classes tend to be very easy to write, and no additional documentation needs
 
 ```cpp
 static ActionArray clActions[] = {
-   { AC_Activate,  JPEG_Activate },
-   { AC_Init,      JPEG_Init },
-   { AC_Query,     JPEG_Query },
-   { AC_SaveImage, JPEG_SaveImage },
+   { AC::Activate,  JPEG_Activate },
+   { AC::Init,      JPEG_Init },
+   { AC::Query,     JPEG_Query },
+   { AC::SaveImage, JPEG_SaveImage },
    { 0, NULL }
 };
 
