@@ -117,13 +117,13 @@ The current context can be retrieved using the Core's `CurrentContext()` functio
 
 When writing code that involves managing objects and their references, it is important to ensure that the code is operating safely.  This primarily means that i) retained object pointers do not go stale; ii) there are no conflicts between threads using the same object(s).
 
-Storing direct pointers to objects is generally safe.  Direct object pointers can even be shared between threads safely if they are locked correctly with the provided methods.  However, _if there is a chance that an object can be collected via means out of client control_, pointer access could be deemed unsafe.  In such cases, store the object reference as a UID instead and resolve the UID to its pointer form as needed.
+Storing direct pointers to objects is generally safe.  Direct object pointers can even be shared between threads safely if they are locked correctly with the provided methods.  However, _if there is a chance that an object can be collected via means outside of client control_, pointer access could be deemed unsafe.  In such cases, store the object reference as a UID instead and resolve the UID to its pointer form as needed.
 
 Resolving an object UID to its pointer can be achieved with `GetObjectPtr()`.  This is the fastest means of pointer resolution but comes with the caveat that there is no protection from race conditions involving other threads that could terminate the object.
 
 ## Object Locking
 
-If there is no possibility of an object being involved in an unscheduled termination, C++ threads can take advantage of using the object pointer directly and lock the object using in-built atomic operations.  The `Object.lock()` and `Object.unlock()` C++ methods are available for this:
+If your code prevents the possibility of an object being involved in an unscheduled termination, C++ threads can take advantage of using the object pointer directly and lock the object using in-built atomic operations.  The `Object.lock()` and `Object.unlock()` C++ methods are available for this:
 
 ---
 ### ERR Object.lock()
