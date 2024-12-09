@@ -42,7 +42,7 @@ The entire process of creating, configuring and initialising an object can be si
 
 ```
 pf::Create<objFile> file = {
-   fl::Path(items[0].Path),
+   fl::Path("temp:new_file.txt"),
    fl::Flags(FL::WRITE|FL::NEW),
    fl::Permissions(PERMIT::READ|PERMIT::WRITE)
 };
