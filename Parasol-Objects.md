@@ -13,7 +13,7 @@
 
 ## Introduction
  
-Parasol objects are pure run-time instantiations of class interfaces.  They carry state in the form of a C `struct` and are all backed by a common C++ type named `Object`.  Parasol's objects have inherent features that go beyond those typically found in OO languages.  This includes:
+Parasol objects are run-time instances of class interfaces.  They carry state in the form of a C `struct` and are all backed by a common C++ `class` definition named `Object`.  Parasol's objects have inherent features that go beyond those typically found in OO languages.  This includes:
 
 * An ownership model - an object is _always_ owned by another object.
 * Locking - any object can be locked to prevent conflict with other threads.
