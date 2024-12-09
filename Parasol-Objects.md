@@ -70,7 +70,7 @@ Note that these variations return a direct pointer to the object or `NULL` if an
 
 ## Object Identity
 
-All objects are given a unique ID on creation, which is directly readable from the `UID` field.  A useful benefit of UIDs is that they can be stored as object references instead of pointers.  UID's have a safety advantage over pointers because they need to be resolved with `GetObjectPtr()` or `AccessObject()` prior to use.  Successful resolution guarantees that the object exists.  A pointer on the other hand can carry the risk of the object being collected, leaving a now invalid pointer reference.  Consideration to this risk should always be made when storing pointers.
+All objects are given a unique ID on creation, which is directly readable from the `UID` field.  A useful benefit of UIDs is that they can be stored as object references instead of pointers.  UID's have a safety advantage over pointers because they need to be resolved with `GetObjectPtr()` or `AccessObject()` prior to use.  Successful resolution guarantees that the object exists.  A pointer on the other hand can carry the risk of the object being collected, leaving a now invalid pointer reference.  Always give consideration to this risk when storing naked pointers.
 
 Objects can also be given a name identifer on their creation by the client.  Named objects are easier to track in debug logs and can be searched for by `FindObject()`.  The name of an object can be read from its `Name` field.
 
