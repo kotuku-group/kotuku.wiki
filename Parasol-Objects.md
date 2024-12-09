@@ -52,9 +52,9 @@ if (file.ok()) {
 }
 ```
 
-Note the use of the `ok()` call to confirm that object was initialised successfully.  The `Create` class includes an `error` field that will be set to a value other than `ERR::Okay` if a problem occurred.
+Note the use of the `ok()` call to confirm that object was initialised successfully.  An `error` field is also provided that will be set to a value other than `ERR::Okay` if a problem occurred.
 
-Parasol classes declared in C++ also expose an implementation of `Create` that makes the process even more concise, with the addition of `global()`, `local()` and `untracked()` variants:
+Parasol classes in C++ also implement alternative means of creation that are more concise, with the addition of `global()`, `local()` and `untracked()` variants:
 
 ```
 objFile *file = objFile::create { fl::Path(glClassBinPath), fl::Flags(FL::READ) };
@@ -66,7 +66,7 @@ extVectorScene *scene = extVectorScene::create::local(fl::PageWidth(1024), fl::P
 extbitmap *bmp = extBitmap::create::untracked(fl::Width(1024), fl::Height(768));
 ```
 
-Note that these variations return a direct pointer to the object or `NULL` if an error occurs.  The original error code is unavailable.
+Note that these variations return a direct pointer to the object or `NULL` if an error occurs.  The original error code is discarded when these interfaces are used.
 
 ## Object Identity
 
