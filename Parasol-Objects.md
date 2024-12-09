@@ -22,7 +22,7 @@ Parasol objects are run-time instances of class interfaces.  They carry state in
 * Resolvability - the pointer to any object can be resolved through their UID.
 * Independent processing - object functions can be run in their own thread, independent from the caller.
 * Messaging - non-urgent object functions can be executed via messages.
-* Context - all operations are carried out in the context of an object, i.e. the equivalent of `this` is tracked at all times.
+* Context - all operations are carried out in the context of an object, i.e. the equivalent of `this` is tracked at all times, and can be referenced in regular functions.
 * Resource tracking - the ownership model ensures that an object can never be left dangling as a resource leak.
 
 The creation of an object can be achieved in numerous ways depending on the programming language, but ultimately all objects are processed through a single Core API function known as `NewObject()`.  For instance:
