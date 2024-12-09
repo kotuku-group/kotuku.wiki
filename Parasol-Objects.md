@@ -88,7 +88,7 @@ It is important to bear in mind that Parasol's ownership model applies to all _r
 
 ## The Importance of Context
 
-As stated previously, Parasol guarantees that resources are always tracked to an object, so it is critical that it does so correctly and without attention from the developer.   This is achieved by maintaing a persistent _context_ at all times, which is a direct reference to the _currently active object_.  Conceptually this bears a similarity to the C++ `this` keyword, but unlike C++, the context is accessible at all times, from any part of the program.  The context is managed with a stack, much like a function stack.  When an object makes a call to another object, a new context is created on the context stack and this will be reverted when the interface returns.  The context stack gives rise to features like Parasol's context-based debug log:
+As stated previously, Parasol guarantees that resources are always tracked to an object.  It does this in the background and without involving client code.   This is achieved by maintaining a persistent _context_ at all times, which is a direct reference to the _currently active object_.  Conceptually this bears a similarity to the C++ `this` keyword, but unlike C++, the context is accessible at all times, from any part of the program.  The context is managed with a stack, much like a function stack.  When an object makes a call to another object, a new context is pushed onto the context stack and this will be popped when the interface returns.  The context stack gives rise to features like Parasol's context-based debug log:
 
 ```
 Show()             [systemdisplay:713]
