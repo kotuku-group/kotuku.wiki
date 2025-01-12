@@ -15,7 +15,7 @@ FDL files must be given a `.fdl` extension and are expected to start with `--$FL
 Use `module()` to declare the interface of a named module.  The following key-values can be provided as `Options`:
 
 |Key|Description|
-|-|-|
+|:-|:-|
 |name|The name of the module.|
 |copyright|Copyright information declaring the owner(s) of the module, recommended to be kept under 120 characters.|
 
@@ -28,7 +28,7 @@ The `Function` is a callback that will define the module interface using functio
 Use `header()` to create a language header file that declares constant types and values.  Unlike `module()`, a header is not permitted to export functional interfaces.  The following key-values can be provided as `Options`:
 
 |Key|Description|
-|-|-|
+|:-|:-|
 |path|A simplified path for the header file.  For example, a value of `system/fields` would evaluate to `include/system/fields.h` when generated as a C++ header.|
 |copyright|Copyright information declaring the owner(s) of the header, recommended to be kept under 120 characters.|
 
@@ -154,7 +154,7 @@ If a flag has a specific value to be associated with it, this can be achieved as
 
 `enum(Prefix, { Options }, Values..., { Manual })`
 
-Use `enum()` to list a collection of named numeric constants that enumerate from zero. 
+Use `enum()` to list a collection of named numeric constants that enumerate from zero.
 
 Available `Options` are:
 
@@ -176,7 +176,7 @@ If more control over flag configuration is required, this can be achieved by end
 
 `const(Prefix, { Options }, { Values... })`
 
-Use `const()` to list a collection of named numeric constants with values that are manually provided. 
+Use `const()` to list a collection of named numeric constants with values that are manually provided.
 
 Available `Options` are:
 
