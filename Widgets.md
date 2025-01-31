@@ -60,7 +60,7 @@ Valid options are:
 
 |Option|Description|
 |:-|:-|
-|target|Required.  Refers to a viewport that will contain the button.|
+|target|Required.  Refers to a viewport that will contain the widget.|
 |icon|An optional icon to display alongside the text.|
 |text|A label to display in the button.|
 |events|A table of event triggers.  Supported events are `activate`, `show`, `focus`, `lostFocus`, `cursorEntry`, `cursorExit`, `enable`, `disable`|
@@ -85,7 +85,7 @@ Valid options are:
 
 |Option|Description|
 |:-|:-|
-|target|Required.  Refers to a viewport that will contain the checkbox.|
+|target|Required.  Refers to a viewport that will contain the widget.|
 |label|A label to display next to the checkbox.|
 |events|A table of event triggers.  Supported events are `activate`, `show`, `focus`, `lostFocus`, `enable` and `disable`.|
 |state|`1` = Selected, `0` = Not selected, `-1` = Indeterminate|
@@ -395,7 +395,7 @@ Valid options are:
 
 |Option|Description|
 |:-|:-|
-|target|Required.  Refers to a viewport that will contain the icon.|
+|target|Required.  Refers to a viewport that will contain the widget.|
 |image|The name of an icon file to display, in the format `category/name`.  Alternatively a custom SVG file can be used if a full path location is given.|
 |x, y|The top-left position of the icon.|
 |size|The preferred size of the icon, in pixels.|
@@ -460,7 +460,7 @@ Valid options are:
 |noTranslation|If `true`, do not translate menu text to the user's native language.|
 |popup|If `true`, locks the position of the menu to the mouse pointer and also grabs the UI focus.|
 |style|The visual style can be set to `menubar`, `list` or `popup`, according to the purpose of the menu.|
-|target|Optional reference to a surface that will contain the menu.  Viewports are not supported.|
+|target|Optional reference to a surface that will contain the widget.  Viewports are not supported.|
 |x, y|The top-left position of the menu.|
 |width|The preferred width of the menu, in pixels.|
 
@@ -549,7 +549,7 @@ Valid options are:
 
 |Option|Description|
 |:-|:-|
-|target|Required.  Refers to a viewport that will contain the scrollbar.|
+|target|Required.  Refers to a viewport that will contain the widget.|
 |view|Required.  A viewport that is within the target and contains the page content.  Note that the dimensions of the view will be controlled by the scrollbar, notably the `XOffset` and `YOffset`, which the client should set to zero.|
 |page|Required.  A viewport within the view.  The page will contain the content for display and must use fixed width and height values.|
 |breadth|Overrides the breadth of the scrollbar in pixel units.|
@@ -572,6 +572,58 @@ The scrollbar state consists of the following readable fields:
 |:-|:-|
 |hbar|Direct reference to the horizontal bar viewport.|
 |vbar|Direct reference to the vertical bar viewport.|
+
+## slider
+
+`gui.slider({ Options... })`
+
+The Slider interface creates a horizontal or vertical slider that controls a value range.
+
+The following example illustrates typical usage:
+
+```
+gui.slider({
+   target = viewport,
+   label  = 'Label:',
+   value  = 1,
+   min    = 0.5,
+   max    = 1,
+   events = {
+      activate = function(Widget, Value)
+         print('Slider Value: ' .. Value)
+      end
+   }
+})
+```
+
+Valid options are:
+
+|Option|Description|
+|:-|:-|
+|target|Required.  Refers to a viewport that will contain the widget.|
+|direction|Set to `vertical` for a vertically oriented slider.  Otherwise defaults to horizontal.|
+|events|A table of event triggers.  Supported events are `show`, `focus`, `lostFocus` and `activate`.|
+|label|An optional label string.|
+|max|The maximum value of the slider.  Defaults to 1.|
+|min|The minimum value of the slider.  Defaults to 0.|
+|size|The length of the slider in pixels, not including the label.|
+|value|The starting value of the slider.  Defaults to 0.|
+|x|The x coordinate of the slider, in pixels.|
+|y|The y coordinate of the slider, in pixels.|
+
+Functionality:
+
+|Method|Description|
+|:-|:-|
+|setRange(Min, Max)|Alters the min and max values of the slider.|
+
+The slider state consists of the following readable fields:
+
+|Field|Description|
+|:-|:-|
+|max|The maximum value of the slider.|
+|min|The minimum value of the slider.|
+|value|The current value of the slider.|
 
 ## toolbar
 
