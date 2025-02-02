@@ -601,11 +601,11 @@ Valid options are:
 |Option|Description|
 |:-|:-|
 |target|Required.  Refers to a viewport that will contain the widget.|
-|direction|Set to `vertical` for a vertically oriented slider.  Otherwise defaults to horizontal.|
 |events|A table of event triggers.  Supported events are `show`, `focus`, `lostFocus` and `activate`.|
 |label|An optional label string.|
 |max|The maximum value of the slider.  Defaults to 1.|
 |min|The minimum value of the slider.  Defaults to 0.|
+|orientation|Set to `vertical` for a vertically oriented slider.  Otherwise defaults to horizontal.|
 |size|The length of the slider in pixels, not including the label.|
 |value|The starting value of the slider.  Defaults to 0.|
 |x|The x coordinate of the slider, in pixels.|
@@ -621,9 +621,12 @@ The slider state consists of the following readable fields:
 
 |Field|Description|
 |:-|:-|
+|events|Access to the event functions defined by the client.  Real-time modification is permitted.|
 |max|The maximum value of the slider.|
 |min|The minimum value of the slider.|
+|orientation|Defined as 'V' if the slider is oriented vertically, otherwise horizontal.|
 |value|The current value of the slider.|
+|viewport|The viewport representing the widget interface.|
 
 ## toolbar
 
@@ -681,7 +684,7 @@ The returned toolbar interface includes the following read-only key-values:
 
 |Key|Description|
 |:-|:-|
-|viewport|The viewport that hosts the toolbar's UI.|
+|viewport|The viewport representing the widget interface.|
 
 ## tooltip
 
