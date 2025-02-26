@@ -255,7 +255,7 @@ Use the file dialog interface to prompt the user into selecting an existing file
 
 If the dialog box is modal, the call will not return until the user has responded to the dialog.
 
-Note that the dialog box should be managed as a dynamic resource, i.e. created as necessary and deallocated once the user has responded (i.e. set all references to nil).  Retaining dialog boxes in memory will provide no descernible speed improvement to the user.
+Note that the dialog box should be managed as a dynamic resource, i.e. created as necessary and deallocated once the user has responded (i.e. set all references to nil).  Retaining dialog boxes in memory will provide no discernible speed improvement to the user.
 
 Valid options are:
 
@@ -266,8 +266,7 @@ Valid options are:
 |modal|Set to `true` if the dialog box needs to be modal (prevents interaction with other windows).|
 |okText|Override the text to display in the OK button.|
 |cancelText|Override the text to display in the Cancel button.|
-|filter|Name of the default filter to apply from the `filterList`.|
-|filterList|List of items for the combobox filter, e.g. `{ { name='All Files', pattern='*' } }`|
+|filterList|A list of allowed items for the `fileview` filter, e.g. `{ { name='JPEG Images', ext={ '.jpg', '.jpeg' }, selected=true } }`.  The `ext` can be a string or list of strings.  The selection of more than one item is permitted.|
 |icon|The icon to use for the dialog window.|
 |path|The initial selection path.|
 |selectFolder|Set to `true` if folders can be selected.|
@@ -300,7 +299,7 @@ Valid options are:
 |-|-|
 |autoMode|Automatically perform `open`, `edit` or `view` if a folder or file is activated by the user.|
 |fileSelected|Callback for the user selecting a file, in the format `function(FileView)`.  Use the `selection()`, `selectionFile()` and `selectionPath()` methods for information on the selected item.|
-|filter|Show only the files that match this wildcard filter, e.g. `*.csv`.|
+|filterList|A list of allowed items for the file filter, e.g. `{ { name='JPEG Images', ext={ '.jpg', '.jpeg' }, selected=true } }`.  The `ext` can be a string or list of strings.  The selection of more than one item is permitted.|
 |limitPath|Limit browsing to this folder and its sub-folders.|
 |noExtensions|If `true`, file extensions are not displayed when this option is active.|
 |noFiles|If `true`, do not display files in the file list.|
