@@ -325,7 +325,7 @@ Available methods are:
 |cutFiles()|Apply all selected items to the clipboard with a cut operation.|
 |deleteFiles()|Prompt the user and delete all selected items.|
 |editFiles()|Run the default edit command for all currently selected files.|
-|filter(Filter)|Apply a wildcard `Filter` to limit the display to matching file names.|
+|filter(Filter)|Apply a private `Filter` using a Lua pattern to limit the display to matching file names.  The use of the filter is hidden from the user.|
 |moveFilesTo(Path)|Move all selected items to the destination `Path`.|
 |openFiles()|Run the default open command for all currently selected files.|
 |parentFolder()|Browse the parent folder of the current path.|
