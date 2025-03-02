@@ -674,9 +674,11 @@ Supported toolbar methods are:
 |addBreak()|To be used for the creation of toolbar breaks during `createItems`.  Inserts a visual break between the last item and the next.|
 |addItem(ID, Name, Icon, Function)|To be used for the creation of toolbar items during `createItems`.  The `ID` must be unique.  `Name` will be printed in the toolbar if no `Icon` is specified, and will also appears in tooltips.  `Icon` can refer to an icon that will represent the item, in the format `category/icon`. `Function` will be called if the user chooses the item, and is in the format `function(Bar, Item)`.|
 |addGroup(ID, Name, Span)|To be used for the creation of toolbar groups during `createItems`.  Call this method before adding a series of items that form a natural group.  For instance to group Cut, Copy and Paste items under 'Clipboard', call this method with a `Span` of `3` and then create the three items.|
+|applySticker(ID, Content)|Add a small sticker to the corner of the item identified by `ID`.  The sticker's `Content` can either be a string naming an icon, or a number to print inside the sticker.  Content can be `nil`, in which case the sticker is empty.|
 |disableItem(ID)|Disable the item identified by `ID`.|
 |enableItem(ID)|Enable the item identified by `ID`.|
 |deselectItem(ID)|Deselect a previously selected item identified by `ID`.|
+|removeSticker(ID)|Remove the sticker from the item identified by `ID`.|
 |selectItem(ID, Exclusive)|Mark a toolbar item as selected, which results in the toolbar item being drawn with a special background to indicate that the item is active.  If `Exclusive` is true, existing selected items are deselected.|
 
 The returned toolbar interface includes the following read-only key-values:
