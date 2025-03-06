@@ -412,6 +412,7 @@ Valid options are:
 
 |Option|Description|
 |:-|:-|
+|bkgd|Overrides the default fill instruction for the background.|
 |events|A table of event triggers.  Supported events are `activate`, `show`, `cursorEntry`, `cursorExit`, `disable`, `enable`, `focus`, `lostFocus` and `keypress`.|
 |flushEdges|Set to `true` if the box needs to be squared off for flush edges.|
 |inputMask|Restrict input with a pattern that is compliant with Lua 5.1's `string.find()`.|
@@ -420,6 +421,9 @@ Valid options are:
 |selected|Set to `true` if the input text should be pre-selected for the user.|
 |target|Required.  Refers to a viewport that will contain the widget.|
 |text|A preset string to display in the input box.|
+|textFace|Overrides the default font face for the input text.|
+|textFill|Overrides the default fill instruction for the input text.|
+|textStyle|Overrides the default font style (normally `regular`) for the input text.|
 |width|Width of the box (including any label).|
 |x, y|The top-left position of the widget.|
 |xOffset, yOffset|Offsets can be defined as an alternative to `x` and `y`.|
@@ -720,6 +724,7 @@ Valid options are:
 |focus|If `false`, the window does not automatically receive the focus when displayed.|
 |icon|An icon to display in the titlebar.|
 |insideWidth, insideHeight|Alternative to width and height; defines the internal size of the window.|
+|invertPalette|If `true` the palette scheme will be inverted.  Thus if the current scheme is light, the window will adopt a dark background.|
 |maximise|Enables the maximise widget if `true` (default).|
 |menubar|Optional configuration for a menubar.|
 |minWidth, minHeight|The minimum acceptable width and height of the client area.|
