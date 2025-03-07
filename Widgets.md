@@ -786,6 +786,9 @@ Common initialisation options for all views are:
 |:-|:-|
 |borderless|If `true`, no border will be drawn around the view.|
 |dragDrop|Set to `true` to enable support for drag and drop.|
+|fontFace|Overrides the default font face.|
+|fontSize|Overrides the default font size.|
+|fontStyle|Overrides the default font style.|
 |items|Declare a list of items for immediate display after initialisation.|
 |multiSelect|If `true`, more than one item can be selected at a time by the user.|
 |noIcons|Do not display icons if true.|
