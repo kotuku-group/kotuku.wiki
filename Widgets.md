@@ -303,6 +303,7 @@ Valid options are:
 |fileSelected|Callback for the user selecting a file, in the format `function(FileView)`.  Use the `selection()`, `selectionFile()` and `selectionPath()` methods for information on the selected item.|
 |filterList|A list of allowed items for the file filter, e.g. `{ { name='JPEG Images', ext={ '.jpg', '.jpeg' }, selected=true } }`.  The `ext` can be a string or list of strings.  The selection of more than one item is permitted.|
 |limitPath|Limit browsing to this folder and its sub-folders.|
+|multiSelect|If `true` the user will be allowed to select more than one file in the file list.|
 |noExtensions|If `true`, file extensions are not displayed when this option is active.|
 |noFiles|If `true`, do not display files in the file list.|
 |pathChanged|Callback for changes to the path, in the format `function(FileView, Path)`.|
@@ -840,6 +841,7 @@ Available methods are:
 |deselectAll()|All items are immediately deselected.|
 |disable()|Disable the view.|
 |enable()|Re-enable the view.|
+|free()|Terminates the view and any resources that it has allocated.|
 |loadItems(Items)|Load a new set of items and display them for the user.  Any existing items will be cleared.|
 |selectedItems()|Returns a table of all currently selected items.|
 |selectItems(Conditional)|Manually select an item(s).  The client must provide a `Conditional` function in the form `function(Item)`.  It must return `true` for any `Item` that needs to be selected.|
