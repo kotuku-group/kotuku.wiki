@@ -279,13 +279,15 @@ Valid options are:
 
 `gui.fileview(View, { Options... })`
 
-The `fileview` interface enhances any view object, such as `listview` or `columnview` to create a file system browser.  The following example illustrates basic usage:
+The `fileview` interface will populate a target viewport with elements that present the user with a file system browser.  The following example illustrates basic usage:
 
 ```
 gui.fileview(view, {
+   target     = viewport,
    showParent = true,
    showHidden = true,
    autoMode   = 'open',
+   style      = 'list',
    pathChanged = function(FileView, Path)
    end,
    fileSelected = function(FileView)
@@ -308,7 +310,11 @@ Valid options are:
 |showHidden|If `true`, show hidden files.|
 |showSystem|If `true`, show system files.|
 |showDocs|If `true`, show document views.|
+|style|Defines the style of the view, which can be either `column` or `list`.  The default is `column`.|
 |sysKeys|If `true`, system key monitoring and relevant default behaviours are active when this option is enabled.  Cut, Copy, Paste and Select-All key combinations are provided to the user in this mode.|
+|target|Required.  The viewport that will host the fileview is defined here.|
+|toolBar|Enables a toolbar that enhances the user's interaction with the view.  The client must provide a table list of permitted tools, which are `all`, `clipboard`, `settings`, `navigation`, `views`, and `actions`.|
+|viewOptions|Passes additional options to the view (e.g. `columnview`) that will be listing the files.|
 
 Available methods are:
 
