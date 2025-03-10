@@ -867,7 +867,7 @@ Valid keys for the columns option are as follows:
 |:-|:-|
 |attrib|Required.  The column will be represented by this key value.|
 |title|The name of the column; this will be displayed in the banner.|
-|width|The pixel width of the column.|
+|width|The width of the column measured in 'em' units (relative to font height).|
 |type|The type of the column, which will be reflected in the `attrib` values.  Valid types are `bytesize`, `date`, `numeric`, `seconds`, `float`.  Anything else is considered a string.|
 |align|Align the column content to the `left` or `right`.|
 |showIcons|Set to `true` to show icons alongside column text.|
@@ -875,9 +875,9 @@ Valid keys for the columns option are as follows:
 Here's an example of a valid `columns` list:
 
 ```
-{ { attrib='name',        title='Name', width=160, showIcons=true },
-  { attrib='size',        title='Size', width=70, type='bytesize', align='right' },
-  { attrib='dateCreated', title='Date', width=100, type='date', align='right' }
+{ { attrib='name',        title='Name', width=16, showIcons=true },
+  { attrib='size',        title='Size', width=7, type='bytesize', align='right' },
+  { attrib='dateCreated', title='Date', width=10, type='date', align='right' }
 }
 ```
 
