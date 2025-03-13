@@ -12,7 +12,7 @@ When the GUI API is initialised for the first time, it will construct a set of c
 
 To give you a direct insight into the variables in the gui table, the following is cut straight from the API code:
 
-```
+```lua
 gui.fonts = {
   -- Use percentages for scalable sizes, where 100% is equivalent to the value of gui.interface.fontSize
   default  = { face='Noto Sans,Source Sans Pro', size='100%' },
@@ -117,7 +117,7 @@ This function is designed to throw an exception if an error occurs.
 
 `gui.forVector(Vector, Function)`
 
-Call `Function` for each vector in a tree under the provided `Vector`.  
+Call `Function` for each vector in a tree under the provided `Vector`.
 
 The synopsis for `Function` is `Function(Vector)` where `Vector` is a direct `obj` reference to the new vector that has been discovered.
 
