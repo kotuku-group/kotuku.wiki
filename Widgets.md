@@ -724,7 +724,6 @@ Valid options are:
 |Option|Description|
 |:-|:-|
 |aspectRatio|If `true`, enforces the aspect ratio defined by the `minWidth` and `minHeight` values.|
-|center|Centers the window on screen if `true`.|
 |client|Readable, defines the client boundaries around the frame.|
 |close|Enables the close widget if `true` (default).|
 |events|A table of event triggers.  Supported events are `show`, `focus`, `lostFocus`, `close`, `minimise` and `maximise`.|
@@ -751,7 +750,7 @@ Available methods are:
 
 |Method|Description|
 |:-|:-|
-|:show()|Display the window if not already shown.|
+|:show(Center)|Display the window if not already shown.  The window will be repositioned to the center if `Center` is true.|
 |:getClientSize()|Returns the size of the client area as `{ x, y, width, height }`.|
 |:getSize()|Returns the size of the window as `{ x, y, width, height }`.|
 |:hide()|Hide the window and move the user focus to the next active window.|
