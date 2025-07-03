@@ -66,13 +66,13 @@ extVectorScene *scene = extVectorScene::create::local(fl::PageWidth(1024), fl::P
 extbitmap *bmp = extBitmap::create::untracked(fl::Width(1024), fl::Height(768));
 ```
 
-Note that these variations return a direct pointer to the object or `NULL` if an error occurs.  The original error code is discarded when these interfaces are used.
+Note that these variations return a direct pointer to the object or `nullptr` if an error occurs.  The original error code is discarded when these interfaces are used.
 
 ## Object Identity
 
 All objects are given a unique ID on creation, which is directly readable from the `UID` field.  A useful benefit of UIDs is that they can be stored as object references instead of pointers.  UID's have a safety advantage over pointers because they need to be resolved with `GetObjectPtr()` or `AccessObject()` prior to use.  Successful resolution guarantees that the object exists.  A pointer on the other hand can carry the risk of the object being collected, leaving a now invalid pointer reference.  Always give consideration to this risk when storing naked pointers.
 
-Objects can also be given a name identifer on their creation by the client.  Named objects are easier to track in debug logs and can be searched for by `FindObject()`.  The name of an object can be read from its `Name` field.
+Objects can also be given a name identifier on their creation by the client.  Named objects are easier to track in debug logs and can be searched for by `FindObject()`.  The name of an object can be read from its `Name` field.
 
 ## The Local Object Tree
 
@@ -146,9 +146,9 @@ To lock an object that is referenced via its UID, use the `AccessObject()` and `
 The `ScopedObjectLock` C++ class provides an interface for both UID and direct pointer locks.  It guarantees that the lock is released when its instance goes out of scope.  Available constructors are:
 
 ```
-ScopedObjectLock(OBJECTID ObjectID, LONG TimeOut = -1)
-ScopedObjectLock(OBJECTPTR Object, LONG TimeOut = -1)
-ScopedObjectLock(T *Object, LONG TimeOut = -1)
+ScopedObjectLock(OBJECTID ObjectID, int TimeOut = -1)
+ScopedObjectLock(OBJECTPTR Object, int TimeOut = -1)
+ScopedObjectLock(T *Object, int TimeOut = -1)
 ```
 
 It is possible for lock attempts to fail.  The client must call the `granted()` method to confirm that the object was locked successfully.  To access the object fields and methods, use the `->` operator.  A direct pointer to the object can also be gained by using the `*` operator.
@@ -171,10 +171,10 @@ Executing an object interface via its own thread is managed by one functon, `Asy
 
 ```
 auto callback = C_FUNCTION(activate_completed);
-AsyncAction(AC::Activate, object, NULL, callback);
+AsyncAction(AC::Activate, object, nullptr, callback);
 ```
 
-### Signalling
+### Signaling
 
 Sending message packets in an application is common practice, and is particularly useful for managing non-urgent activities that can be delayed until the next message processing cycle.  Application complexity can lead to messages needing to be handled in conjunction with other events and queues, an issue which is handled in POSIX with the `select()` function for instance.  Parasol's equivalent is the `WaitForObjects()` function, which accepts a list of objects and will not return until they are all signalled.
 
@@ -215,26 +215,26 @@ The following C++ methods control object locking.
 
 |Method|Description|
 |:-|:-|
-|`ERR lock(LONG Timeout)`|Efficiently obtains an object lock without a call to `LockObject()`, keeping overhead to the bare minimum.  Will fail if the object is being collected.|
+|`ERR lock(int Timeout)`|Efficiently obtains an object lock without a call to `LockObject()`, keeping overhead to the bare minimum.  Will fail if the object is being collected.|
 |`void unlock()`|Reverse a previous call to `lock()`.|
 
 The following C++ methods simplify the process of getting and setting fields via virtual accessors.
 
 |Method|Description|
 |:-|:-|
-|`ERR set(ULONG FID, T Value)`|Set a field of type T.  All primitive types are supported, while special types include `std::arrray`, `std::vector`, `FRGB`, `FUNCTION`, `std::string` and `Unit`.|
+|`ERR set(FIELD UID, T Value)`|Set a field of type T.  All primitive types are supported, while special types include `std::arrray`, `std::vector`, `FRGB`, `FUNCTION`, `std::string` and `Unit`.|
 |`ERR setFields(Args&&... pFields)`|Set one or more field values using field initialisers (same technique as `create()`).|
-|`ERR setScale(ULONG FID, DOUBLE Value)`|Set a field with `Value` and apply the `SCALE` indicator.|
-|`ERR get(ULONG FID, T *Value)`|Retrieve a field value of type `T`.|
-|`ERR getPtr(ULONG FID, APTR Value)`|Retrieve an untyped pointer field value.|
-|`ERR getScale(ULONG FID, DOUBLE *Value)`|Retrieve a field value in its scaled format instead of the fixed default.|
-|`T get(ULONG FID)`|Retrieve a field value of type `T`.  No error checking is supported, and the value will be zero on failure.|
+|`ERR setScale(FIELD UID, DOUBLE Value)`|Set a field with `Value` and apply the `SCALE` indicator.|
+|`ERR get(FIELD UID, T *Value)`|Retrieve a field value of type `T`, which can be an integral, pointer, Unit or CSTRING.|
+|`ERR get(FIELD UID, std::string &Value)`|Copy a field value to a string buffer.  Supports in-built type conversion and array fields are converted to CSV lists.|
+|`ERR get(FIELD UID, T * &Result, int &Elements, bool TypeCheck = true)`|Retrieve a direct pointer to the contents of an array field with elements of type `T`.  The total number of items will be stored in `Elements`.  Set `TypeCheck` to false if `T` is abstracted.|
+|`T get(FIELD UID)`|Retrieve a field value of type `T`.  No error checking is supported, and the value will be zero on failure.|
 
 ### Auto-Generated Interfaces for Objects
 
 During Parasol's build process, C++ interfaces are automatically generated for classes so that our framework is more closely integrated with the C++ language itself.  These interfaces are not directly documented, but they are intended to be browsed via your IDE, e.g. via the `CTRL + SPACE` convention.
 
-All actions and methods listed for a class get their own C++ stub.  For instance, the `GetKey` action is supported with a stub of `ERR getKey(CSTRING Key, STRING Value, LONG Size)`.  The parameters will always match those documented for the given action or method.
+All actions and methods listed for a class get their own C++ stub.  For instance, the `GetKey` action is supported with a stub of `ERR getKey(CSTRING Key, STRING Value, int Size)`.  The parameters will always match those documented for the given action or method.
 
 Stubs are also generated for setting fields.  The use of these stubs is encouraged as they are type-checked and eliminate the question of whether to set a field virtually or through a direct write.  Additionally, if the field is virtual then the stub will use an approach that eliminates much of the overhead that result from setting a field by its identifier.  The template generated for each field will be in the format `ERR setName(T Value)`.
 
