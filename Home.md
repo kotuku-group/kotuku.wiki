@@ -4,6 +4,10 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Linux Builds](./Linux-Builds) | [Windows Builds](./Windows-Builds) | [Customising Your Build](./Customising-Your-Build)
 
+## Technical Guides
+
+[Parasol Objects](./Parasol-Objects) | (Parasol In Depth](./Parasol-In-Depth)
+
 ## Fluid Guides
 
 [Fluid Reference Manual](./Fluid-Reference-Manual)
