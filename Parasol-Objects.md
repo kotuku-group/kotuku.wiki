@@ -12,7 +12,7 @@
 9. [A Closer Look at the Object Structure](#a-closer-look-at-the-object-structure)
 
 ## Introduction
- 
+
 Parasol objects are run-time instances of class interfaces.  They carry state in the form of a C `struct` and are all backed by a common C++ `class` definition named `Object`.  Parasol's objects have inherent features that go beyond those typically found in OO languages.  This includes:
 
 * An ownership model - an object is _always_ owned by another object.
@@ -52,7 +52,7 @@ if (file.ok()) {
 }
 ```
 
-Note the use of the `ok()` call to confirm that object was initialised successfully.  An `error` field is also provided that will be set to a value other than `ERR::Okay` if a problem occurred.
+Note the use of the `ok()` call to confirm that object was initialised successfully.  An `error` field is also provided that will be set to a value other than `ERR::Okay` if a problem occurred.  The object will be collected when it goes out of scope.
 
 Parasol classes in C++ also implement alternative means of creation that are more concise, with the addition of `global()`, `local()` and `untracked()` variants:
 
@@ -66,7 +66,7 @@ extVectorScene *scene = extVectorScene::create::local(fl::PageWidth(1024), fl::P
 extbitmap *bmp = extBitmap::create::untracked(fl::Width(1024), fl::Height(768));
 ```
 
-Note that these variations return a direct pointer to the object or `nullptr` if an error occurs.  The original error code is discarded when these interfaces are used.
+Note that these variations will return a direct pointer to the object if successful, or `nullptr` if an error occurs.  The original `ERR` code is irretrievable when these simpler interfaces are used.
 
 ## Object Identity
 
@@ -138,7 +138,7 @@ Reverses an earlier call to `Object.lock()`.  If there are threads waiting on th
 
 ---
 
-To lock an object that is referenced via its UID, use the `AccessObject()` and `ReleaseObject()` functions.  These functions guarantee safety from all potential race conditions. 
+To lock an object that is referenced via its UID, use the `AccessObject()` and `ReleaseObject()` functions.  These functions guarantee safety from all potential race conditions.
 
 
 ### ScopedObjectLock
