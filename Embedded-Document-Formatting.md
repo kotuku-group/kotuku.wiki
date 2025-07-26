@@ -160,19 +160,37 @@ Within the same document, use `#Name()` to refer to any API function, class acti
 
 Use `~Module.Function()` to refer to the function of an external module.
 
-#### Constant References
+### Constant References
 
 Use `&Name` to link to constants and struct definitions declared in the module's FDL file.
 
 There is a special usage in which `&Name` can be declared on a single line with no other content. This results in the entire definition being pulled into the document and represented in a table.
 
-#### Backticks
+### Backticks
 
 Embedded backticks are supported for writing text with a monotype font.  This is suitable for declaring code, constants, numeric values and so forth.
 
-#### Code
+### Code
 
 To write multiple lines of preformatted code, use `<pre>` on one line, follow this with the code, then end with `</pre>` on its own line.
+
+### Headers
+
+Headers can be written inside a `<header>` tag on a single line, e.g. `<header>Technical Notes</header>`
+
+### Lists
+
+Ordered lists can be written by starting a line with `<list type="ordered">`, followed by a series of `<li>` tags, one per line.  For example:
+
+```
+<list type="ordered">
+<li>The new owner's class will receive notification via the #NewChild() action.  If the owner rejects the object by sending back an error, SetOwner() will fail immediately.</li>
+<li>The object's class will then receive notification via the #NewOwner() action.</li>
+<li>The resource tracking of the new owner will be modified so that the object is accepted as its child.  This means that if and when the owning object is destroyed, the new child object will be destroyed with it.</li>
+</list>
+```
+
+Bullet points can be invoked if the list `type` is set to `bullet`.
 
 ---
 
