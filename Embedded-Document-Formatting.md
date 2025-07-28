@@ -152,13 +152,16 @@ There are a number of markup features available when writing long descriptions, 
 
 Use `@ClassName` to refer to another class.  For example, `@VectorRectangle` will generate the word `VectorRectangle` and provide a hyperlink that takes the user directly to the class document.  Indexing is possible by appending a `.` suffix with the name of a supported field, action or method.  For instance, `@VectorRectangle.RX` or `@VectorRectangle.Init()`.
 
-#### Internal References
+#### Local References
 
-Within the same document, use `#Name()` to refer to any API function, class action or method.  Use `#Name` for field references.
+The `#` symbol can be used to link to attributes of a class.  For instance, a class can refer to refer to its own actions and methods with `#Name()`, e.g. `#Activate()`.
+References to fields can be achieved with `#FieldName`, e.g. `#Src`.
 
-#### External Function References
+#### Function References
 
-Use `~Module.Function()` to refer to the function of an external module.
+The `~` symbol is used to link to the functions exported by a module.  E.g. `~AllocMemory()`.
+When documenting a class, or when a module needs to reference the function of another, use the format `~ModuleName.Function()` ,
+e.g. `~Core.AllocMemory()`.
 
 ### Constant References
 
@@ -174,9 +177,13 @@ Embedded backticks are supported for writing text with a monotype font.  This is
 
 To write multiple lines of preformatted code, use `<pre>` on one line, follow this with the code, then end with `</pre>` on its own line.
 
-### Headers
+### Headings
 
-Headers can be written inside a `<header>` tag on a single line, e.g. `<header>Technical Notes</header>`
+Headings can be written inside a `<header>` tag on a single line, e.g. `<header>Technical Notes</header>`
+
+### Lookup Injection
+
+To insert tabulated documentation for a registered struct, enum or flag, use the `!` character followed by the name of the type, for example `!AudioLoop`, `!LOOP` or `!LTYPE`.  The parser expects this feature to be invoked on a single line, on which the reference is the only token.
 
 ### Lists
 
