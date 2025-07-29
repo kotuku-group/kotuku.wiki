@@ -420,6 +420,21 @@ Notice that we called `processing.new()` to create a dedicated interface for sig
 
 If no signal objects are listed in a call to `processing.new()`, it is possible to manually call the `signal()` method to wake the sleeping thread instead.  This simple technique is sometimes used in passive event systems, e.g. the user clicking a mouse button could result in a `signal()` call that wakes the main thread.
 
+### task()
+
+The `task()` function returns a Fluid object that references the current task:
+
+`local currentTask = processing.task()`
+
+This function provides access to the task object representing your script's execution context. The returned object can be used to modify task properties such as process priority, which is useful for applications requiring consistent performance:
+
+```lua
+local task = processing.task()
+if task then
+   task.set('Priority', 15)  -- Set high priority for time-critical operations
+end
+```
+
 ---
 
 ## Thread Interface
