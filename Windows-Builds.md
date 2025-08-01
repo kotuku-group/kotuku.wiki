@@ -43,9 +43,10 @@ MSYS2 and MinGW are required for a GCC based Windows build.  Please note that th
 * Download the [MSYS2 archive](https://www.msys2.org/) and install to `C:\msys64`.
 * Launch MSYS2 and run `pacman -Syu`; relaunch MSYS2 and run `pacman -Syu` again.
 * Install all necessary dev packages with `pacman -S base-devel gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-toolchain`
-* Install [Cmder](https://cmder.app/)
-* Run Cmder, open Settings, then under Tasks add a new `MINGW64` shell with a command script of `set MSYSTEM=MINGW64 & set "PATH=/mingw64/bin;%PATH%" & C:\msys64\usr\bin\bash.exe --login -i`
-* Open a new console tab and you should see a bash shell.  Enter `gcc --version` to ensure that the build environment's gcc executable is accessible.
+* Install [Cmder](https://cmder.app/) or [Windows Terminal](https://learn.microsoft.com/en-us/windows/terminal/)
+* If using Cmder, open Settings, then under Tasks add a new `MINGW64` shell with a command script of `set MSYSTEM=MINGW64 & set "PATH=/mingw64/bin;%PATH%" & C:\msys64\usr\bin\bash.exe --login -i`.  Open a new console tab and you should see a bash shell.
+* If using Windows Terminal, take the same Cmder script and add it to a `msys.bat` script.  You will need need to run `msys.bat` mnually to enter the MSYS environment.
+* Enter `gcc --version` to ensure that the build environment's gcc executable is accessible.
 
 From the Parasol Framework folder, the following will configure the build process, compile the framework and then install it:
 
