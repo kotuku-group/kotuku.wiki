@@ -20,36 +20,6 @@ Escape `str` for an XML attribute value or content.
 
 Capitalise a string.
 
-### string.trim()
-
-`str:trim()`
-
-Trims whitespace from the left and right sides of a string.
-
-### string.rtrim()
-
-`str:rtrim()`
-
-Trims whitespace from the right side of a string.
-
-### string.split()
-
-`str:split([Pattern])`
-
-Split a string using `Pattern` to identify each valid word.  If Pattern is not specified, it defaults to `%s`.
-
-### string.startsWith()
-
-`str:startsWith(Cmp)`
-
-Returns `true` if the string starts with `Cmp`.
-
-### string.endsWith()
-
-`str:endsWith(Cmp)`
-
-Returns `true` if the string ends with `Cmp`.
-
 ## Table Enhancements
 
 ### table.sortByKeys()
