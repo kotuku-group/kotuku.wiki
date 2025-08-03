@@ -74,6 +74,50 @@ A non-zero value detection function, `nz()`, is included to simplify the handlin
 
 The first parameter is checked if it is empty.  If so, the function's second parameter is returned if provided.  Otherwise a value of `true` is returned.
 
+## String API Additions
+
+### string.alloc()
+
+`string.alloc(Size)`
+
+Return a string of `Size` bytes that is uninitialised.  Useful for creating buffers that can be passed to Parasol functions.
+
+### string.trim()
+
+`str:trim()`
+
+Trims whitespace from the left and right sides of a string.
+
+### string.rtrim()
+
+`str:rtrim()`
+
+Trims whitespace from the right side of a string.
+
+### string.split()
+
+`str:split([Pattern])`
+
+Split a string using `Pattern` to identify each valid word.  If Pattern is not specified, it defaults to `%s`.
+
+### string.startsWith()
+
+`str:startsWith(Cmp)`
+
+Returns `true` if the string starts with `Cmp`.
+
+### string.endsWith()
+
+`str:endsWith(Cmp)`
+
+Returns `true` if the string ends with `Cmp`.
+
+### string.join()
+
+`str:join({ Values }, Sep)`
+
+Join all `Values` into a single returned string, separated by `Sep`.
+
 ---
 ## Script Management
 
