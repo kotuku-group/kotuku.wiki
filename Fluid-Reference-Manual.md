@@ -96,9 +96,9 @@ Trims whitespace from the right side of a string.
 
 ### string.split()
 
-`str:split([Pattern])`
+`str:split([Sep])`
 
-Split a string using `Pattern` to identify each valid word.  If Pattern is not specified, it defaults to `%s`.
+Split a string using `Sep` to identify the space between each word.  If `Sep` is not specified, it defaults to all whitespace characters.  Multiple characters can be specified in `Sep` if required.
 
 ### string.startsWith()
 
