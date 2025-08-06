@@ -8,7 +8,7 @@
 
 * [Parasol Objects](https://github.com/parasol-framework/parasol/wiki/Parasol-Objects)
 * [Parasol In Depth](https://github.com/parasol-framework/parasol/wiki/Parasol-In-Depth)
-* [Coding With AI]()(https://github.com/parasol-framework/parasol/wiki/Coding-With-AI)
+* [Coding With AI](https://github.com/parasol-framework/parasol/wiki/Coding-With-AI)
 
 ### Fluid Guides
 
