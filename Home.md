@@ -6,7 +6,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ## Technical Guides
 
-[Parasol Objects](./Parasol-Objects) | [Parasol In Depth](./Parasol-In-Depth)
+[Parasol Objects](./Parasol-Objects) | [Parasol In Depth](./Parasol-In-Depth) | [Coding With AI](./Coding-With-AI)
 
 ## Fluid Guides
 
