@@ -479,6 +479,16 @@ if task then
 end
 ```
 
+### delayedCall()
+
+Use `delayedCall()` to call a function on the next message processing cycle inside `processing.sleep()`.  This is useful in situations where calling a function is necessary, but to do so immediately would cause logistical issues with the order of execution.
+
+```lua
+processing.delayedCall(function
+   print('This message is appearing after being delayed.')
+end)
+```
+
 ---
 
 ## Thread Interface
