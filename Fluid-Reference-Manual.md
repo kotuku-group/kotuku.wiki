@@ -610,15 +610,160 @@ Fixed arrays are also permitted in the structure definition if a field name is f
 
 ---
 
+## Regular Expression Interface
+
+The regular expression interface provides compiled regex objects for high-performance pattern matching and text manipulation. Unlike Lua's basic pattern matching, the regex interface offers full PCRE-compatible regular expression support through compiled objects that can be created once and reused multiple times.
+
+### Creating a Regex
+
+To create a compiled regex object, use the `new()` method with the following prototype:
+
+`myregex = regex.new(Pattern, [Flags])`
+
+The `Pattern` is a string containing the regular expression pattern to compile. The optional `Flags` parameter can be used to modify regex behavior using the flag constants described below.
+
+```lua
+-- Simple pattern
+local digits = regex.new('\\d+')
+
+-- Case insensitive pattern
+local email = regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}', regex.ICASE)
+```
+
+### Flag Constants
+
+The following flags can be combined to modify regex compilation:
+
+|Flag|Description|
+|-|-|
+|regex.ICASE|Case insensitive matching|
+|regex.MULTILINE|^ and $ match line boundaries|
+|regex.DOTALL|. matches newlines|
+|regex.EXTENDED|Allow whitespace and comments in patterns|
+
+Flags can be combined using addition: `regex.ICASE + regex.MULTILINE`.
+
+### Pattern Testing
+
+Use the `test()` method to perform boolean pattern matching:
+
+`result = myregex:test(text)`
+
+This returns `true` if the pattern matches anywhere in the text, `false` otherwise.
+
+```lua
+local phoneRegex = regex.new('\\d{3}-\\d{3}-\\d{4}')
+if phoneRegex:test(userInput) then
+   print('Valid phone number format')
+end
+```
+
+### Pattern Matching with Capture Groups
+
+Use the `match()` method to find the first match and return capture groups:
+
+`matches = myregex:match(text)`
+
+Returns a table containing the full match and any capture groups, or `nil` if no match is found. Array indices start at 1 (full match), with capture groups at indices 2, 3, etc.
+
+```lua
+local urlRegex = regex.new('(https?)://([^/]+)(.*)')
+local matches = urlRegex:match('https://example.com/path')
+-- matches[1] = 'https://example.com/path' (full match)
+-- matches[2] = 'https' (first capture group)
+-- matches[3] = 'example.com' (second capture group)
+-- matches[4] = '/path' (third capture group)
+```
+
+### Global Matching
+
+Use the `matchAll()` method to find all matches in the text:
+
+`allMatches = myregex:matchAll(text)`
+
+Returns a table where each element is a match table (as returned by `match()`).
+
+```lua
+local wordRegex = regex.new('(\\w+)')
+local allWords = wordRegex:matchAll('hello world test')
+-- allWords[1][1] = 'hello', allWords[1][2] = 'hello'
+-- allWords[2][1] = 'world', allWords[2][2] = 'world'
+-- allWords[3][1] = 'test', allWords[3][2] = 'test'
+```
+
+### String Replacement
+
+Use the `replace()` method to replace the first occurrence:
+
+`result = myregex:replace(text, replacement)`
+
+Use the `replaceAll()` method to replace all occurrences:
+
+`result = myregex:replaceAll(text, replacement)`
+
+Replacement strings support backreferences using `$1`, `$2`, etc., to reference capture groups.
+
+```lua
+local phoneRegex = regex.new('(\\d{3})-(\\d{3})-(\\d{4})')
+local formatted = phoneRegex:replace('555-123-4567', '($1) $2-$3')
+-- Result: '(555) 123-4567'
+```
+
+### Pattern-Based Splitting
+
+Use the `split()` method to split text using the regex pattern as a delimiter:
+
+`parts = myregex:split(text)`
+
+Returns a table containing the split parts (empty strings are excluded).
+
+```lua
+local csvRegex = regex.new('\\s*,\\s*')
+local fields = csvRegex:split('apple, banana,  cherry')
+-- fields[1] = 'apple', fields[2] = 'banana', fields[3] = 'cherry'
+```
+
+### Regex Properties
+
+Compiled regex objects provide the following read-only properties:
+
+- `pattern`: The original pattern string
+- `flags`: The compilation flags used
+- `valid`: Boolean indicating if compilation succeeded
+- `error`: Error message if compilation failed (or `nil` if valid)
+
+```lua
+local regex = regex.new('[invalid', 0)
+if not regex.valid then
+   print('Regex error: ' .. regex.error)
+end
+```
+
+### Performance Considerations
+
+Regex objects are compiled once and can be reused many times, making them significantly more efficient than traditional string matching for complex patterns. Store frequently used regex objects in variables rather than recreating them:
+
+```lua
+-- Efficient: compile once, use many times
+local emailValidator = regex.new('^[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$')
+for _, email in ipairs(emailList) do
+   if emailValidator:test(email) then
+      processEmail(email)
+   end
+end
+```
+
+---
+
 ## Array Interface
 
 The array interface is used to manage the arrays that are returned by object fields, actions, methods and certain functions.  Although Lua includes native support for arrays, their functionality is particular to the Lua environment.  Arrays for use within the Parasol API must use the interface that we provide.
 
 To create an array, use the `new()` method with the following prototype:
 
-`myarray = array.new(size, type)`
+`myarray = array.new(Size, Type)`
 
-The size indicates the total number of entries in the array.  The type is a string that declares the type to use for each element in the array.  Supported types are `byte`, `word`, `long`, `large`, `string`, `ptr`, `float` and `double`.
+The `Size` indicates the total number of entries in the array.  The `Type` is a string that declares the type to use for each element in the array.  Supported types are `byte`, `word`, `long`, `large`, `string`, `ptr`, `float` and `double`.
 
 Strings can also be converted into an array of bytes using the special `bytestring` type, as in the following template:
 
@@ -659,6 +804,8 @@ The following functions are included as standard so that messages can be logged 
 ### print()
 
 `print()` accepts a single string parameter and prints it to `stderr`.  If `stderr` is unavailable on a system like Android, the message is printed to the debug log instead.
+
+*For more precise control over printing, use `io.write()` and target `stderr` or `stdout` instead of the `print()` function.*
 
 ---
 
