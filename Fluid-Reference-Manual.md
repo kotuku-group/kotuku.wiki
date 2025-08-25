@@ -653,7 +653,7 @@ This returns `true` if the pattern matches anywhere in the text, `false` otherwi
 
 ```lua
 local phoneRegex = regex.new('\\d{3}-\\d{3}-\\d{4}')
-if phoneRegex:test(userInput) then
+if phoneRegex.test(userInput) then
    print('Valid phone number format')
 end
 ```
@@ -662,13 +662,13 @@ end
 
 Use the `match()` method to find the first match and return capture groups:
 
-`matches = myregex:match(text)`
+`matches = myregex.match(text)`
 
 Returns a table containing the full match and any capture groups, or `nil` if no match is found. Array indices start at 1 (full match), with capture groups at indices 2, 3, etc.
 
 ```lua
 local urlRegex = regex.new('(https?)://([^/]+)(.*)')
-local matches = urlRegex:match('https://example.com/path')
+local matches = urlRegex.match('https://example.com/path')
 -- matches[1] = 'https://example.com/path' (full match)
 -- matches[2] = 'https' (first capture group)
 -- matches[3] = 'example.com' (second capture group)
@@ -679,13 +679,13 @@ local matches = urlRegex:match('https://example.com/path')
 
 Use the `matchAll()` method to find all matches in the text:
 
-`allMatches = myregex:matchAll(text)`
+`allMatches = myregex.matchAll(text)`
 
 Returns a table where each element is a match table (as returned by `match()`).
 
 ```lua
 local wordRegex = regex.new('(\\w+)')
-local allWords = wordRegex:matchAll('hello world test')
+local allWords = wordRegex.matchAll('hello world test')
 -- allWords[1][1] = 'hello', allWords[1][2] = 'hello'
 -- allWords[2][1] = 'world', allWords[2][2] = 'world'
 -- allWords[3][1] = 'test', allWords[3][2] = 'test'
@@ -695,17 +695,17 @@ local allWords = wordRegex:matchAll('hello world test')
 
 Use the `replace()` method to replace the first occurrence:
 
-`result = myregex:replace(text, replacement)`
+`result = myregex.replace(text, replacement)`
 
 Use the `replaceAll()` method to replace all occurrences:
 
-`result = myregex:replaceAll(text, replacement)`
+`result = myregex.replaceAll(text, replacement)`
 
 Replacement strings support backreferences using `$1`, `$2`, etc., to reference capture groups.
 
 ```lua
 local phoneRegex = regex.new('(\\d{3})-(\\d{3})-(\\d{4})')
-local formatted = phoneRegex:replace('555-123-4567', '($1) $2-$3')
+local formatted = phoneRegex.replace('555-123-4567', '($1) $2-$3')
 -- Result: '(555) 123-4567'
 ```
 
@@ -713,13 +713,13 @@ local formatted = phoneRegex:replace('555-123-4567', '($1) $2-$3')
 
 Use the `split()` method to split text using the regex pattern as a delimiter:
 
-`parts = myregex:split(text)`
+`parts = myregex.split(text)`
 
 Returns a table containing the split parts (empty strings are excluded).
 
 ```lua
 local csvRegex = regex.new('\\s*,\\s*')
-local fields = csvRegex:split('apple, banana,  cherry')
+local fields = csvRegex.split('apple, banana,  cherry')
 -- fields[1] = 'apple', fields[2] = 'banana', fields[3] = 'cherry'
 ```
 
@@ -747,7 +747,7 @@ Regex objects are compiled once and can be reused many times, making them signif
 -- Efficient: compile once, use many times
 local emailValidator = regex.new('^[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$')
 for _, email in ipairs(emailList) do
-   if emailValidator:test(email) then
+   if emailValidator.test(email) then
       processEmail(email)
    end
 end
