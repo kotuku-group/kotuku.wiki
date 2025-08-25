@@ -491,6 +491,88 @@ end)
 
 ---
 
+## Math Interface
+
+### math.round()
+
+`math.round(Num, [DecimalPlaces])`
+
+Round floating point `Num` to the nearest integer.  If `DecimalPlaces` is specified then the function will round to the place indicated.  For example `math.round(8.2468,2)` rounds to `8.25`.
+
+---
+
+## Strings Interface
+
+The Lua strings interface is extended with a number of useful functions that are commonly required in programming.  The following functions are included:
+
+### string.alloc()
+
+`str = string.alloc(Size)`
+
+Create a string of a given size in bytes.  This feature is intended for creating sized data buffers that can be passed to Parasol interfaces.
+
+### string.cap()
+
+`str:cap()`
+
+Recreate a string with the first character in upper case.
+
+### string.decap()
+
+`str:decap()`
+
+Recreate a string with the first character in lower case.
+
+### string.escXML()
+
+`str:escXML()`
+
+Escape `str` for an XML attribute value or content.
+
+### string.hash()
+
+`hash = str:hash([CaseSensitive])`
+
+Return a hash value for the string.  The `CaseSensitive` parameter is optional and defaults to `false`.
+
+### string.join()
+
+`str:join(Table, Separator)`
+
+Join the contents of `Table` into a single string, using `Separator` between each item.  If `Separator` is not specified, the items are joined consecutively.
+
+### string.trim()
+
+`str:trim()`
+
+Trims whitespace from the left and right sides of a string.
+
+### string.rtrim()
+
+`str:rtrim()`
+
+Trims whitespace from the right side of a string.
+
+### string.split()
+
+`str:split([Pattern])`
+
+Split a string using `Pattern` to identify each valid word.  If Pattern is not specified, it defaults to `%s`.
+
+### string.startsWith()
+
+`str:startsWith(Cmp)`
+
+Returns `true` if the string starts with `Cmp`.
+
+### string.endsWith()
+
+`str:endsWith(Cmp)`
+
+Returns `true` if the string ends with `Cmp`.
+
+---
+
 ## Thread Interface
 
 Fluid supports a simplified threading model so as to minimise the potential problems occurring from their use.  The functionality is as follows:
