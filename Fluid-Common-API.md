@@ -1,54 +1,10 @@
-The Common API provides a number of utility functions to enhance existing interfaces such as `table` and `string`.  It also adds the `file` interface.
+The Common API provides a number of utility functions to enhance existing interfaces such as `table`.  It also adds the `file` interface.
 
 The API can be loaded with the line:
 
 ```lua
 require 'common'
 ```
-
-## String Enhancements
-
-### string.escXML()
-
-`str:escXML()`
-
-Escape `str` for an XML attribute value or content.
-
-### string.cap()
-
-`str:cap()`
-
-Capitalise a string.
-
-### string.trim()
-
-`str:trim()`
-
-Trims whitespace from the left and right sides of a string.
-
-### string.rtrim()
-
-`str:rtrim()`
-
-Trims whitespace from the right side of a string.
-
-### string.split()
-
-`str:split([Pattern])`
-
-Split a string using `Pattern` to identify each valid word.  If Pattern is not specified, it defaults to `%s`.
-
-### string.startsWith()
-
-`str:startsWith(Cmp)`
-
-Returns `true` if the string starts with `Cmp`.
-
-### string.endsWith()
-
-`str:endsWith(Cmp)`
-
-Returns `true` if the string ends with `Cmp`.
 
 ## Table Enhancements
 
@@ -69,14 +25,6 @@ end
 `String = table.toXML(Table)`
 
 Parse the key-values of a table and produce an XML string.
-
-## Math Enhancements
-
-### math.round()
-
-`math.round(Num, [DecimalPlaces])`
-
-Round floating point `Num` to the nearest integer.  If `DecimalPlaces` is specified then the function will round to the place indicated.  For example `math.round(8.2468,2)` rounds to `8.25`.
 
 ## File Interface
 
