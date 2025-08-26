@@ -46,6 +46,7 @@ Valid options to use when defining the server configuration are as follows:
 |rateLimit|Maximum requests per minute per IP (0-1000, 0 = disabled)|100|
 |rateLimitWindow|Rate limit window in seconds|60|
 |enableCSP|Enable Content-Security-Policy headers (true/false)|true|
+|routes|Array of route configurations for declarative routing setup|none|
 
 ## Server Methods
 
@@ -54,6 +55,209 @@ Valid options to use when defining the server configuration are as follows:
 `server.stop()`
 
 Stops the HTTP server and releases all resources. The server socket is closed and garbage collection is triggered to clean up resources.
+
+## Routing System
+
+The HTTP server includes a comprehensive routing system that supports regex-based URL pattern matching with parameter extraction and callback functions. Routes are registered per-server instance and support multiple HTTP methods.
+
+### Route Registration Methods
+
+There are two ways to register routes: declaratively via server configuration or programmatically using the `newRoute()` method.
+
+#### Declarative Route Configuration
+
+Routes can be configured during server creation using the `routes` option. This is the most concise approach for setting up multiple routes:
+
+```lua
+local server = httpServer.start({
+   port = 8080,
+   folder = './public/',
+   routes = {
+      { pattern = '/api/users/:id', method = 'GET', handler = function(req, res)
+         local userId = req.params.id
+         res.json({ userId = userId, message = 'User retrieved' })
+      end },
+      { pattern = '/api/users', method = 'POST', handler = function(req, res)
+         local userData = req.parsedBody
+         res.json({ message = 'User created', data = userData })
+      end },
+      { pattern = '/api/users/:id', method = 'PUT', handler = function(req, res)
+         local userId = req.params.id
+         local userData = req.parsedBody
+         res.json({ userId = userId, message = 'User updated', data = userData })
+      end },
+      { pattern = '/api/users/:id', method = 'DELETE', handler = function(req, res)
+         local userId = req.params.id
+         res.status(204).send('')
+      end }
+   }
+})
+```
+
+**Route Configuration Format:**
+Each route in the `routes` array must contain:
+- `pattern` - URL pattern with optional parameters (`:param`) or wildcards (`*`)
+- `method` - HTTP method as string (case-insensitive)
+- `handler` - Function to handle the route with signature `function(req, res)`
+
+#### server.newRoute()
+
+`server.newRoute(Method, Pattern, Callback)`
+
+Registers a route with the specified HTTP method, URL pattern, and callback function. Use this method for dynamic route registration after server creation:
+
+```lua
+-- Register routes after server creation
+server.newRoute('GET', '/api/status', function(req, res)
+   res.json({ status = 'OK', timestamp = os.time() })
+end)
+
+server.newRoute('POST', '/api/upload', function(req, res)
+   -- Handle file upload
+   res.json({ message = 'Upload successful' })
+end)
+```
+
+Supported HTTP methods are `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD`, `OPTIONS` 
+
+### Route Patterns
+
+The routing system supports several pattern types for flexible URL matching:
+
+#### Exact Matches
+
+```lua
+server.newRoute('GET', '/api/status', function(req, res)
+   res.json({ status = 'OK' })
+end)
+```
+
+#### Parameter Routes
+
+Use `:parameter` syntax to capture URL segments as named parameters:
+
+```lua
+server.newRoute('GET', '/api/users/:id', function(req, res)
+   local userId = req.params.id  -- Captured from URL
+   res.json({ userId = userId })
+end)
+
+server.newRoute('GET', '/api/users/:id/posts/:postId', function(req, res)
+   local userId = req.params.id
+   local postId = req.params.postId
+   res.json({ userId = userId, postId = postId })
+end)
+```
+
+#### Wildcard Routes
+
+Use `*` to match any remaining path segments:
+
+```lua
+server.newRoute('GET', '/api/files/*', function(req, res)
+   local fullPath = req.path  -- Contains the complete matched path
+   res.json({ path = fullPath, message = 'File route matched' })
+end)
+```
+
+### Request Object
+
+Route callbacks receive an enhanced request object with the following properties:
+
+|Property|Description|
+|:-|:-|
+|method|HTTP method (GET, POST, etc.)|
+|path|Full request path|
+|fullPath|Complete URL path including query string|
+|query|Query string parameters as table|
+|params|Route parameters extracted from URL pattern|
+|headers|Request headers as table (lowercase keys)|
+|cookies|Parsed cookies as table|
+|body|Raw request body string (for POST/PUT/PATCH requests)|
+|parsedBody|Parsed request body (JSON or form data)|
+
+### Response Object
+
+Route callbacks receive a response object with chainable methods:
+
+#### res.json()
+
+`res.json(Data)`
+
+Sends a JSON response with appropriate Content-Type headers.
+
+```lua
+res.json({ message = 'Success', data = userData })
+```
+
+#### res.send()
+
+`res.send(Content, ContentType)`
+
+Sends a response with custom content and optional content type.
+
+```lua
+res.send('Hello World', 'text/plain')
+```
+
+#### res.status()
+
+`res.status(StatusCode, StatusText)`
+
+Sets the HTTP status code and optional status text for the response.
+
+```lua
+res.status(404).json({ error = 'Not found' })
+res.status(201, 'Created').json({ message = 'User created' })
+```
+
+#### res.header()
+
+`res.header(Name, Value)`
+
+Sets a response header.
+
+```lua
+res.header('Cache-Control', 'no-cache').json({ data = result })
+```
+
+#### res.cookie()
+
+`res.cookie(Name, Value, Options)`
+
+Sets a cookie with optional configuration.
+
+```lua
+res.cookie('sessionId', '12345', { 
+   maxAge = 3600, 
+   httpOnly = true, 
+   secure = true 
+})
+```
+
+#### res.redirect()
+
+`res.redirect(URL, StatusCode)`
+
+Sends a redirect response (default 302).
+
+```lua
+res.redirect('/login')
+res.redirect('https://example.com', 301)
+```
+
+### Route Priority
+
+Routes are matched in the order they are registered. More specific routes should be registered before more general ones:
+
+```lua
+-- Register specific routes first
+server.newRoute('GET', '/api/users/admin', adminHandler)
+server.newRoute('GET', '/api/users/:id', userHandler)
+
+-- General routes last
+server.newRoute('GET', '/api/*', catchAllHandler)
+```
 
 ## Features
 
@@ -87,7 +291,7 @@ The server provides comprehensive error handling with styled HTML error pages fo
 ### HTTP Compliance
 
 - **HTTP/1.1 Support**: Full HTTP/1.1 protocol implementation
-- **Method Support**: GET and HEAD methods supported
+- **Method Support**: GET, POST, PUT, DELETE, PATCH, HEAD, and OPTIONS methods supported via routing system
 - **Header Processing**: Complete request and response header handling
 - **Connection Management**: Proper connection lifecycle management
 - **Status Codes**: Appropriate HTTP status codes for all response conditions
@@ -97,19 +301,42 @@ The server provides comprehensive error handling with styled HTML error pages fo
 ### Basic File Server
 
 ```lua
-local server = net.httpServer({
+local server = httpServer.start({
    port = 8080,
    folder = 'parasol:docs/html/',
    verbose = true
 })
+```
 
-server.start()
+### Basic API Server with Routing
+
+```lua
+local httpServer = require 'net/httpserver'
+
+local server = httpServer.start({
+   port = 3000,
+   folder = './public/',
+   verbose = true,
+   routes = {
+      { pattern = '/api/status', method = 'GET', handler = function(req, res)
+         res.json({ status = 'OK', timestamp = os.time() })
+      end },
+      { pattern = '/api/users/:id', method = 'GET', handler = function(req, res)
+         local userId = req.params.id
+         res.json({ userId = userId, message = 'User retrieved' })
+      end },
+      { pattern = '/api/users', method = 'POST', handler = function(req, res)
+         local userData = req.parsedBody
+         res.json({ message = 'User created', data = userData })
+      end }
+   }
+})
 ```
 
 ### Secure Localhost Server
 
 ```lua
-local server = net.httpServer({
+local server = httpServer.start({
    port = 3000,
    folder = '/path/to/secure/files/',
    bind = '127.0.0.1',
@@ -117,14 +344,12 @@ local server = net.httpServer({
    rateLimit = 50,
    timeout = 15
 })
-
-server.start()
 ```
 
 ### High-Performance Server
 
 ```lua
-local server = net.httpServer({
+local server = httpServer.start({
    port = 80,
    folder = '/var/www/html/',
    maxRequestSize = 131072,  -- 128KB
@@ -133,8 +358,49 @@ local server = net.httpServer({
    rateLimitWindow = 30,
    enableCSP = false         -- Disable if custom headers needed
 })
+```
 
-server.start()
+### RESTful API Server
+
+```lua
+local httpServer = require 'net/httpserver'
+
+local server = httpServer.start({
+   port = 8080,
+   folder = './static/',
+   verbose = true,
+   routes = {
+      -- RESTful user management API
+      { pattern = '/api/users', method = 'GET', handler = function(req, res)
+         res.json({ users = getUserList() })
+      end },
+      { pattern = '/api/users/:id', method = 'GET', handler = function(req, res)
+         local user = getUser(req.params.id)
+         if user then
+            res.json(user)
+         else
+            res.status(404).json({ error = 'User not found' })
+         end
+      end },
+      { pattern = '/api/users', method = 'POST', handler = function(req, res)
+         local newUser = createUser(req.parsedBody)
+         res.status(201).json(newUser)
+      end },
+      { pattern = '/api/users/:id', method = 'PUT', handler = function(req, res)
+         local updatedUser = updateUser(req.params.id, req.parsedBody)
+         res.json(updatedUser)
+      end },
+      { pattern = '/api/users/:id', method = 'DELETE', handler = function(req, res)
+         deleteUser(req.params.id)
+         res.status(204).send('')
+      end },
+      -- File serving with wildcard routes
+      { pattern = '/files/*', method = 'GET', handler = function(req, res)
+         local filePath = req.path:sub(8)  -- Remove '/files/' prefix
+         res.send('Serving file: ' .. filePath)
+      end }
+   }
+})
 ```
 
 ## URL Parsing and Manipulation

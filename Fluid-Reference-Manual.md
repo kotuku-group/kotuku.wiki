@@ -712,6 +712,8 @@ local digits = regex.new('\\d+')
 local email = regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}', regex.ICASE)
 ```
 
+If the provided pattern is invalid, an error will be raised.  For this reason it is advisable to use `catch()` when creating regex objects that use untested patterns, e.g. from user input.
+
 ### Flag Constants
 
 The following flags can be combined to modify regex compilation:
