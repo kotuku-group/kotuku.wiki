@@ -17,6 +17,7 @@
 * [FileSearch API](https://github.com/parasol-framework/parasol/wiki/Fluid-FileSearch-API)
 * [GUI API](https://github.com/parasol-framework/parasol/wiki/Fluid-GUI-API)
 * [JSON API](https://github.com/parasol-framework/parasol/wiki/Fluid-JSON-API)
+* [Net API](https://github.com/parasol-framework/parasol/wiki/Fluid-Net-API)
 * [VFX API](https://github.com/parasol-framework/parasol/wiki/Fluid-VFX-API)
 * [Widgets](https://github.com/parasol-framework/parasol/wiki/Widgets)
 
