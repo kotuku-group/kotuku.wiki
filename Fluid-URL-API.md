@@ -1,5 +1,3 @@
-The Network APIs are stored in the `net` script folder and can be included selectively with the correct `require` statement.
-
 ## URL Parsing and Manipulation
 
 The URL interface provides comprehensive URL parsing, encoding, and manipulation capabilities similar to Python's urllib.parse module. It supports RFC 3986 compliant URL handling with features for encoding/decoding, query string manipulation, URL joining, and component extraction.
