@@ -47,6 +47,7 @@ Valid options to use when defining the server configuration are as follows:
 |rateLimitWindow|Rate limit window in seconds|60|
 |enableCSP|Enable Content-Security-Policy headers (true/false)|true|
 |routes|Array of route configurations for declarative routing setup|none|
+|middleware|Array of global middleware functions to apply to all routes|none|
 
 ## Server Methods
 
@@ -55,6 +56,236 @@ Valid options to use when defining the server configuration are as follows:
 `server.stop()`
 
 Stops the HTTP server and releases all resources. The server socket is closed and garbage collection is triggered to clean up resources.
+
+### server.newMiddleware()
+
+`server.newMiddleware(MiddlewareFunction)`
+
+Adds a global middleware function to the server that will be executed for all routes. Middleware functions are executed in the order they are added.
+
+```lua
+server.newMiddleware(function(req, res, next)
+   print('Processing request: ' .. req.path)
+   next()  -- Continue to next middleware or route handler
+end)
+```
+
+### server.middleware
+
+The server provides built-in middleware factory functions accessible via `server.middleware`:
+
+#### server.middleware.cors()
+
+Creates CORS (Cross-Origin Resource Sharing) middleware with configurable options:
+
+```lua
+local corsMiddleware = server.middleware.cors({
+   origin = 'https://myapp.com',           -- Allowed origins (default: '*')
+   methods = 'GET, POST, PUT, DELETE',     -- Allowed methods
+   headers = 'Content-Type, Authorization', -- Allowed headers
+   credentials = true,                      -- Allow credentials
+   maxAge = 3600                           -- Preflight cache time in seconds
+})
+server.newMiddleware(corsMiddleware)
+```
+
+#### server.middleware.logging()
+
+Creates request logging middleware that logs request details and response times:
+
+```lua
+local loggingMiddleware = server.middleware.logging()
+server.newMiddleware(loggingMiddleware)
+```
+
+#### server.middleware.auth()
+
+Creates authentication middleware that validates Bearer tokens:
+
+```lua
+local authMiddleware = server.middleware.auth({
+   header = 'authorization',    -- Header name (default: 'authorization')
+   prefix = 'Bearer '          -- Token prefix (default: 'Bearer ')
+})
+server.newMiddleware(authMiddleware)
+```
+
+## Middleware System
+
+The HTTP server includes a comprehensive middleware system that allows you to execute functions before and after route handlers. Middleware functions follow the `(request, response, next)` signature pattern, similar to Express.js.
+
+### Middleware Execution Order
+
+Middleware executes in the following order:
+1. **Global middleware** (applied to all routes) in registration order
+2. **Route-specific middleware** (defined per route) in definition order  
+3. **Route handler** (the actual route callback)
+
+### Middleware Function Signature
+
+All middleware functions must follow this signature:
+
+```lua
+function middlewareFunction(request, response, next)
+   -- Middleware logic here
+   
+   -- Call next() to continue to the next middleware or route handler
+   next()
+   
+   -- Or handle the request and don't call next() to stop the chain
+   -- response.json({ error = 'Blocked by middleware' })
+end
+```
+
+### Global Middleware Configuration
+
+Global middleware can be configured during server creation or added dynamically:
+
+```lua
+-- Configure during server creation
+local server = httpServer.start({
+   port = 8080,
+   folder = './public/',
+   middleware = {
+      function(req, res, next)
+         print('Request received: ' .. req.method .. ' ' .. req.path)
+         next()
+      end,
+      function(req, res, next)
+         req.timestamp = mSys.PreciseTime()
+         next()
+      end
+   }
+})
+
+-- Add middleware dynamically
+server.newMiddleware(function(req, res, next)
+   if req.method == 'POST' and not req.headers['content-type'] then
+      res.status(400).json({ error = 'Content-Type header required' })
+      return
+   end
+   next()
+end)
+```
+
+### Route-Specific Middleware
+
+Middleware can be applied to specific routes via the `middleware` property in route configurations:
+
+```lua
+local server = httpServer.start({
+   port = 8080,
+   folder = './public/',
+   routes = {
+      {
+         pattern = '/api/protected',
+         method = 'GET',
+         handler = function(req, res)
+            res.json({ message = 'Access granted', user = req.auth.user })
+         end,
+         middleware = {
+            -- Authentication middleware for this route only
+            function(req, res, next)
+               local token = req.headers.authorization
+               if not token or not token:find('Bearer ') then
+                  res.status(401).json({ error = 'Authentication required' })
+                  return
+               end
+               req.auth = { user = 'authenticated_user', token = token }
+               next()
+            end,
+            -- Logging middleware for this route only
+            function(req, res, next)
+               print('Protected route accessed by: ' .. req.auth.user)
+               next()
+            end
+         }
+      }
+   }
+})
+```
+
+### Dynamic Route Registration with Middleware
+
+The `newRoute()` method also accepts an optional middleware parameter:
+
+```lua
+server.newRoute('POST', '/api/upload', function(req, res)
+   res.json({ message = 'File uploaded successfully' })
+end, {
+   -- Route-specific middleware
+   function(req, res, next)
+      if not req.headers['content-length'] then
+         res.status(400).json({ error = 'Content-Length header required' })
+         return
+      end
+      next()
+   end
+})
+```
+
+### Middleware Error Handling
+
+Middleware functions are executed within a `pcall()`. If a middleware function throws an error, the request will be terminated with a 500 Internal Server Error response:
+
+```lua
+server.newMiddleware(function(req, res, next)
+   if someCondition then
+      error('Something went wrong!')  -- Will send 500 error to client
+   end
+   next()
+end)
+```
+
+### Common Middleware Patterns
+
+#### Request Timing
+
+```lua
+local function timingMiddleware(req, res, next)
+   local startTime = mSys.PreciseTime()
+   
+   -- Override response methods to log timing
+   local originalJson = res.json
+   res.json = function(data)
+      local duration = (mSys.PreciseTime() - startTime) / 1000
+      print('Request completed in ' .. string.format('%.2f', duration) .. 'ms')
+      return originalJson(data)
+   end
+   
+   next()
+end
+```
+
+#### Request Validation
+
+```lua
+local function validateJsonMiddleware(req, res, next)
+   if req.method == 'POST' or req.method == 'PUT' then
+      if not req.parsedBody or type(req.parsedBody) ~= 'table' then
+         res.status(400).json({ error = 'Valid JSON body required' })
+         return
+      end
+   end
+   next()
+end
+```
+
+#### API Versioning
+
+```lua
+local function apiVersionMiddleware(req, res, next)
+   local version = req.headers['api-version'] or '1.0'
+   req.apiVersion = version
+   
+   if version ~= '1.0' and version ~= '2.0' then
+      res.status(400).json({ error = 'Unsupported API version: ' .. version })
+      return
+   end
+   
+   next()
+end
+```
 
 ## Routing System
 
@@ -99,17 +330,18 @@ Each route in the `routes` array must contain:
 - `pattern` - URL pattern with optional parameters (`:param`) or wildcards (`*`)
 - `method` - HTTP method as string (case-insensitive)
 - `handler` - Function to handle the route with signature `function(req, res)`
+- `middleware` - (Optional) Array of middleware functions specific to this route
 
 #### server.newRoute()
 
-`server.newRoute(Method, Pattern, Callback)`
+`server.newRoute(Method, Pattern, Callback, Middleware)`
 
-Registers a route with the specified HTTP method, URL pattern, and callback function. Use this method for dynamic route registration after server creation:
+Registers a route with the specified HTTP method, URL pattern, callback function, and optional route-specific middleware. Use this method for dynamic route registration after server creation:
 
 ```lua
 -- Register routes after server creation
 server.newRoute('GET', '/api/status', function(req, res)
-   res.json({ status = 'OK', timestamp = os.time() })
+   res.json({ status = 'OK', timestamp = mSys.PreciseTime() })
 end)
 
 server.newRoute('POST', '/api/upload', function(req, res)
@@ -175,6 +407,7 @@ Route callbacks receive an enhanced request object with the following properties
 |cookies|Parsed cookies as table|
 |body|Raw request body string (for POST/PUT/PATCH requests)|
 |parsedBody|Parsed request body (JSON or form data)|
+|ip|Client IP address string (available in middleware and route handlers)|
 
 ### Response Object
 
@@ -319,7 +552,7 @@ local server = httpServer.start({
    verbose = true,
    routes = {
       { pattern = '/api/status', method = 'GET', handler = function(req, res)
-         res.json({ status = 'OK', timestamp = os.time() })
+         res.json({ status = 'OK', timestamp = mSys.PreciseTime() })
       end },
       { pattern = '/api/users/:id', method = 'GET', handler = function(req, res)
          local userId = req.params.id
