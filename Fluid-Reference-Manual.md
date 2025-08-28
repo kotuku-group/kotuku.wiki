@@ -176,8 +176,9 @@ Use `catch()` to switch on exception handling for functions that return `ERR` co
 `catch()` is typically called with two parameters - the first being a custom function that will be executed, and the second a function handler that will be activated if an exception is raised.  The handler will receive an Exception parameter that contains fields that describe what happened.  The fields are `code` for the `ERR` code (if any); `message` describes the exception; `line` is the line number that raised the fault.
 
 ```
-catch(function()
+err, result = catch(function()
     -- Code to execute
+    return 'success'
 end,
 function(Exception)
     print('Code: ' .. nz(Exception.code,'LUA') .. ', Message: ' .. Exception.message)
@@ -187,20 +188,26 @@ end)
 Sometimes it can be convenient to catch only specific error codes of interest, which can be achieved by listing them just prior to the handler reference:
 
 ```
-catch(function()
+err, result = catch(function()
     -- Code to execute
+    return 'success'
 end,
 { ERR_Failed, ERR_Terminate }, -- Errors to catch
 fuction(Exception)
 end)
 ```
 
-Calling `catch()` without an exception handler will ignore raised exceptions, instead returning the Exception table for further inspection:
+Calling `catch()` without an exception handler will handle the exception silently and return the Exception table for further inspection, or `nil` if the calls was successful:
 
 ```
-local exception = catch(function()
+local exception, result = catch(function()
     -- Code to execute
+    return 'success'
 end)
+
+if exception then
+    print('Code: ' .. nz(exception.code,'NIL') .. ', Message: ' .. exception.message)
+end
 ```
 
 In all other cases the `ERR` code is returned by default.
@@ -288,25 +295,29 @@ The object interface provides the necessary functionality to create and manage o
 To create a new object, use the object interface's `new()` method with the name of the class that will be instantiated.  Here's an example that creates an object, sets necessary field values and initialises it:
 
 ```lua
-file, err  = obj.new('file')
+file = obj.new('file')
 file.path  = 'readme.md'
 file.flags = '!READ'
-err = file.acInit()
+err = file.init()
 ```
 
 The first result from `new()` is the created object's interface and the second result is an `ERR` code if creation fails.  Take note that an object must always be initialised before any real interaction occurs (anything beyond setting field values).
 
-The above example can be greatly simplified by providing a field list immediately after the class name:
+The above example can be simplified by providing a field list immediately after the class name:
 
 `file = obj.new('File', { path='readme.md', flags='!READ' } )`
 
 In this case the `path` and `flags` values will be set on our new object and then initialised automatically (it is assumed _all_ field settings are being defined up-front).  The field values may be of any type and Fluid will use best efforts to convert them to the correct field type.
 
-In the event of an error, `new()` will return `nil` as the first result and does not throw an exception.  We advise guarding against problems by testing the result or by using `catch()`.
+In the event of an error, `new()` will throw an exception.  It *never* returns nil.  We advise guarding against problems with `pcall()` or `catch()`, particularly if using classes like `File` where error management is good practice.
+
+#### object.init()
+
+Initialises the object if not already done so with `obj.new()`.  Useful if you need to set field values after creation but before initialisation.  Does not throw in normal operation, instead an `ERR` code is returned to indicate success or failure.
 
 ### Object Relationships
 
-Parasol includes an integrated OO feature that allows objects to be attached to each other so that they form parent, child and sibling relationships.  By default, all objects created by `obj.new()` are owned by the Fluid script (which exists as a runtime object).
+Parasol enforces OO relationships so that an object will always have a parent, and consequently it may have siblings and its own children.  By default, all objects created by `obj.new()` are owned by the Fluid script (which exists as a runtime object).
 
 Sometimes a new object will need to be declared as the child of an existing object.  Imagine for instance, that we have a window open and we want to draw a rectangle to it.  This can be achieved with something like:
 
@@ -356,7 +367,15 @@ file = obj.new('File')
 file = nil
 ```
 
-In some cases you may wish to create an object that remains after the script has executed and is not removed by scope rules.  To do this, use the `detach()` method to unlink the object from the garbage collector.  The object can still be destroyed manually via a call to its `free()` method.
+#### object.detach()
+
+Sometimes you may need to create an object that remains after the script has executed and is not removed by falling out of scope.  Calling `detach()` will unlink the object from the garbage collector.
+
+#### object.free()
+
+Call `free()` to terminate an object resource immediately without removing the interface.  If the object is detached then `free()` is the most practical means of removal.
+
+Calling `free()` is however not recommended for most other cases - it is preferable to set object references to `nil` and either wait for garbage collection or call `collectgarbage()`.
 
 ### Action and Method Calls
 
@@ -376,12 +395,19 @@ Object fields are accessible by conventional means, i.e. `thing = my_object.fiel
 
 `item = view.get('item(10)')`
 
-Some classes support the concept of variable fields, which are unrestricted custom key values that can be added to an object by the client.  The `getVar()` and `setVar()` methods have been provided to support this feature.  For instance:
+#### object.getKey(), object.setKey()
+
+Some classes support key-value pairs in cases where custom string names need to be associated with an object.  The `getKey()` and `setKey()` methods are provided to manage these fields.  For example:
 
 ```lua
-script.setVar('apple', 'banana')
-banana = script.getVar('apple')
+surface.setKey('Title', 'My Window')
+title = surface.getKey('Title', 'UNDEFINED')
 ```
+
+
+#### object._state()
+
+The `_state()` method is a special accessor that attaches a Lua table to the object and returns it.  This allows you to store custom data with the object that is not part of its defined fields.  The table will be automatically removed when the object is destroyed.
 
 ### Bit Fields
 
