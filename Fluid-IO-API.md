@@ -25,6 +25,7 @@ file.search('documents:', {
    nameFilter    = '*.txt',
    nameWild      = true,
    contentFilter = 'tennis',
+   maxDepth      = 2,  -- Only search 2 levels deep
    matchFeedback = function(Path, FileName, File)
       print(Path, ' ', FileName)
    end
@@ -35,11 +36,11 @@ Valid options to use when defining the search table are as follows:
 
 |Option|Description|
 |:-|:-|
-|nameFilter|Include file/folder names that match this filter.|
+|nameFilter|Include file/folder names that match this filter string or compiled regex object.|
 |contentFilter|Include files that contain this content.|
-|nameWild|Set to true to enable wildcard matching for file names, or 'lua' for Lua expression matching.|
-|contentWild|Set to true to enable wildcard matching for content, or 'lua' for Lua expression matching.|
-|caseSensitive|All comparisons are case sensitive.|
+|nameWild|Set to `true` to enable Lua pattern matching on `nameFilter`.  Ignored if `nameFilter` is a regex object.|
+|contentWild|Set to `true` to enable Lua pattern matching for `contentFilter`.|
+|caseSensitive|Enforces case-sensitive name comparisons if `true`.|
 |matchFeedback|Call this function each time that a matched file is discovered.  Returning `ERR_Terminate` will stop the search.  Synopsis: `function(Path, File, Attributes)`|
 |ignoreFeedback|Call this function each time that a file fails to pass filter matches.|
 |minSize|Filter out files that do not meet or exceed this minimum size.|
@@ -49,6 +50,7 @@ Valid options to use when defining the search table are as follows:
 |scanLinks|Allows symbolically linked files and folders to be included in the file search.|
 |matchFolders|Include matching folder names in the output of the search.|
 |ignoreFiles|Do not scan files (useful only in conjunction with `matchFolders`).|
+|maxDepth|Maximum depth to recurse into subdirectories (0 = current directory only, 1 = one level deep, etc.).|
 
 When searching files for content, it is strongly recommended that a filter or size limit is applied so that only a limited number of files are opened for searching.
 
