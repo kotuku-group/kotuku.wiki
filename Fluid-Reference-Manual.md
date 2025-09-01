@@ -139,7 +139,7 @@ The `require` statement will load a Fluid language file from the `scripts:` volu
 
 Use `loadFile()` to load, parse and execute a Fluid script.  This feature is useful for re-using code, or breaking a large project into multiple script files.  Example:
 
-`loadfile('programs:tools/project/example.fluid')`
+`loadFile('programs:tools/project/example.fluid')`
 
 If the path is not fully qualified, the current path of the process will be used to determine the location of the source file.
 
