@@ -135,6 +135,15 @@ API interfaces are protected from being loaded more than once.  Calls to `mod.lo
 
 The `require` statement will load a Fluid language file from the `scripts:` volume and then executes it.  It differs from `loadFile()` in that the script will be registered so as to prevent multiple executions, and the volume restriction improves security.
 
+The chosen library may return a table as an interface - a practice we recommend as it allows the client to define the namespace and avoid conflicts with program variables.  E.g.
+
+```lua
+local mylib = require('mylibrary')
+mylib.doSomething()
+```
+
+If you're building a complex application and need to include a custom library file, this can be achieved with the `./` prefix.  Standard path rules still apply, e.g. `./lib/customlib` would be valid, `./../../h4cklib!3` is not.
+
 ### loadFile()
 
 Use `loadFile()` to load, parse and execute a Fluid script.  This feature is useful for re-using code, or breaking a large project into multiple script files.  Example:
@@ -272,13 +281,13 @@ Notice that the `acRead()` call hasn't been given its second parameter (the amou
 
 Some functions may return multiple result values.  Here is an example of a module function that returns two results:
 
-`ERR ListMemory(LONG Flags, struct ListMemory **Memory)`
+`ERR ListMemory(INT Flags, ListMemory **Memory)`
 
-The first result is an `ERR` code.  The second result is stored in the variable pointed to by the Memory argument.  In a C program, this function would be used as follows:
+The first result is an `ERR` code.  The `ListMemory` result is stored in the variable pointed to by the Memory argument.  In a C program, this function would be used as follows:
 
 `if (!ListMemory(0, &memory)) { ... }`
 
-In Fluid, result-pointer arguments are excluded from the function specification, as the ability to write to variable addresses is a risk to stability.  Instead, such arguments are handled internally and their values are returned as part of the result set.  The following example shows how to call `ListMemory()` in Fluid:
+In Fluid, pointer results are dropped from function specifications because writing to pointer buffers is risky.  Instead, these parameters are handled internally and their values are returned as part of the result set.  The following example shows how to call `ListMemory()` in Fluid:
 
 `local err, list = mSys.ListMemory(0)`
 
@@ -334,7 +343,7 @@ Be aware that object relationships have absolute priority over other factors in 
 
 #### object.children()
 
-You can get a list of the children that have been attached to an object by calling the `children()` method.  It returns an array of UID's that could then be converted to interfaces with `obj.find()`.  The `children()` method also supports a class filter in the first parameter, e.g. `children('VectorRectangle')` would return a list of all rectangles.
+You can get a list of the children that have been attached to an object by calling the `children()` method.  It returns an array of UID's that can be converted to interfaces with `obj.find()`.  The `children()` method also supports a class filter in the first parameter, e.g. `thing.children('VectorRectangle')` would return a list of all rectangles.
 
 ### Accessing Objects
 
@@ -375,7 +384,7 @@ Sometimes you may need to create an object that remains after the script has exe
 
 Call `free()` to terminate an object resource immediately without removing the interface.  If the object is detached then `free()` is the most practical means of removal.
 
-Calling `free()` is however not recommended for most other cases - it is preferable to set object references to `nil` and either wait for garbage collection or call `collectgarbage()`.
+Calling `free()` is not recommended in general usage - it is preferable to set object references to `nil` and either wait for garbage collection or call `collectgarbage()`.
 
 ### Action and Method Calls
 
@@ -407,7 +416,7 @@ title = surface.getKey('Title', 'UNDEFINED')
 
 #### object._state()
 
-The `_state()` method is a special accessor that attaches a Lua table to the object and returns it.  This allows you to store custom data with the object that is not part of its defined fields.  The table will be automatically removed when the object is destroyed.
+The `_state()` method is a special accessor that attaches a Lua table to the object and returns it.  This allows you to store custom data with the object that is seperate to its definition.  The table will be removed when the object is destroyed.
 
 ### Bit Fields
 
@@ -429,7 +438,7 @@ To get the value of a flag or lookup field in string format, prefix the name of 
 
 ## Action & Method Subscriptions
 
-Parasol allows clients to monitor the functional execution of an object by subscribing to its actions and methods.  One commonly used strategy involves subscribing to the `free()` action of an object so that the client is notified of object termination.
+Parasol allows clients to monitor the calls made to an object by subscribing to its actions and methods.  One commonly used strategy involves subscribing to the `free()` action of an object so that the client is notified of object termination.
 
 Subscription is enabled via the `subscribe()` method.  The following example illustrates the creation of an HTTP object that performs a download and calls `my_function()` on completion of the download process.  Note that `Args` is a table that contains named arguments for the action that was subscribed to.  The `CustomRef` is an optional value that will be passed to the subscriber.
 
@@ -450,11 +459,11 @@ To unsubscribe from an action, call `unsubscribe()` with the action/method name.
 
 The processing interface assists with the management of your program's idle state and reaction to signals.  Its most basic feature is the commonly used `sleep()` function, as follows:
 
-`processing.sleep()`
+`processing.sleep([Timeout], [WakeOnSignal=true], [ResetState=true])`
 
 Calling `sleep()` in this way will put the script to sleep until a message is received to awaken it.  Typically this means that the function won't return until a `QUIT` message is received, which would be delivered if the user opts to close the main window.
 
-`sleep()` can also return early if a timeout in seconds is specified in the first parameter.
+`sleep()` can also return early if a `Timeout` in seconds is specified in the first parameter.  Waking on signal can be disabled by setting the second parameter to `false`.  The third parameter controls whether Lua's internal signal state is reset before sleeping.  If set to `false` and there have been `signal()` calls that have gone unprocessed, `sleep()` will return immediately and reset the signal state.
 
 ### Signals
 
@@ -683,15 +692,15 @@ The `MAKESTRUCT()` function is used to build structure definitions.  A structure
 
 ```lua
 struct XMLTag {
-   LONG   Index;
-   LONG   ID;
-   struct XMLTag *Child;
-   struct XMLTag *Prev;
-   struct XMLTag *Next;
+   int    Index;
+   int    ID;
+   XMLTag *Child;
+   XMLTag *Prev;
+   XMLTag *Next;
    APTR   Private;
-   struct XMLAttrib *Attrib;
-   WORD TotalAttrib;
-   UWORD Nest;
+   XMLAttrib *Attrib;
+   int16_t  TotalAttrib;
+   uint16_t Nest;
 };
 ```
 
@@ -699,16 +708,16 @@ To define this structure in Fluid we would use the following code:
 
 `MAKESTRUCT('XMLTag', 'lIndex,lID,pChild,pPrev:XMLTag,pNext:XMLTag,pPrivate,pAttrib,wTotalAttrib,uwNest')`
 
-You will notice that each field name is defined using the same order and names as identified in the structure.  Each name is prefixed with a lower-case character that indicates the field type.  Using the correct field types is the most crucial part of the structure definition and each must be chosen from the following table:
+Notice that each field name is defined using the same order and names as identified in the structure.  Each name is prefixed with a lower-case character that indicates the field type.  Using the correct field types is the most crucial part of the structure definition and each must be chosen from the following table:
 
 |Character|Field Type|
 |-|-|
-|l|Long|
-|d|Double|
-|x|Large|
-|f|Float|
-|w|Word|
-|c|Char|
+|l|Integer (32-bit)|
+|d|Double (64-bit)|
+|x|Integer (64-bit)|
+|f|Float (32-bit)|
+|w|Integer (16-bit)|
+|c|Char (8-bit)|
 |p|Pointer.  You can use ':StructName' as a suffix to reference other structures.|
 |s|String|
 |o|Object (Pointer)|
@@ -746,10 +755,10 @@ The following flags can be combined to modify regex compilation:
 
 |Flag|Description|
 |-|-|
-|regex.ICASE|Case insensitive matching|
-|regex.MULTILINE|^ and $ match line boundaries|
-|regex.DOTALL|. matches newlines|
-|regex.EXTENDED|Allow whitespace and comments in patterns|
+|`regex.ICASE`|Case insensitive matching|
+|`regex.MULTILINE`|^ and $ match line boundaries|
+|`regex.DOTALL`|. matches newlines|
+|`regex.EXTENDED`|Allow whitespace and comments in patterns|
 
 Flags can be combined using addition: `regex.ICASE + regex.MULTILINE`.
 
