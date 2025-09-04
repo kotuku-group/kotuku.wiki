@@ -169,7 +169,6 @@ Calls to the Parasol API do not raise exceptions by default, instead opting to r
 
 `check()` is the equivalent of an `assert()` for `ERR` codes.  Any non-safe error code passed to this function will be converted to an exception with a readable message that matches the `ERR` code.  It is most powerful when used in conjunction with the `catch()` or `pcall()` functions, which will apply the line number of the exception to the result.  The code will also be propagated to the Script object's `Error` field if you are calling the script from C++.
 
-
 #### raise()
 
 `raise()` will raise an exception immediately from an `ERR` code; for example `raise(ERR_Failed)`.  Unlike `check()`, all codes have coverage, including minor codes.  The error code will also be propagated to the Script object's `Error` field if called from a C/C++ program.
