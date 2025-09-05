@@ -167,7 +167,15 @@ Calls to the Parasol API do not raise exceptions by default, instead opting to r
 
 #### check()
 
-`check()` is the equivalent of an `assert()` for `ERR` codes.  Any non-safe error code passed to this function will be converted to an exception with a readable message that matches the `ERR` code.  It is most powerful when used in conjunction with the `catch()` or `pcall()` functions, which will apply the line number of the exception to the result.  The code will also be propagated to the Script object's `Error` field if you are calling the script from C++.
+`check()` is the equivalent of an `assert()` for `ERR` codes.  Any non-safe error code passed to this function will raise an exception that includes a readable message matching the `ERR` code.
+
+Incoming parameters are returned without modification, allowing check() to operate seamlessly in function call chains.  Example:
+
+```lua
+   local err, bytes_read = check(file.acRead(file, buffer))
+```
+
+The following `ERR` codes will not raise an exception: `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`
 
 #### raise()
 
