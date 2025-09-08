@@ -208,18 +208,22 @@ local server = httpServer.start({
 The `newRoute()` method also accepts an optional middleware parameter:
 
 ```lua
-server.newRoute('POST', '/api/upload', function(req, res)
-   res.json({ message = 'File uploaded successfully' })
-end, {
-   -- Route-specific middleware
-   function(req, res, next)
-      if not req.headers['content-length'] then
-         res.status(400).json({ error = 'Content-Length header required' })
-         return
+server.newRoute({ 
+   method  = 'POST', 
+   pattern = '/api/upload', 
+   handler = function(req, res)
+      res.json({ message = 'File uploaded successfully' })
+   end, 
+   middleware = {
+      -- Route-specific middleware
+      function(req, res, next)
+         if not req.headers['content-length'] then
+            res.status(400).json({ error = 'Content-Length header required' })
+            return
+         end
+         next()
       end
-      next()
-   end
-})
+   })
 ```
 
 ### Middleware Error Handling
@@ -338,14 +342,22 @@ Registers a route with the specified HTTP method, URL pattern, callback function
 
 ```lua
 -- Register routes after server creation
-server.newRoute('GET', '/api/status', function(req, res)
-   res.json({ status = 'OK', timestamp = mSys.PreciseTime() })
-end)
+server.newRoute({ 
+   method  = 'GET', 
+   pattern = '/api/status', 
+   handler = function(req, res)
+      res.json({ status = 'OK', timestamp = mSys.PreciseTime() })
+   end
+})
 
-server.newRoute('POST', '/api/upload', function(req, res)
-   -- Handle file upload
-   res.json({ message = 'Upload successful' })
-end)
+server.newRoute({ 
+   method = 'POST', 
+   pattern = '/api/upload', 
+   handler = function(req, res)
+      -- Handle file upload
+      res.json({ message = 'Upload successful' })
+   end 
+})
 ```
 
 Supported HTTP methods are `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD`, `OPTIONS` 
@@ -357,9 +369,11 @@ The routing system supports several pattern types for flexible URL matching:
 #### Exact Matches
 
 ```lua
-server.newRoute('GET', '/api/status', function(req, res)
-   res.json({ status = 'OK' })
-end)
+server.newRoute({ 
+   method = 'GET', 
+   pattern = '/api/status', 
+   handler = function(req, res) res.json({ status = 'OK' }) end
+})
 ```
 
 #### Parameter Routes
@@ -367,16 +381,21 @@ end)
 Use `:parameter` syntax to capture URL segments as named parameters:
 
 ```lua
-server.newRoute('GET', '/api/users/:id', function(req, res)
-   local userId = req.params.id  -- Captured from URL
-   res.json({ userId = userId })
-end)
+server.newRoute({
+   method  = 'GET', 
+   pattern = '/api/users/:id', 
+   handler = function(req, res)
+      res.json({ userId = req.params.id })
+   end
+})
 
-server.newRoute('GET', '/api/users/:id/posts/:postId', function(req, res)
-   local userId = req.params.id
-   local postId = req.params.postId
-   res.json({ userId = userId, postId = postId })
-end)
+server.newRoute({
+   method  = 'GET', 
+   pattern = '/api/users/:id/posts/:postId', 
+   handler = function(req, res)
+      res.json({ userId = req.params.id, postId = req.params.postId })
+   end
+})
 ```
 
 #### Wildcard Routes
@@ -384,10 +403,14 @@ end)
 Use `*` to match any remaining path segments:
 
 ```lua
-server.newRoute('GET', '/api/files/*', function(req, res)
-   local fullPath = req.path  -- Contains the complete matched path
-   res.json({ path = fullPath, message = 'File route matched' })
-end)
+server.newRoute({
+   method  = 'GET', 
+   pattern = '/api/files/*', 
+   handler = function(req, res)
+      local fullPath = req.path  -- Contains the complete matched path
+      res.json({ path = fullPath, message = 'File route matched' })
+   end
+})
 ```
 
 ### Request Object
@@ -483,11 +506,11 @@ Routes are matched in the order they are registered. More specific routes should
 
 ```lua
 -- Register specific routes first
-server.newRoute('GET', '/api/users/admin', adminHandler)
-server.newRoute('GET', '/api/users/:id', userHandler)
+server.newRoute({ method='GET', pattern='/api/users/admin', handler=adminHandler })
+server.newRoute({ method='GET', pattern='/api/users/:id', handler=userHandler })
 
 -- General routes last
-server.newRoute('GET', '/api/*', catchAllHandler)
+server.newRoute({ method='GET', pattern='/api/*', handler=catchAllHandler })
 ```
 
 ## Features
