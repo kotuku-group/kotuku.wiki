@@ -333,6 +333,7 @@ Each route in the `routes` array must contain:
 - `method` - HTTP method as string (case-insensitive)
 - `handler` - Function to handle the route with signature `function(req, res)`
 - `middleware` - (Optional) Array of middleware functions specific to this route
+- `validateHeader` - (Optional) Function to validate request headers before processing body
 
 #### server.newRoute()
 
@@ -498,6 +499,45 @@ Sends a redirect response (default 302).
 ```lua
 res.redirect('/login')
 res.redirect('https://example.com', 301)
+```
+
+### Header Validation
+
+Routes support optional header validation through the `validateHeader` callback function. This allows early validation of request headers before the request body is processed, providing better performance and security for routes that require specific headers.
+
+#### validateHeader Function
+
+The `validateHeader` function receives the request headers as a table and can return:
+- `true` or `nil` - Headers are valid, continue processing
+- `false` - Headers are invalid, send 400 Bad Request response
+- `table` - Custom error response with `status`, `statusText`, `message`, and `details` fields
+
+```lua
+{
+   pattern = '/api/protected',
+   method = 'GET',
+   validateHeader = function(headers)
+      local auth = headers['authorization']
+      if not auth then
+         return { 
+            status = 401, 
+            statusText = 'Unauthorized',
+            message = 'Authentication required',
+            details = 'Missing Authorization header' 
+         }
+      end
+      
+      local token = auth:match('Bearer%s+(.+)')
+      if not token or token ~= 'valid-token-123' then
+         return false -- Simple 400 Bad Request
+      end
+      
+      return true -- Valid, continue processing
+   end,
+   handler = function(req, res)
+      res.json({ message = 'Access granted', user = 'authenticated' })
+   end
+}
 ```
 
 ### Route Priority
