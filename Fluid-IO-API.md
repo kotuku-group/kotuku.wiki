@@ -14,7 +14,7 @@ require 'io/filesearch'
 
 ### file.search()
 
-`file.search(Path, Options)`
+`file.search(Path | {PathA, PathB, ...}, Options)`
 
 This example searches for text files in the `documents:` folder that include the word `tennis`:
 
