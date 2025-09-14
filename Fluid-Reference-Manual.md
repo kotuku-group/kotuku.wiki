@@ -466,11 +466,11 @@ To unsubscribe from an action, call `unsubscribe()` with the action/method name.
 
 The processing interface assists with the management of your program's idle state and reaction to signals.  Its most basic feature is the commonly used `sleep()` function, as follows:
 
-`processing.sleep([Timeout], [WakeOnSignal=true], [ResetState=true])`
+`processing.sleep([Timeout], [WakeOnSignal=true])`
 
 Calling `sleep()` in this way will put the script to sleep until a message is received to awaken it.  Typically this means that the function won't return until a `QUIT` message is received, which would be delivered if the user opts to close the main window.
 
-`sleep()` can also return early if a `Timeout` in seconds is specified in the first parameter.  Waking on signal can be disabled by setting the second parameter to `false`.  The third parameter controls whether Lua's internal signal state is reset before sleeping.  If set to `false` and there have been `signal()` calls that have gone unprocessed, `sleep()` will return immediately and reset the signal state.
+`sleep()` can also return early if a `Timeout` in seconds is specified in the first parameter.  Waking on signal can be disabled by setting the second parameter to `false`.
 
 ### Signals
 
@@ -505,6 +505,12 @@ Notice that we called `processing.new()` to create a dedicated interface for sig
 ### signal()
 
 If no signal objects are listed in a call to `processing.new()`, it is possible to manually call the `signal()` method to wake the sleeping thread instead.  This simple technique is sometimes used in passive event systems, e.g. the user clicking a mouse button could result in a `signal()` call that wakes the main thread.
+
+### flush()
+
+The `flush()` method will clear pending signals associated with the script and processing object.
+
+Using `flush()` is rarely necessary expect in special circumstances.  For instance if a prior call to `sleep()` resulted in a timeout, clearing pending signals guarantees a fresh start.
 
 ### task()
 
