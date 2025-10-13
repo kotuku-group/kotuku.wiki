@@ -744,6 +744,8 @@ Fixed arrays are also permitted in the structure definition if a field name is f
 
 The regular expression interface provides compiled regex objects for high-performance pattern matching and text manipulation. Unlike Lua's basic pattern matching, the regex interface offers full PCRE-compatible regular expression support through compiled objects that can be created once and reused multiple times.
 
+For more information on our regex implementation, please refer to our [Regex Manual](Regex-Manual.md).
+
 ### Creating a Regex
 
 To create a compiled regex object, use the `new()` method with the following prototype:

@@ -40,4 +40,5 @@
 ### Appendix
 
 * [Action Reference Manual](https://github.com/parasol-framework/parasol/wiki/Action-Reference-Manual)
+* [Regex Manual](https://github.com/parasol-framework/parasol/wiki/Regex-Manual)
 * [System Error Codes](https://github.com/parasol-framework/parasol/wiki/System-Error-Codes)
