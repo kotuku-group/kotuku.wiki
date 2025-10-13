@@ -764,6 +764,8 @@ If the provided pattern is invalid, an error will be raised.  For this reason it
 
 ### Flag Constants
 
+#### Compilation Flags
+
 The following flags can be combined to modify regex compilation:
 
 |Flag|Description|
@@ -771,15 +773,39 @@ The following flags can be combined to modify regex compilation:
 |`regex.ICASE`|Case insensitive matching|
 |`regex.MULTILINE`|^ and $ match line boundaries|
 |`regex.DOTALL`|. matches newlines|
-|`regex.EXTENDED`|Allow whitespace and comments in patterns|
 
 Flags can be combined using addition: `regex.ICASE + regex.MULTILINE`.
+
+#### Match Flags
+
+The following flags can be used with the optional `flags` parameter in `test()`, `match()`, `search()`, `replace()`, and `split()` methods:
+
+|Flag|Description|
+|-|-|
+|`regex.NOT_BEGIN_OF_LINE`|Do not treat the beginning of text as start of line|
+|`regex.NOT_END_OF_LINE`|Do not treat the end of text as end of line|
+|`regex.NOT_BEGIN_OF_WORD`|Do not treat the beginning of text as start of word|
+|`regex.NOT_END_OF_WORD`|Do not treat the end of text as end of word|
+|`regex.NOT_NULL`|Do not match empty sequences|
+|`regex.CONTINUOUS`|Only match at the beginning of text|
+|`regex.PREV_AVAILABLE`|Previous character is available for look-behind|
+|`regex.REPLACE_NO_COPY`|Do not copy non-matching parts in replace operations|
+|`regex.REPLACE_FIRST_ONLY`|Replace only the first occurrence|
+
+Example usage:
+
+```lua
+local wordRegex = regex.new('\\w+')
+-- Replace only the first word
+local result = wordRegex.replace('hello world', 'goodbye', regex.REPLACE_FIRST_ONLY)
+-- Result: 'goodbye world'
+```
 
 ### Pattern Testing
 
 Use the `test()` method to perform boolean pattern matching:
 
-`result = myregex:test(text)`
+`result = myregex.test(text, [flags])`
 
 This returns `true` if the pattern matches anywhere in the text, `false` otherwise.
 
@@ -792,9 +818,9 @@ end
 
 ### Pattern Matching with Capture Groups
 
-Use the `match()` method to find the first match and return capture groups:
+Use the `match()` method to perform a whole-string match and return capture groups:
 
-`matches = myregex.match(text)`
+`matches = myregex.match(text, [flags])`
 
 Returns a table containing the full match and any capture groups, or `nil` if no match is found. Array indices start at 1 (full match), with capture groups at indices 2, 3, etc.
 
@@ -809,15 +835,15 @@ local matches = urlRegex.match('https://example.com/path')
 
 ### Global Matching
 
-Use the `matchAll()` method to find all matches in the text:
+Use the `search()` method to find all matches in the text:
 
-`allMatches = myregex.matchAll(text)`
+`allMatches = myregex.search(text, [flags])`
 
-Returns a table where each element is a match table (as returned by `match()`).
+Returns a table where each element is a match table (as returned by `match()`), or `nil` if no matches are found.
 
 ```lua
 local wordRegex = regex.new('(\\w+)')
-local allWords = wordRegex.matchAll('hello world test')
+local allWords = wordRegex.search('hello world test')
 -- allWords[1][1] = 'hello', allWords[1][2] = 'hello'
 -- allWords[2][1] = 'world', allWords[2][2] = 'world'
 -- allWords[3][1] = 'test', allWords[3][2] = 'test'
@@ -825,13 +851,9 @@ local allWords = wordRegex.matchAll('hello world test')
 
 ### String Replacement
 
-Use the `replace()` method to replace the first occurrence:
+Use the `replace()` method to replace all occurrences of a pattern:
 
-`result = myregex.replace(text, replacement)`
-
-Use the `replaceAll()` method to replace all occurrences:
-
-`result = myregex.replaceAll(text, replacement)`
+`result = myregex.replace(text, replacement, [flags])`
 
 Replacement strings support backreferences using `$1`, `$2`, etc., to reference capture groups.
 
@@ -845,7 +867,7 @@ local formatted = phoneRegex.replace('555-123-4567', '($1) $2-$3')
 
 Use the `split()` method to split text using the regex pattern as a delimiter:
 
-`parts = myregex.split(text)`
+`parts = myregex.split(text, [flags])`
 
 Returns a table containing the split parts (empty strings are excluded).
 
@@ -861,13 +883,23 @@ Compiled regex objects provide the following read-only properties:
 
 - `pattern`: The original pattern string
 - `flags`: The compilation flags used
-- `valid`: Boolean indicating if compilation succeeded
-- `error`: Error message if compilation failed (or `nil` if valid)
+- `error`: Error message if compilation failed (only available in internal error states)
 
 ```lua
-local regex = regex.new('[invalid', 0)
-if not regex.valid then
-   print('Regex error: ' .. regex.error)
+local myregex = regex.new('\\d+')
+print('Pattern: ' .. myregex.pattern)
+print('Flags: ' .. myregex.flags)
+```
+
+**Note**: Invalid regex patterns will raise an error during construction. Use `catch()` or `pcall()` to handle potential compilation errors:
+
+```lua
+local myregex
+local err = catch(function()
+   myregex = regex.new('[invalid')
+end)
+if err then
+   print('Regex compilation failed: ' .. err.message)
 end
 ```
 
