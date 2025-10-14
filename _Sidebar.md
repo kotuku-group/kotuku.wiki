@@ -14,7 +14,7 @@
 
 * [Fluid Reference Manual](https://github.com/parasol-framework/parasol/wiki/Fluid-Reference-Manual)
 * [Common API](https://github.com/parasol-framework/parasol/wiki/Fluid-Common-API)
-* [FileSearch API](https://github.com/parasol-framework/parasol/wiki/Fluid-FileSearch-API)
+* [IO API](https://github.com/parasol-framework/parasol/wiki/Fluid-IO-API)
 * [GUI API](https://github.com/parasol-framework/parasol/wiki/Fluid-GUI-API)
 * [HTTPServer API](https://github.com/parasol-framework/parasol/wiki/Fluid-HTTPServer-API)
 * [JSON API](https://github.com/parasol-framework/parasol/wiki/Fluid-JSON-API)

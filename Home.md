@@ -12,7 +12,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Fluid Reference Manual](./Fluid-Reference-Manual)
 
-[Common API](./Fluid-Common-API) | [FileSearch API](./Fluid-FileSearch-API) | [GUI API](./Fluid-GUI-API) | [HTTPServer API](./Fluid-HTTPServer-API) | [JSON API](./Fluid-JSON-API) | [URL API](./Fluid-URL-API) | [VFX API](./Fluid-VFX-API)
+[Common API](./Fluid-Common-API) | [IO API](./Fluid-IO-API) | [GUI API](./Fluid-GUI-API) | [HTTPServer API](./Fluid-HTTPServer-API) | [JSON API](./Fluid-JSON-API) | [URL API](./Fluid-URL-API) | [VFX API](./Fluid-VFX-API)
 
 [Widgets](./Widgets)
 
@@ -31,6 +31,8 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 ## Appendix
 
 [Action Reference Manual](./Action-Reference-Manual)
+
+[Regex Manual](./Regex-Manual)
 
 [System Error Codes](./System-Error-Codes)
 

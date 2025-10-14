@@ -4,15 +4,71 @@ Full compatibility with Parasol's C++ APIs is included.  This includes support f
 
 This manual expands on the information in the existing [Lua Reference Manual](http://www.lua.org), and covers features that are exclusive to Fluid.  The official Lua 5.1 Reference Manual is required reading before you continue with this document, as a working knowledge of the Lua language is assumed.
 
+## Table of Contents
+
+- [Further Reading](#further-reading)
+- [Usage](#usage)
+  - [File Recognition](#file-recognition)
+- [Lua Extensions](#lua-extensions)
+  - [Removed Features](#removed-features)
+  - [Bitwise Operations](#bitwise-operations)
+  - [Comments](#comments)
+  - [Script Parameters](#script-parameters)
+  - [Non-Zero Value Detection](#non-zero-value-detection)
+- [String API Additions](#string-api-additions)
+- [Script Management](#script-management)
+  - [include](#include)
+  - [require](#require)
+  - [Exception Handling](#exception-handling)
+- [Module Interface](#module-interface)
+  - [Type Conversion](#type-conversion)
+  - [Buffer Handling](#buffer-handling)
+  - [Multiple Result Values](#multiple-result-values)
+- [Object Interface](#object-interface)
+  - [Object Creation](#object-creation)
+  - [Object Relationships](#object-relationships)
+  - [Accessing Objects](#accessing-objects)
+  - [Garbage Collection](#garbage-collection)
+  - [Action and Method Calls](#action-and-method-calls)
+  - [Field Interface](#field-interface)
+  - [Bit Fields](#bit-fields)
+- [Action & Method Subscriptions](#action--method-subscriptions)
+- [Processing Interface](#processing-interface)
+  - [Signals](#signals)
+- [Math Interface](#math-interface)
+- [Strings Interface](#strings-interface)
+- [Thread Interface](#thread-interface)
+- [Structure Interface](#structure-interface)
+  - [Creating a Structure](#creating-a-structure)
+  - [Additional Functionality](#additional-functionality)
+  - [Custom Structures](#custom-structures)
+- [Regular Expression Interface](#regular-expression-interface)
+  - [Creating a Regex](#creating-a-regex)
+  - [Flag Constants](#flag-constants)
+  - [Pattern Testing](#pattern-testing)
+  - [Pattern Matching with Capture Groups](#pattern-matching-with-capture-groups)
+  - [Global Matching](#global-matching)
+  - [String Replacement](#string-replacement)
+  - [Pattern-Based Splitting](#pattern-based-splitting)
+  - [Regex Properties](#regex-properties)
+  - [Performance Considerations](#performance-considerations)
+- [Array Interface](#array-interface)
+  - [Array Indexes](#array-indexes)
+  - [array.getstring()](#arraygetstring)
+  - [array.copy()](#arraycopy)
+- [Logging](#logging)
+  - [Event Subsystem](#event-subsystem)
+- [Credits](#credits)
+
 ### Further Reading
 
 For more information on the usage of available classes and modules, please refer to the Parasol API at [www.parasol.ws](https://www.parasol.ws).
 
 For general information on the syntax provided by Lua, please read the following online manuals:
 
-* [http://www.lua.org/manual/](www.lua.org/manual/)
-* [http://www.lua.org/pil/](/www.lua.org/pil/)
-* [http://lua-users.org/wiki/SampleCode](lua-users.org/wiki/SampleCode)
+* [www.lua.org/manual/](http://www.lua.org/manual/)
+* [www.lua.org/pil/](http://www.lua.org/pil/)
+* [lua-users.org/wiki/SampleCode](http://lua-users.org/wiki/SampleCode)
 
 ---
 
@@ -46,7 +102,7 @@ The Package, IO and OS libraries normally found in Lua are removed as they dupli
 
 ### Bitwise Operations
 
-Bitwise operations are supported via the [https://bitop.luajit.org/api.html](bitop API).
+Bitwise operations are supported via the [bitop API](https://bitop.luajit.org/api.html).
 
 ### Comments
 
@@ -693,7 +749,7 @@ Note that nil is returned if the address is set to zero.
 
 ### Additional Functionality
 
-The byte size of a structure can be retrieved with the `structsize()` method, for example:</P>
+The byte size of a structure can be retrieved with the `structsize()` method, for example:
 
 `print('The size of the structure is ' .. xmltag.structsize())`
 
