@@ -97,7 +97,7 @@ See the Windows Builds documentation for more details on creating release packag
 
 The framework's installation layout depends on the `RUN_ANYWHERE` option:
 
-**With `RUN_ANYWHERE=TRUE` (portable builds):**
+With `RUN_ANYWHERE=TRUE` (portable builds):
 ```
 CMAKE_INSTALL_PREFIX/
 ├── parasol[.exe]          # Main executable
@@ -109,7 +109,7 @@ CMAKE_INSTALL_PREFIX/
 └── scripts/               # Fluid standard library
 ```
 
-**With `RUN_ANYWHERE=FALSE` (system-wide installation):**
+With `RUN_ANYWHERE=FALSE` (system-wide installation):
 ```
 CMAKE_INSTALL_PREFIX/
 ├── bin/
