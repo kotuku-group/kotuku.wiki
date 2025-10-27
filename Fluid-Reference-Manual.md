@@ -15,6 +15,12 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Comments](#comments)
   - [Script Parameters](#script-parameters)
   - [Non-Zero Value Detection](#non-zero-value-detection)
+  - [Compound Assignment Operators](#compound-assignment-operators)
+  - [Concatenation Assignment](#concatenation-assignment)
+  - [Postfix Increment](#postfix-increment)
+  - [Continue Statement](#continue-statement)
+  - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
+  - [Evaluation Semantics](#evaluation-semantics)
 - [String API Additions](#string-api-additions)
 - [Script Management](#script-management)
   - [include](#include)
@@ -129,6 +135,100 @@ A non-zero value detection function, `nz()`, is included to simplify the handlin
 `myvalue = nz(var.shoppinglist, 'Empty Basket')`
 
 The first parameter is checked if it is empty.  If so, the function's second parameter is returned if provided.  Otherwise a value of `true` is returned.
+
+### Compound Assignment Operators
+
+Fluid adds C-style compound assignment operators for convenience:
+
+- `+=`, `-=`, `*=`, `/=`, `%=` on numeric values
+- `..=` for string concatenation
+
+General form: `x op= y` is equivalent to `x = x op y`.
+
+Supported left-hand sides:
+- Local variables, upvalues, and globals
+- Table fields (e.g. `obj.field += 1`)
+- Indexed table elements (e.g. `t[i] *= f()`)
+
+RHS behaviour:
+- The right-hand side is evaluated exactly once.
+- If the RHS is a function call or vararg, only the first return value is used (consistent with Lua expression rules outside of list contexts).
+
+Errors and types:
+- Using a non-assignable left-hand side (e.g. a constant or a function call result) is an error.
+- Arithmetic compound operators follow LuaJIT’s numeric coercion rules. `..=` follows Lua’s concatenation rules (numbers are coerced to strings as needed).
+
+### Concatenation Assignment
+
+The `..=` operator appends to an existing string:
+
+```lua
+local s = 'a'
+s ..= 'bc'       -- s == 'abc'
+s ..= tostring(1) -- s == 'abc1'
+```
+
+Semantics mirror `s = s .. rhs`. The left-hand side is evaluated once and the RHS uses only its first return value.
+
+### Postfix Increment
+
+Fluid supports a postfix increment operator for convenience:
+
+```lua
+counter++
+obj.field++
+t[i]++
+```
+
+Notes:
+- Postfix only; there is no prefix form.
+- The operator mutates the target by adding 1. Use only on assignable values (locals, upvalues, globals, fields, indexed elements).
+- Intended for statement use. The value of the `x++` expression itself is unspecified and should not be relied upon in expressions.
+
+### Continue Statement
+
+Fluid adds a `continue` statement for all loop forms:
+
+```lua
+for i = 1, 10 do
+  if i % 2 == 0 then continue end
+  -- odd numbers only
+end
+
+while cond do
+  if skip() then continue end
+  work()
+end
+
+repeat
+  if not ready() then continue end
+until done
+```
+
+`continue` skips the remainder of the current loop body and advances to the next iteration. In `repeat … until`, it jumps to the condition check.
+
+### Alternate Not-Equal Operator
+
+In addition to Lua’s standard `~=` operator, Fluid accepts `!=` as a not-equal synonym. Both forms are supported, but code style in this repository prefers `!=`.
+
+### Evaluation Semantics
+
+Compound assignments guarantee a single evaluation of the left-hand side, including table bases and indices. Examples:
+
+```lua
+-- Base and index are each evaluated exactly once.
+t[i] += f()
+obj[key] ..= g()
+
+-- Equivalent to:
+-- local _b, _k = t, i
+-- _b[_k] = _b[_k] + f()
+```
+
+Implications:
+- Side effects in `t`, `i` or `key` expressions occur once.
+- Temporary registers used by RHS expressions (function calls, nested lookups) do not corrupt the target of the final store.
+- For concatenation, the left value is stabilised before RHS evaluation to ensure correct concatenation behaviour even when RHS allocates temporaries.
 
 ## String API Additions
 
