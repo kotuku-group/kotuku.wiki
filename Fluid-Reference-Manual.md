@@ -12,6 +12,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
 - [Lua Extensions](#lua-extensions)
   - [Removed Features](#removed-features)
   - [Bitwise Operations](#bitwise-operations)
+  - [Bitshift Operators](#bitshift-operators)
   - [Comments](#comments)
   - [Script Parameters](#script-parameters)
   - [Non-Zero Value Detection](#non-zero-value-detection)
@@ -109,6 +110,22 @@ The Package, IO and OS libraries normally found in Lua are removed as they dupli
 ### Bitwise Operations
 
 Bitwise operations are supported via the [bitop API](https://bitop.luajit.org/api.html).
+
+### Bitshift Operators
+
+Fluid adds infix bitshift operators for convenience:
+
+- `<<` left shift (maps to `bit.lshift`)
+- `>>` right shift (logical; maps to `bit.rshift`)
+
+Precedence and associativity:
+- Shifts bind tighter than addition and subtraction, e.g. `1 + 1 << 3` evaluates as `1 + (1 << 3)` producing `9`.
+- The right-hand side of a shift is parsed as a full expression. For example, `8 >> 1 + 1` evaluates as `bit.rshift(8, 1 + 1)` producing `2`.
+- Shifts are left-associative when chained: `x << y << z` parses as `(x << y) << z`.
+
+Notes:
+- These operators operate on 32-bit integers following LuaJIT’s `bit.*` semantics. Numeric operands are coerced using `tobit` rules.
+- Compound shift-assignment forms (`<<=`, `>>=`) are not currently supported; use `x = x << n` or `x = bit.lshift(x, n)`.
 
 ### Comments
 
