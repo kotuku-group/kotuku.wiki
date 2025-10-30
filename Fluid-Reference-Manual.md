@@ -109,23 +109,50 @@ The Package, IO and OS libraries normally found in Lua are removed as they dupli
 
 ### Bitwise Operations
 
-Bitwise operations are supported via the [bitop API](https://bitop.luajit.org/api.html).
+Fluid supports C-style bitwise operators on 32-bit integers:
+
+- `~x` bitwise NOT
+- `a & b` bitwise AND
+- `a | b` bitwise OR
+
+Semantics:
+
+- Operands are coerced to 32-bit integers using LuaJIT’s `tobit` rules, identical to the `bit.*` library.
+- Results follow two’s-complement 32-bit integer behaviour.
+
+Unsupported forms:
+- Compound assignment variants are not supported: `&=`, `|=`, `~=` (bitwise) do not exist.
+  - Use `x = x & y` and `x = x | y`.
+
+Examples:
+
+```lua
+-- Bitwise NOT, shifts left by 2
+result = ~a << 2
+
+-- Bitwise AND, then shifts right logical by 1
+result = (a & b) >> 1
+
+-- Masks out the lower 8 bits
+result = a & 0xFF
+```
+
 
 ### Bitshift Operators
 
 Fluid adds infix bitshift operators for convenience:
 
-- `<<` left shift (maps to `bit.lshift`)
-- `>>` right shift (logical; maps to `bit.rshift`)
+- `<<` left shift
+- `>>` right shift
 
 Precedence and associativity:
 - Shifts bind tighter than addition and subtraction, e.g. `1 + 1 << 3` evaluates as `1 + (1 << 3)` producing `9`.
-- The right-hand side of a shift is parsed as a full expression. For example, `8 >> 1 + 1` evaluates as `bit.rshift(8, 1 + 1)` producing `2`.
+- The right-hand side of a shift is parsed as a full expression. For example, `8 >> 1 + 1` produces `2`.
 - Shifts are left-associative when chained: `x << y << z` parses as `(x << y) << z`.
 
 Notes:
 - These operators operate on 32-bit integers following LuaJIT’s `bit.*` semantics. Numeric operands are coerced using `tobit` rules.
-- Compound shift-assignment forms (`<<=`, `>>=`) are not currently supported; use `x = x << n` or `x = bit.lshift(x, n)`.
+- Compound shift-assignment forms (`<<=`, `>>=`) are not currently supported; use `x = x << n`.
 
 ### Comments
 
