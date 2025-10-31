@@ -186,13 +186,6 @@ Fluid adds C-style compound assignment operators for convenience:
 - `+=`, `-=`, `*=`, `/=`, `%=` on numeric values
 - `..=` for string concatenation
 
-General form: `x op= y` is equivalent to `x = x op y`.
-
-Supported left-hand sides:
-- Local variables, upvalues, and globals
-- Table fields (e.g. `obj.field += 1`)
-- Indexed table elements (e.g. `t[i] *= f()`)
-
 RHS behaviour:
 - The right-hand side is evaluated exactly once.
 - If the RHS is a function call or vararg, only the first return value is used (consistent with Lua expression rules outside of list contexts).
@@ -207,7 +200,7 @@ The `..=` operator appends to an existing string:
 
 ```lua
 local s = 'a'
-s ..= 'bc'       -- s == 'abc'
+s ..= 'bc'        -- s == 'abc'
 s ..= tostring(1) -- s == 'abc1'
 ```
 
