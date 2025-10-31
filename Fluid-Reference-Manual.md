@@ -22,7 +22,6 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Continue Statement](#continue-statement)
   - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
   - [Evaluation Semantics](#evaluation-semantics)
-- [String API Additions](#string-api-additions)
 - [Script Management](#script-management)
   - [include](#include)
   - [require](#require)
@@ -274,50 +273,6 @@ Implications:
 - Temporary registers used by RHS expressions (function calls, nested lookups) do not corrupt the target of the final store.
 - For concatenation, the left value is stabilised before RHS evaluation to ensure correct concatenation behaviour even when RHS allocates temporaries.
 
-## String API Additions
-
-### string.alloc()
-
-`string.alloc(Size)`
-
-Return a string of `Size` bytes that is uninitialised.  Useful for creating buffers that can be passed to Parasol functions.
-
-### string.trim()
-
-`str:trim()`
-
-Trims whitespace from the left and right sides of a string.
-
-### string.rtrim()
-
-`str:rtrim()`
-
-Trims whitespace from the right side of a string.
-
-### string.split()
-
-`str:split([Sep])`
-
-Split a string using `Sep` to identify the space between each word.  If `Sep` is not specified, it defaults to all whitespace characters.  Multiple characters can be specified in `Sep` if required.
-
-### string.startsWith()
-
-`str:startsWith(Cmp)`
-
-Returns `true` if the string starts with `Cmp`.
-
-### string.endsWith()
-
-`str:endsWith(Cmp)`
-
-Returns `true` if the string ends with `Cmp`.
-
-### string.join()
-
-`str:join({ Values }, Sep)`
-
-Join all `Values` into a single returned string, separated by `Sep`.
-
 ---
 ## Script Management
 
@@ -338,7 +293,7 @@ The `require` statement will load a Fluid language file from the `scripts:` volu
 The chosen library may return a table as an interface - a practice we recommend as it allows the client to define the namespace and avoid conflicts with program variables.  E.g.
 
 ```lua
-local mylib = require('mylibrary')
+local mylib = require 'mylibrary'
 mylib.doSomething()
 ```
 
