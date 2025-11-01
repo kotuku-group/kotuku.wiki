@@ -22,8 +22,8 @@ This example searches for text files in the `documents:` folder that include the
    require 'io/filesearch'
 
 file.search('documents:', {
-   nameFilter    = '*.txt',
-   nameWild      = true,
+   nameFilter    = '%.txt$',
+   namePattern   = true,
    contentFilter = 'tennis',
    maxDepth      = 2,  -- Only search 2 levels deep
    matchFeedback = function(Path, FileName, File)
@@ -38,8 +38,8 @@ Valid options to use when defining the search table are as follows:
 |:-|:-|
 |nameFilter|Include file/folder names that match this filter string or compiled regex object.|
 |contentFilter|Include files that contain this content.|
-|nameWild|Set to `true` to enable Lua pattern matching on `nameFilter`.  Ignored if `nameFilter` is a regex object.|
-|contentWild|Set to `true` to enable Lua pattern matching for `contentFilter`.|
+|namePattern|Set to `true` to enable Lua pattern matching on `nameFilter`.  Ignored if `nameFilter` is a regex object.|
+|contentPattern|Set to `true` to enable Lua pattern matching for `contentFilter`.|
 |caseSensitive|Enforces case-sensitive name comparisons if `true`.|
 |matchFeedback|Call this function each time that a matched file is discovered.  Returning `ERR_Terminate` will stop the search.  Synopsis: `function(Path, File, Attributes)`|
 |ignoreFeedback|Call this function each time that a file fails to pass filter matches.|

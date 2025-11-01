@@ -20,7 +20,7 @@
 * [JSON API](https://github.com/parasol-framework/parasol/wiki/Fluid-JSON-API)
 * [URL API](https://github.com/parasol-framework/parasol/wiki/Fluid-URL-API)
 * [VFX API](https://github.com/parasol-framework/parasol/wiki/Fluid-VFX-API)
-* [Widgets](https://github.com/parasol-framework/parasol/wiki/Widgets)
+* [Widgets](https://github.com/parasol-framework/parasol/wiki/Fluid-Widgets)
 
 ### RIPL Guides
 
