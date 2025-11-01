@@ -320,7 +320,7 @@ Calls to the Parasol API do not raise exceptions by default, instead opting to r
 Incoming parameters are returned without modification, allowing check() to operate seamlessly in function call chains.  Example:
 
 ```lua
-   local err, bytes_read = check(file.acRead(file, buffer))
+local err, bytes_read = check(file.acRead(file, buffer))
 ```
 
 The following `ERR` codes will not raise an exception: `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`
