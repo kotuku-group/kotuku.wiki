@@ -21,6 +21,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Postfix Increment](#postfix-increment)
   - [Continue Statement](#continue-statement)
   - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
+  - [Extended Falsey Logical Operator](#extended-falsey-logical-operator)
   - [Evaluation Semantics](#evaluation-semantics)
 - [Script Management](#script-management)
   - [include](#include)
@@ -136,7 +137,6 @@ result = (a & b) >> 1
 result = a & 0xFF
 ```
 
-
 ### Bitshift Operators
 
 Fluid adds infix bitshift operators for convenience:
@@ -245,7 +245,38 @@ until done
 
 ### Alternate Not-Equal Operator
 
-In addition to Lua’s standard `~=` operator, Fluid accepts `!=` as a not-equal synonym. Both forms are supported, but code style in this repository prefers `!=`.
+In addition to Lua's standard `~=` operator, Fluid accepts `!=` as a not-equal synonym. Both forms are supported, but code style in this repository prefers `!=`.
+
+### Extended Falsey Logical Operator
+
+Fluid adds an `or?` operator that extends the falsey semantics of Lua's standard `or` operator. The `or?` operator treats the following values as falsey: `nil`, `false`, `0`, and `""` (empty string).  This feature was introduced so that it would be easier to write shorthand for dealing with values that are empty.  In addition, the right-hand side is not evaluated if the left-hand is true, leading to faster code.
+
+**Examples:**
+
+```lua
+-- Standard 'or' vs 'or?' with zero
+local a = 0 or "default"      -- a == 0 (zero is truthy in Lua)
+local b = 0 or? "default"     -- b == "default" (zero is falsey in or?)
+
+-- Standard 'or' vs 'or?' with empty string
+local c = "" or "fallback"     -- c == "" (empty string is truthy in Lua)
+local d = "" or? "fallback"    -- d == "fallback" (empty string is falsey in or?)
+
+-- Chaining
+local value = "" or? 0 or? "final"  -- value == "final" (both "" and 0 are falsey)
+
+-- Short-circuit evaluation
+local function expensive()
+   error("Should not be called")
+end
+local result = "valid" or? expensive()  -- result == "valid", expensive() is never called
+```
+
+**Notes**
+- Standard `or` treats only `nil` and `false` as falsey. Values like `0` and `""` are considered truthy.
+- The `or?` operator treats `0` and `""` as falsey, matching the semantics of the `nz()` function.
+- The `or?` operator has the same precedence as `or` and `and` (lowest priority).
+- It is left-associative, like `or` and `and`.
 
 ### Evaluation Semantics
 
