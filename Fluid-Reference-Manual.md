@@ -21,6 +21,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Postfix Increment](#postfix-increment)
   - [Continue Statement](#continue-statement)
   - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
+  - [Presence Check Operator](#presence-check-operator)
   - [Extended Falsey Logical Operator](#extended-falsey-logical-operator)
   - [Evaluation Semantics](#evaluation-semantics)
 - [Script Management](#script-management)
@@ -246,6 +247,26 @@ until done
 ### Alternate Not-Equal Operator
 
 In addition to Lua's standard `~=` operator, Fluid accepts `!=` as a not-equal synonym. Both forms are supported, but code style in this repository prefers `!=`.
+
+### Presence Check Operator
+
+The postfix `?` operator returns a boolean indicating whether a value is present, using extended falsey semantics. It returns `false` for `nil`, `false`, `0`, and `""` (empty string), and `true` for all other values.
+
+```lua
+-- Basic usage
+if comment? then
+   print("Comment exists")
+end
+
+-- In expressions
+local greeting = name? and "Hello, " .. name or "Hello, Guest"
+
+-- With field access and expressions
+if config.timeout? then ... end
+if (x + y)? then ... end
+```
+
+Unlike `nz()` which returns the value or a default, the `?` operator always returns a boolean. It has high precedence and evaluates before logical operators.
 
 ### Extended Falsey Logical Operator
 
