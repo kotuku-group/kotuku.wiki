@@ -250,23 +250,23 @@ In addition to Lua's standard `~=` operator, Fluid accepts `!=` as a not-equal s
 
 ### Presence Check Operator
 
-The postfix `?` operator returns a boolean indicating whether a value is present, using extended falsey semantics. It returns `false` for `nil`, `false`, `0`, and `""` (empty string), and `true` for all other values.
+The postfix `??` operator returns a boolean indicating whether a value is present, using extended falsey semantics. It returns `false` for `nil`, `false`, `0`, and `""` (empty string), and `true` for all other values.
 
 ```lua
 -- Basic usage
-if comment? then
+if comment?? then
    print("Comment exists")
 end
 
 -- In expressions
-local greeting = name? and "Hello, " .. name or "Hello, Guest"
+local greeting = name?? and "Hello, " .. name or "Hello, Guest"
 
 -- With field access and expressions
-if config.timeout? then ... end
-if (x + y)? then ... end
+if config.timeout?? then ... end
+if (x + y)?? then ... end
 ```
 
-Unlike `nz()` which returns the value or a default, the `?` operator always returns a boolean. It has high precedence and evaluates before logical operators.
+Unlike `nz()` which returns the value or a default, the `??` operator always returns a boolean. It has high precedence and evaluates before logical operators.
 
 ### Extended Falsey Logical Operator
 
