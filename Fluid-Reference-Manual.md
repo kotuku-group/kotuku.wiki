@@ -1,4 +1,4 @@
-Fluid is a Lua-based scripting language, specially customised for integration with the Parasol Framework.  It supports garbage collection, dynamic typing and a bytecode interpreter for compiled code.  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.
+Fluid is a Lua-based scripting language built on top of LuaJIT. specially customised for integration with the Parasol Framework.  It supports garbage collection, dynamic typing and a bytecode interpreter for compiled code.  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.
 
 Full compatibility with Parasol's C++ APIs is included.  This includes support for all common constants found in the C headers (e.g. error codes, action ID's and special flags).  Object classes are self-describing, so the need for external libraries or header files to communicate with a given type of object is unnecessary under normal circumstances.  Module functions are also self-describing, offering the same level of access to function calls as one would expect when programming in C.
 
@@ -24,6 +24,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
   - [Presence Check Operator](#presence-check-operator)
   - [Extended Falsey Logical Operator](#extended-falsey-logical-operator)
+  - [Ternary Operator](#ternary-operator)
   - [Evaluation Semantics](#evaluation-semantics)
 - [Script Management](#script-management)
   - [include](#include)
@@ -173,14 +174,6 @@ Arguments passed to the Fluid script can be accessed via the `arg()` function.  
 
 All arguments are managed as strings regardless of the type of the value.
 
-### Non-Zero Value Detection
-
-A non-zero value detection function, `nz()`, is included to simplify the handling of nil and zero values (such as a zero length string).  Using `nz()` simplifies program flow where variables must have a value, for example:
-
-`myvalue = nz(var.shoppinglist, 'Empty Basket')`
-
-The first parameter is checked if it is empty.  If so, the function's second parameter is returned if provided.  Otherwise a value of `true` is returned.
-
 ### Compound Assignment Operators
 
 Fluid adds C-style compound assignment operators for convenience:
@@ -299,7 +292,7 @@ if config.timeout?? then ... end
 if (x + y)?? then ... end
 ```
 
-Unlike `nz()` which returns the value or a default, the `??` operator always returns a boolean. It has high precedence and evaluates before logical operators.
+The `??` operator has high precedence and evaluates before logical operators.
 
 ### Extended Falsey Logical Operator
 
@@ -328,9 +321,29 @@ local result = "valid" ? expensive()  -- result == "valid", expensive() is never
 
 **Notes**
 - Standard `or` treats only `nil` and `false` as falsey. Values like `0` and `""` are considered truthy.
-- The `?` operator treats `0` and `""` as falsey, matching the semantics of the `nz()` function.
+- The `?` operator treats `0` and `""` as falsey.
 - The `?` operator has the same precedence as `or` and `and` (lowest priority).
 - It is left-associative, like `or` and `and`.
+
+### Ternary Operator
+
+The use of `?` can be complemented with a C-style ternary conditional operator `:>` that creates an expression equivalent to an if-then-else statement.
+
+`result = condition ? true_expr :> false_expr`
+
+The full ternary evaluates `condition` using falsey semantics. If truthy, it returns `true_expr`; if falsey, it returns `false_expr`. Only one branch is evaluated to ensure run-time efficiency.
+
+```lua
+local status = user ? "logged in" :> "guest"
+local max = a > b ? a :> b
+local msg = error ? "Error: " .. error :> "Success"
+```
+
+**Notes:**
+- Short-circuit evaluation: only the selected branch is evaluated
+- Precedence: same as `or`, `and`, `?` (lowest priority)
+- Right-associative: `a ? b :> c ? d :> e` parses as `a ? b :> (c ? d :> e)`
+- Use parentheses in expression lists: `local a, b = (cond ? x :> y), z`
 
 ### Evaluation Semantics
 
@@ -352,6 +365,7 @@ Implications:
 - For concatenation, the left value is stabilised before RHS evaluation to ensure correct concatenation behaviour even when RHS allocates temporaries.
 
 ---
+
 ## Script Management
 
 ### include
@@ -430,7 +444,7 @@ err, result = catch(function()
     return 'success'
 end,
 function(Exception)
-    print('Code: ' .. nz(Exception.code,'LUA') .. ', Message: ' .. Exception.message)
+    print('Code: ' .. (Exception.code ? 'LUA') .. ', Message: ' .. Exception.message)
 end)
 ```
 
@@ -455,7 +469,7 @@ local exception, result = catch(function()
 end)
 
 if exception then
-    print('Code: ' .. nz(exception.code,'NIL') .. ', Message: ' .. exception.message)
+    print('Code: ' .. tostring(exception.code) .. ', Message: ' .. exception.message)
 end
 ```
 
