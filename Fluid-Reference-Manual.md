@@ -20,6 +20,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Concatenation Assignment](#concatenation-assignment)
   - [Postfix Increment](#postfix-increment)
   - [Continue Statement](#continue-statement)
+  - [Blank Identifier](#blank-identifier)
   - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
   - [Presence Check Operator](#presence-check-operator)
   - [Extended Falsey Logical Operator](#extended-falsey-logical-operator)
@@ -243,6 +244,38 @@ until done
 ```
 
 `continue` skips the remainder of the current loop body and advances to the next iteration. In `repeat … until`, it jumps to the condition check.
+
+### Blank Identifier
+
+The blank identifier `_` allows you to explicitly ignore values in assignments and loop variables:
+
+```lua
+-- Ignore error from function call
+file, _ := openFile("data.txt")
+
+-- Ignore multiple return values
+_, _, result := getValues()
+
+-- Loop without index
+for _, value in ipairs(items) do
+   print(value)
+end
+
+-- Works with pairs() too
+for _, v in pairs(table) do
+   process(v)
+end
+
+-- Multiple positions
+local x, _, y = 1, 2, 3  -- x=1, y=3
+```
+
+Notes:
+- The blank identifier does not allocate a variable or consume a register
+- Values are still consumed from the right-hand side for proper stack management
+- Can be used multiple times in the same statement
+- Cannot be read as a variable (e.g., `local x = _` is an error)
+- Works in local declarations, short declarations (`:=`), regular assignments, and for loops
 
 ### Alternate Not-Equal Operator
 
