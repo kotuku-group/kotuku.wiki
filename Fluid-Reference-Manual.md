@@ -1,8 +1,8 @@
-Fluid is a Lua-based scripting language built on top of LuaJIT. specially customised for integration with the Parasol Framework.  It supports garbage collection, dynamic typing and a bytecode interpreter for compiled code.  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.
+Fluid is a [Lua-based](https://lua.org) scripting language built on top of [LuaJIT](https://luajit.org).  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.  We have heavily customised our Lua implementation for full integration with the Parasol Framework, as well as extending it with many new language features that are often requested by Lua developers.
 
-Full compatibility with Parasol's C++ APIs is included.  This includes support for all common constants found in the C headers (e.g. error codes, action ID's and special flags).  Object classes are self-describing, so the need for external libraries or header files to communicate with a given type of object is unnecessary under normal circumstances.  Module functions are also self-describing, offering the same level of access to function calls as one would expect when programming in C.
+Fluid is fully interoperable with Parasol's C++ APIs thanks to our interfaces being self-describing as a requirement.  You can therefore read our online API documentation with confidence that the mechanics are identical whichever language is being used.
 
-This manual expands on the information in the existing [Lua Reference Manual](http://www.lua.org), and covers features that are exclusive to Fluid.  The official Lua 5.1 Reference Manual is required reading before you continue with this document, as a working knowledge of the Lua language is assumed.
+This manual expands on the information in the existing [Lua Reference Manual](http://www.lua.org), and covers features that are exclusive to Fluid.  The official Lua 5.1 Reference Manual is required reading if you are unfamiliar with the language, and a working knowledge of Lua is assumed from this point onward.
 
 ## Table of Contents
 
