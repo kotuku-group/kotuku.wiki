@@ -116,7 +116,7 @@ The HTTP server includes a comprehensive middleware system that allows you to ex
 
 Middleware executes in the following order:
 1. **Global middleware** (applied to all routes) in registration order
-2. **Route-specific middleware** (defined per route) in definition order  
+2. **Route-specific middleware** (defined per route) in definition order
 3. **Route handler** (the actual route callback)
 
 ### Middleware Function Signature
@@ -126,10 +126,10 @@ All middleware functions must follow this signature:
 ```lua
 function middlewareFunction(request, response, next)
    -- Middleware logic here
-   
+
    -- Call next() to continue to the next middleware or route handler
    next()
-   
+
    -- Or handle the request and don't call next() to stop the chain
    -- response.json({ error = 'Blocked by middleware' })
 end
@@ -208,12 +208,12 @@ local server = httpServer.start({
 The `newRoute()` method also accepts an optional middleware parameter:
 
 ```lua
-server.newRoute({ 
-   method  = 'POST', 
-   pattern = '/api/upload', 
+server.newRoute({
+   method  = 'POST',
+   pattern = '/api/upload',
    handler = function(req, res)
       res.json({ message = 'File uploaded successfully' })
-   end, 
+   end,
    middleware = {
       -- Route-specific middleware
       function(req, res, next)
@@ -246,7 +246,7 @@ end)
 ```lua
 local function timingMiddleware(req, res, next)
    local startTime = mSys.PreciseTime()
-   
+
    -- Override response methods to log timing
    local originalJson = res.json
    res.json = function(data)
@@ -254,7 +254,7 @@ local function timingMiddleware(req, res, next)
       print('Request completed in ' .. string.format('%.2f', duration) .. 'ms')
       return originalJson(data)
    end
-   
+
    next()
 end
 ```
@@ -279,12 +279,12 @@ end
 local function apiVersionMiddleware(req, res, next)
    local version = req.headers['api-version'] or '1.0'
    req.apiVersion = version
-   
+
    if version ~= '1.0' and version ~= '2.0' then
       res.status(400).json({ error = 'Unsupported API version: ' .. version })
       return
    end
-   
+
    next()
 end
 ```
@@ -343,25 +343,25 @@ Registers a route with the specified HTTP method, URL pattern, callback function
 
 ```lua
 -- Register routes after server creation
-server.newRoute({ 
-   method  = 'GET', 
-   pattern = '/api/status', 
+server.newRoute({
+   method  = 'GET',
+   pattern = '/api/status',
    handler = function(req, res)
       res.json({ status = 'OK', timestamp = mSys.PreciseTime() })
    end
 })
 
-server.newRoute({ 
-   method = 'POST', 
-   pattern = '/api/upload', 
+server.newRoute({
+   method = 'POST',
+   pattern = '/api/upload',
    handler = function(req, res)
       -- Handle file upload
       res.json({ message = 'Upload successful' })
-   end 
+   end
 })
 ```
 
-Supported HTTP methods are `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD`, `OPTIONS` 
+Supported HTTP methods are `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD`, `OPTIONS`
 
 ### Route Patterns
 
@@ -370,9 +370,9 @@ The routing system supports several pattern types for flexible URL matching:
 #### Exact Matches
 
 ```lua
-server.newRoute({ 
-   method = 'GET', 
-   pattern = '/api/status', 
+server.newRoute({
+   method = 'GET',
+   pattern = '/api/status',
    handler = function(req, res) res.json({ status = 'OK' }) end
 })
 ```
@@ -383,16 +383,16 @@ Use `:parameter` syntax to capture URL segments as named parameters:
 
 ```lua
 server.newRoute({
-   method  = 'GET', 
-   pattern = '/api/users/:id', 
+   method  = 'GET',
+   pattern = '/api/users/:id',
    handler = function(req, res)
       res.json({ userId = req.params.id })
    end
 })
 
 server.newRoute({
-   method  = 'GET', 
-   pattern = '/api/users/:id/posts/:postId', 
+   method  = 'GET',
+   pattern = '/api/users/:id/posts/:postId',
    handler = function(req, res)
       res.json({ userId = req.params.id, postId = req.params.postId })
    end
@@ -405,8 +405,8 @@ Use `*` to match any remaining path segments:
 
 ```lua
 server.newRoute({
-   method  = 'GET', 
-   pattern = '/api/files/*', 
+   method  = 'GET',
+   pattern = '/api/files/*',
    handler = function(req, res)
       local fullPath = req.path  -- Contains the complete matched path
       res.json({ path = fullPath, message = 'File route matched' })
@@ -483,10 +483,10 @@ res.header('Cache-Control', 'no-cache').json({ data = result })
 Sets a cookie with optional configuration.
 
 ```lua
-res.cookie('sessionId', '12345', { 
-   maxAge = 3600, 
-   httpOnly = true, 
-   secure = true 
+res.cookie('sessionId', '12345', {
+   maxAge = 3600,
+   httpOnly = true,
+   secure = true
 })
 ```
 
@@ -519,19 +519,19 @@ The `validateHeader` function receives the request headers as a table and can re
    validateHeader = function(headers)
       local auth = headers['authorization']
       if not auth then
-         return { 
-            status = 401, 
+         return {
+            status = 401,
             statusText = 'Unauthorized',
             message = 'Authentication required',
-            details = 'Missing Authorization header' 
+            details = 'Missing Authorization header'
          }
       end
-      
+
       local token = auth:match('Bearer%s+(.+)')
       if not token or token ~= 'valid-token-123' then
          return false -- Simple 400 Bad Request
       end
-      
+
       return true -- Valid, continue processing
    end,
    handler = function(req, res)
@@ -577,7 +577,7 @@ The HTTP server implements comprehensive security measures:
 The server provides comprehensive error handling with styled HTML error pages for:
 - 400 Bad Request (malformed requests, invalid paths)
 - 403 Forbidden (blocked file types, disabled directory listing)
-- 404 Not Found (missing files or directories)  
+- 404 Not Found (missing files or directories)
 - 405 Method Not Allowed (unsupported HTTP methods)
 - 429 Too Many Requests (rate limit exceeded)
 - 500 Internal Server Error (file read errors)

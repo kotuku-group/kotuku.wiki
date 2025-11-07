@@ -15,41 +15,40 @@ If you're coding with the `parasol` executable to write Fluid scripts exclusivel
 When starting a new task, you may need to explicitly remind the agent about Parasol-specific requirements:
 
 **For any coding task:**
-* "Build and test after making C++ changes" - Agents may skip compilation verification
+* "Build and test after making C++ changes" - Use if the agent is skipping compilation verification.
 
 **When asking for Fluid code:**
-* "Read at least 3 examples from `examples/` or `src/[module]/tests/` before writing code" - This will improve code quality
-* Point the agent to specific example files most relevant to your task (e.g., `examples/widgets.fluid` for GUI work)
+* "Read at least 3 examples from `examples/` or `src/[module]/tests/` before writing code" - This will improve code quality.
+* Point the agent to specific example files most relevant to your task (e.g., `examples/widgets.fluid` for GUI work).
 
 **When asking for tests:**
-* "Write a Flute test following patterns in `src/[module]/tests/`" - Agents should study existing tests first
-* "Use the exact command format from CLAUDE.md for running tests" - The working directory and path format matter
+* "Write a Flute test following patterns in `src/[module]/tests/`" - Agents should study existing tests first.
 
 **When working with existing code:**
-* "Search for similar implementations before writing new code" - Leverage existing patterns
-* "Check the documentation in `docs/xml/modules/classes/` for the [ClassName] API" - For detailed class information
+* "Search for similar implementations before writing new code" - Critical for leveraging existing patterns.
+* "Check the documentation in `docs/xml/modules/classes/` for the [ClassName] API" - For detailed class information.
 
 ## Using Multiple Agents Effectively
 
 Different agents have different strengths. Consider these strategies:
 
 **When to switch agents:**
-* If one agent repeatedly makes the same mistake despite corrections
-* When you need a fresh perspective on a difficult problem
-* If the context has grown too large and clearing would lose important continuity
+* If one agent repeatedly makes the same mistake despite corrections.
+* When you need a fresh perspective on a difficult problem.
+* If the context has grown too large, ask it to save a status report for the next agent and then continue afresh.
 
 **Learning agent personalities:**
-* Try different agents on similar small tasks to understand their strengths
-* Some agents better understand existing code patterns
-* Some are better at generating boilerplate or test code
-* Some handle complex refactoring more reliably
+* Try different agents on similar small tasks to understand their strengths.
+* Some agents better understand existing code patterns.
+* Some are better at generating boilerplate or test code.
+* Some handle complex refactoring more reliably.
 
 **Maintaining consistency:**
-* When switching agents mid-feature, have the new agent review what's already been done
-* Always point new agents to `AGENTS.md` and relevant examples
-* Keep notes on which agent approaches worked well for different task types
+* When switching agents mid-feature, have the new agent review what's already been done.
+* Always point new agents to `AGENTS.md` and relevant examples.
+* Keep notes on which agent approaches worked well for different task types.
 
 **Leveraging complementary strengths:**
-* Use one agent for initial implementation, another for review and refinement
-* Have one agent write tests for another agent's code
+* Use one agent for initial implementation, another for review and refinement.
+* Have one agent write tests for another agent's code.
 * For critical code, give multiple agents the same task and pick the best solution, or combination of both.

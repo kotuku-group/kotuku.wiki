@@ -24,9 +24,9 @@ parasol scripts/dev/idl-c src=defs/errors.fdl output=sdk:include/system/errors.h
 This example parses every function interface for the Core API, and auto-generates C prototypes according to their definitions:
 
 ```
-parasol scripts/dev/idl-c src=defs/core.fdl 
-  output-proto=prototypes.h 
-  output-defs=data_functions.c 
+parasol scripts/dev/idl-c src=defs/core.fdl
+  output-proto=prototypes.h
+  output-defs=data_functions.c
   files={ "core.cpp" "lib_objects.cpp" "lib_base64.cpp" "lib_events.cpp" "lib_fields_read.cpp"
    "lib_fields_write.cpp" "lib_filesystem.cpp" "lib_functions.cpp" "lib_locking.cpp"
    "lib_log.cpp" "lib_messages.cpp" "lib_memory.cpp" "lib_strings.cpp" "lib_unicode.cpp"
@@ -48,7 +48,7 @@ We use XML style-sheets to process the XML documents into HTML.  An automated sc
 
 idl-compile will parse an FDL file and produce compiled IDL data that is in a universal format.  The IDL describes all classes, structs and constants defined in the FDL source.
 
-The compiled IDL is expected to be compiled into the module binary and referenced from its `PARASOL_MOD()` definition, which will make it available in the module header.  Run-time languages like Fluid will be able to read the IDL at run-time and bind to it, guaranteeing that the language header and the compiled binary are correctly matched.  
+The compiled IDL is expected to be compiled into the module binary and referenced from its `PARASOL_MOD()` definition, which will make it available in the module header.  Run-time languages like Fluid will be able to read the IDL at run-time and bind to it, guaranteeing that the language header and the compiled binary are correctly matched.
 
 The idl-compile script is located in Parasol's `scripts/dev/` folder.  The following command-line parameters are accepted:
 

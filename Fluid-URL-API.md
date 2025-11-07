@@ -93,7 +93,7 @@ Parses a query string into an ordered list of key-value pairs, preserving parame
 
 ```lua
 local params = url.parseQueryList('first=1&second=2&first=3')
--- Result: { 
+-- Result: {
 --   { key = 'first', value = '1' },
 --   { key = 'second', value = '2' },
 --   { key = 'first', value = '3' }

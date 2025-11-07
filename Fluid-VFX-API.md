@@ -59,7 +59,7 @@ Rotate the `Viewport` 360 degrees within the allotted time.  This feature is typ
 
 `vfx.wipe(Viewport, Seconds, Delay, Style, { Options })`
 
-Use this 'screen wipe' effect to display or hide a viewport using animated masks.  `Seconds` specifies the maximum number of seconds for the effect to complete.  `Delay` delays the initial start of the effect, measured in seconds.  `Style` declares the type of wipe that will be performed and this will effect the `Options` that are available.  
+Use this 'screen wipe' effect to display or hide a viewport using animated masks.  `Seconds` specifies the maximum number of seconds for the effect to complete.  `Delay` delays the initial start of the effect, measured in seconds.  `Style` declares the type of wipe that will be performed and this will effect the `Options` that are available.
 
 The following table lists the available styles and their option values.  Note that angles are always measured in degrees.
 
