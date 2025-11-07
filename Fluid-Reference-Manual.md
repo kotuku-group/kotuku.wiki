@@ -294,7 +294,7 @@ if (x + y)?? then ... end
 
 The `??` operator has high precedence and evaluates before logical operators.
 
-### Extended Falsey Logical Operator
+### If-Empty Logical Operator
 
 Fluid adds a `?` operator that extends the falsey semantics of Lua's standard `or` operator. The `?` operator treats the following values as falsey: `nil`, `false`, `0`, and `""` (empty string).  This feature was introduced so that it would be easier to write shorthand for dealing with values that are empty.  In addition, the right-hand side is not evaluated if the left-hand is true, leading to faster code.
 
