@@ -25,7 +25,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Presence Check Operator](#presence-check-operator)
   - [Extended Falsey Logical Operator](#extended-falsey-logical-operator)
   - [Ternary Operator](#ternary-operator)
-  - [Evaluation Semantics](#evaluation-semantics)
+  - [Safe Navigation Operator](#safe-navigation-operator)
 - [Script Management](#script-management)
   - [include](#include)
   - [require](#require)
@@ -345,24 +345,57 @@ local msg = error ? "Error: " .. error :> "Success"
 - Right-associative: `a ? b :> c ? d :> e` parses as `a ? b :> (c ? d :> e)`
 - Use parentheses in expression lists: `local a, b = (cond ? x :> y), z`
 
-### Evaluation Semantics
+## Safe Navigation Operator
 
-Compound assignments guarantee a single evaluation of the left-hand side, including table bases and indices. Examples:
+The safe navigation operator (`?.`) provides null-safe access to object fields, methods, and indexes.
+
+### Syntax
 
 ```lua
--- Base and index are each evaluated exactly once.
-t[i] += f()
-obj[key] ..= g()
-
--- Equivalent to:
--- local _b, _k = t, i
--- _b[_k] = _b[_k] + f()
+obj?.field           -- Safe field access
+obj?.method()        -- Safe method call
+obj?[key]            -- Safe index access
+obj?.a?.b?.c         -- Chaining
 ```
 
-Implications:
-- Side effects in `t`, `i` or `key` expressions occur once.
-- Temporary registers used by RHS expressions (function calls, nested lookups) do not corrupt the target of the final store.
-- For concatenation, the left value is stabilised before RHS evaluation to ensure correct concatenation behaviour even when RHS allocates temporaries.
+### Behavior
+
+If the object is `nil`, the safe navigation operator returns `nil` without attempting to access the field/method/index. This prevents "attempt to index a nil value" errors.
+
+**Important:** The safe navigation operator only checks for `nil`. Other falsey values like `false`, `0`, or `""` are treated as valid objects and field access proceeds normally.
+
+### Examples
+
+```lua
+-- Safe field access
+local user = nil
+local name = user?.name  -- Returns nil instead of error
+
+local user2 = { name = "Alice" }
+local name2 = user2?.name  -- Returns "Alice"
+
+-- Chaining
+local city = user?.profile?.address?.city  -- Returns nil if any level is nil
+
+-- With default values using if-empty operator
+local displayName = user?.name ? "Guest"  -- "Guest" if user or name is nil
+
+-- Safe method calls
+local result = obj?.calculate()  -- Returns nil if obj is nil
+
+-- Multiple return values preserved
+local a, b = obj?.getTwoValues()  -- Both a and b will be nil if obj is nil
+
+-- Safe index access
+local value = table?[key]  -- Returns nil if table is nil
+```
+
+### Integration with Other Operators
+
+The safe navigation operator works seamlessly with:
+- **If-empty operator (`?`)**: `obj?.field ? "default"`
+- **Chaining**: `obj?.a?.b?.c`
+- **Method calls**: Return values and multi-return preserved
 
 ---
 
