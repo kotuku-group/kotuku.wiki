@@ -20,6 +20,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Concatenation Assignment](#concatenation-assignment)
   - [Postfix Increment](#postfix-increment)
   - [Continue Statement](#continue-statement)
+  - [Defer Statement](#defer-statement)
   - [Blank Identifier](#blank-identifier)
   - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
   - [Presence Check Operator](#presence-check-operator)
@@ -237,6 +238,61 @@ until done
 ```
 
 `continue` skips the remainder of the current loop body and advances to the next iteration. In `repeat … until`, it jumps to the condition check.
+
+### Defer Statement
+
+The `defer` statement schedules a function to execute when the enclosing scope exits. Deferred functions execute in LIFO order (last deferred, first executed) and are guaranteed to run on normal scope exit, early `return`, `break`, or `continue`.
+
+**Basic syntax (no arguments):**
+
+```lua
+function example()
+   local file = io.open("data.txt")
+   defer
+      file:close()
+   end
+   -- ... use file ...
+end  -- file:close() executes here
+```
+
+**With argument snapshot:**
+
+```lua
+function example()
+   local status = "initial"
+   defer(s)
+      print("Final status: " .. s)
+   end(status)
+   status = "modified"
+end  -- prints "Final status: initial"
+```
+
+**Multiple defers execute in reverse order:**
+
+```lua
+defer
+   print("third")
+end
+defer
+   print("second")
+end
+defer
+   print("first")
+end
+-- Output: "first", "second", "third"
+```
+
+**Execution guarantees:**
+
+- Defers execute when leaving scope via normal flow, `return`, `break`, or `continue`
+- Deferred functions capture upvalues from the enclosing scope
+- Arguments passed via `end(...)` are snapshotted at registration time
+- Multiple defers in the same scope execute in LIFO order (last registered executes first)
+
+**Limitations:**
+
+- Error path execution during stack unwinding is not currently supported
+- Errors in deferred functions propagate normally
 
 ### Blank Identifier
 
