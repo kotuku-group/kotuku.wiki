@@ -196,8 +196,8 @@ The `..=` operator appends to an existing string:
 
 ```lua
 local s = 'a'
-s ..= 'bc'        -- s == 'abc'
-s ..= tostring(1) -- s == 'abc1'
+s ..= 'bc'        -- s is 'abc'
+s ..= tostring(1) -- s is 'abc1'
 ```
 
 Semantics mirror `s = s .. rhs`. The left-hand side is evaluated once and the RHS uses only its first return value.
@@ -223,7 +223,7 @@ Fluid adds a `continue` statement for all loop forms:
 
 ```lua
 for i = 1, 10 do
-  if i % 2 == 0 then continue end
+  if i % 2 is 0 then continue end
   -- odd numbers only
 end
 
@@ -338,21 +338,21 @@ Fluid adds a `??` operator that extends the falsey semantics of Lua's standard `
 
 ```lua
 -- Standard 'or' vs '??' with zero
-local a = 0 or "default"      -- a == 0 (zero is truthy in Lua)
-local b = 0 ?? "default"       -- b == "default" (zero is falsey in ??)
+local a = 0 or "default"      -- a is 0 (zero is truthy in Lua)
+local b = 0 ?? "default"       -- b is "default" (zero is falsey in ??)
 
 -- Standard 'or' vs '??' with empty string
-local c = "" or "fallback"     -- c == "" (empty string is truthy in Lua)
-local d = "" ?? "fallback"      -- d == "fallback" (empty string is falsey in ??)
+local c = "" or "fallback"     -- c is "" (empty string is truthy in Lua)
+local d = "" ?? "fallback"      -- d is "fallback" (empty string is falsey in ??)
 
 -- Chaining
-local value = "" ?? 0 ?? "final"  -- value == "final" (both "" and 0 are falsey)
+local value = "" ?? 0 ?? "final"  -- value is "final" (both "" and 0 are falsey)
 
 -- Short-circuit evaluation
 local function expensive()
    error("Should not be called")
 end
-local result = "valid" ?? expensive()  -- result == "valid", expensive() is never called
+local result = "valid" ?? expensive()  -- result is "valid", expensive() is never called
 ```
 
 **Notes**
@@ -833,7 +833,7 @@ function testSignals()
    local proc = processing.new({ timeout=1.0, signals = { signal_a, signal_b } })
    msg('Sleeping....')
    local err = proc.sleep()
-   assert(err == ERR_Okay, "Unexpected error: " .. mSys.GetErrorMsg(err))
+   assert(err is ERR_Okay, "Unexpected error: " .. mSys.GetErrorMsg(err))
 end
 ```
 
