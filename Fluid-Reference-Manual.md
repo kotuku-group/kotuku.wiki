@@ -360,6 +360,7 @@ local result = "valid" ?? expensive()  -- result == "valid", expensive() is neve
 - The `??` operator treats `0` and `""` as falsey.
 - The `??` operator has the same precedence as `or` and `and` (lowest priority).
 - It is left-associative, like `or` and `and`.
+- Line splits immediately following `??` are intentionally forbidden.
 
 ### If-Empty Postfix Operator
 
