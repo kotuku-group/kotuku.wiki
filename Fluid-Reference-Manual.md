@@ -23,8 +23,8 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Defer Statement](#defer-statement)
   - [Blank Identifier](#blank-identifier)
   - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
-  - [Presence Check Operator](#presence-check-operator)
-  - [Extended Falsey Logical Operator](#extended-falsey-logical-operator)
+  - [If-Empty Logical Operator](#if-empty-logical-operator)
+  - [If-Empty Postfix Operator](#if-empty-postfix-operator)
   - [Ternary Operator](#ternary-operator)
   - [Safe Navigation Operator](#safe-navigation-operator)
 - [Script Management](#script-management)
@@ -330,9 +330,40 @@ Notes:
 
 In addition to Lua's standard `~=` operator, Fluid accepts `!=` as a not-equal synonym. Both forms are supported, but code style in this repository prefers `!=`.
 
-### Presence Check Operator
+### If-Empty Logical Operator
 
-The postfix `??` operator returns a boolean indicating whether a value is present, using extended falsey semantics. It returns `false` for `nil`, `false`, `0`, and `""` (empty string), and `true` for all other values.
+Fluid adds a `??` operator that extends the falsey semantics of Lua's standard `or` operator. The `??` operator treats the following values as falsey: `nil`, `false`, `0`, and `""` (empty string).  This feature was introduced so that it would be easier to write shorthand for dealing with values that are empty.  In addition, the right-hand side is not evaluated if the left-hand is true, leading to faster code.
+
+**Examples:**
+
+```lua
+-- Standard 'or' vs '??' with zero
+local a = 0 or "default"      -- a == 0 (zero is truthy in Lua)
+local b = 0 ?? "default"       -- b == "default" (zero is falsey in ??)
+
+-- Standard 'or' vs '??' with empty string
+local c = "" or "fallback"     -- c == "" (empty string is truthy in Lua)
+local d = "" ?? "fallback"      -- d == "fallback" (empty string is falsey in ??)
+
+-- Chaining
+local value = "" ?? 0 ?? "final"  -- value == "final" (both "" and 0 are falsey)
+
+-- Short-circuit evaluation
+local function expensive()
+   error("Should not be called")
+end
+local result = "valid" ?? expensive()  -- result == "valid", expensive() is never called
+```
+
+**Notes**
+- Standard `or` treats only `nil` and `false` as falsey. Values like `0` and `""` are considered truthy.
+- The `??` operator treats `0` and `""` as falsey.
+- The `??` operator has the same precedence as `or` and `and` (lowest priority).
+- It is left-associative, like `or` and `and`.
+
+### If-Empty Postfix Operator
+
+If the `??` operator is used in the absence of a value to its right-hand-side, it is treated as a postfix operator.  In this mode it will return a boolean indicating whether a value is present, using extended falsey semantics. It returns `false` for `nil`, `false`, `0`, and `""` (empty string), and `true` for all other values.
 
 ```lua
 -- Basic usage
@@ -348,42 +379,11 @@ if config.timeout?? then ... end
 if (x + y)?? then ... end
 ```
 
-The `??` operator has high precedence and evaluates before logical operators.
-
-### If-Empty Logical Operator
-
-Fluid adds a `?` operator that extends the falsey semantics of Lua's standard `or` operator. The `?` operator treats the following values as falsey: `nil`, `false`, `0`, and `""` (empty string).  This feature was introduced so that it would be easier to write shorthand for dealing with values that are empty.  In addition, the right-hand side is not evaluated if the left-hand is true, leading to faster code.
-
-**Examples:**
-
-```lua
--- Standard 'or' vs '?' with zero
-local a = 0 or "default"      -- a == 0 (zero is truthy in Lua)
-local b = 0 ? "default"       -- b == "default" (zero is falsey in ?)
-
--- Standard 'or' vs '?' with empty string
-local c = "" or "fallback"     -- c == "" (empty string is truthy in Lua)
-local d = "" ? "fallback"      -- d == "fallback" (empty string is falsey in ?)
-
--- Chaining
-local value = "" ? 0 ? "final"  -- value == "final" (both "" and 0 are falsey)
-
--- Short-circuit evaluation
-local function expensive()
-   error("Should not be called")
-end
-local result = "valid" ? expensive()  -- result == "valid", expensive() is never called
-```
-
-**Notes**
-- Standard `or` treats only `nil` and `false` as falsey. Values like `0` and `""` are considered truthy.
-- The `?` operator treats `0` and `""` as falsey.
-- The `?` operator has the same precedence as `or` and `and` (lowest priority).
-- It is left-associative, like `or` and `and`.
+As a postfix operator, `??` has high precedence and evaluates before logical operators.
 
 ### Ternary Operator
 
-The use of `?` can be complemented with a C-style ternary conditional operator `:>` that creates an expression equivalent to an if-then-else statement.
+The use of a single `?` can be complemented with a C-style ternary conditional operator `:>` that creates an expression equivalent to an if-then-else statement.
 
 `result = condition ? true_expr :> false_expr`
 
@@ -408,13 +408,13 @@ The safe navigation operator (`?.`) provides null-safe access to object fields, 
 ### Syntax
 
 ```lua
-obj?.field           -- Safe field access
-obj?.method()        -- Safe method call
-obj?[key]            -- Safe index access
-obj?.a?.b?.c         -- Chaining
+obj?.field      -- Safe field access
+obj?.method()   -- Safe method call
+obj?[key]       -- Safe index access
+obj?.a?.b?.c    -- Chaining
 ```
 
-### Behavior
+### Behaviour
 
 If the object is `nil`, the safe navigation operator returns `nil` without attempting to access the field/method/index. This prevents "attempt to index a nil value" errors.
 
@@ -449,7 +449,7 @@ local value = table?[key]  -- Returns nil if table is nil
 ### Integration with Other Operators
 
 The safe navigation operator works seamlessly with:
-- **If-empty operator (`?`)**: `obj?.field ? "default"`
+- **If-empty operator (`??`)**: `obj?.field ?? "default"`
 - **Chaining**: `obj?.a?.b?.c`
 - **Method calls**: Return values and multi-return preserved
 
@@ -533,7 +533,7 @@ err, result = catch(function()
     return 'success'
 end,
 function(Exception)
-    print('Code: ' .. (Exception.code ? 'LUA') .. ', Message: ' .. Exception.message)
+    print('Code: ' .. (Exception.code ?? 'LUA') .. ', Message: ' .. Exception.message)
 end)
 ```
 
@@ -1088,7 +1088,7 @@ To create a compiled regex object, use the `new()` method with the following pro
 
 `myregex = regex.new(Pattern, [Flags])`
 
-The `Pattern` is a string containing the regular expression pattern to compile. The optional `Flags` parameter can be used to modify regex behavior using the flag constants described below.
+The `Pattern` is a string containing the regular expression pattern to compile. The optional `Flags` parameter can be used to modify regex behaviour using the flag constants described below.
 
 ```lua
 -- Simple pattern
