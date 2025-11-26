@@ -13,6 +13,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Removed Features](#removed-features)
   - [Bitwise Operations](#bitwise-operations)
   - [Bitshift Operators](#bitshift-operators)
+  - [Unicode Operators](#unicode-operators)
   - [Comments](#comments)
   - [Script Parameters](#script-parameters)
   - [Non-Zero Value Detection](#non-zero-value-detection)
@@ -154,8 +155,61 @@ Precedence and associativity:
 - Shifts are left-associative when chained: `x << y << z` parses as `(x << y) << z`.
 
 Notes:
-- These operators operate on 32-bit integers following LuaJIT’s `bit.*` semantics. Numeric operands are coerced using `tobit` rules.
+- These operators operate on 32-bit integers following LuaJIT's `bit.*` semantics. Numeric operands are coerced using `tobit` rules.
 - Compound shift-assignment forms (`<<=`, `>>=`) are not currently supported; use `x = x << n`.
+
+### Unicode Operators
+
+Fluid supports Unicode alternatives for multi-character ASCII operators as well as Unicode arithmetic operators. These provide a cleaner visual appearance in editors with good Unicode font support.
+
+#### Comparison and Logical Operators
+
+|Unicode|ASCII|Description|
+|-|-|-|
+|`≠`|`!=`|Not equal|
+|`≤`|`<=`|Less than or equal|
+|`≥`|`>=`|Greater than or equal|
+|`«`|`<<`|Left shift|
+|`»`|`>>`|Right shift|
+|`‥`|`..`|Concatenation|
+|`…`|`...`|Varargs (horizontal ellipsis)|
+|`⁇`|`??`|Null coalescing (if-empty)|
+|`▷`|`:>`|Ternary separator|
+|`⧺`|`++`|Increment|
+
+#### Arithmetic Operators
+
+|Unicode|ASCII|Description|
+|-|-|-|
+|`×`|`*`|Multiplication|
+|`÷`|`/`|Division|
+
+Examples:
+
+```lua
+-- Comparison and logical operators
+local x = 5
+x⧺                              -- increment
+local name = user ⁇ "Anonymous" -- null coalescing
+local max = a ≥ b ? a ▷ b       -- comparison with ternary
+local msg = "Hello" ‥ " World"  -- concatenation
+local flags = 1 « 4             -- left shift
+
+-- Varargs
+function process(…)
+   return {…}
+end
+
+-- Arithmetic operators
+local result = 10 × 5 ÷ 2         -- 25 (multiplication and division)
+local area = radius × radius × PI -- circle area
+```
+
+Both ASCII and Unicode forms can be mixed freely in the same source file:
+
+```lua
+local x = 5 * 3 × 2 ÷ 1 / 2     -- All forms work together
+```
 
 ### Comments
 
