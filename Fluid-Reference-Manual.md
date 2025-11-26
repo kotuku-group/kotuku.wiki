@@ -22,6 +22,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Postfix Increment](#postfix-increment)
   - [Continue Statement](#continue-statement)
   - [Defer Statement](#defer-statement)
+  - [To-Be-Closed Variables](#to-be-closed-variables)
   - [Blank Identifier](#blank-identifier)
   - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
   - [If-Empty Logical Operator](#if-empty-logical-operator)
@@ -347,6 +348,41 @@ end
 
 - Error path execution during stack unwinding is not currently supported
 - Errors in deferred functions propagate normally
+
+### To-Be-Closed Variables
+
+The `<close>` attribute marks local variables for automatic cleanup via the `__close` metamethod when scope exits:
+
+```lua
+local resource <close> = acquire_resource()
+-- resource.__close(resource, nil) called automatically when scope ends
+```
+
+The `__close` metamethod receives two arguments: the object being closed and an error value (`nil` for normal exit, the error object during error unwinding).
+
+**Execution order:**
+
+- Close handlers run before `defer` blocks (both in LIFO order)
+- Triggered on normal scope exit, `return`, `break`, `continue`, and error unwinding
+
+**Error propagation:**
+
+When an error is thrown and caught by `pcall`/`xpcall`, the `__close` handler receives the error as its second argument, enabling proper error-aware cleanup.
+
+**Primitive values:**
+
+Values without metatables (`nil`, `false`, strings, numbers) are safely ignored.
+
+**Error handling:**
+
+For cleanup that needs to know about errors, check the second argument:
+
+```lua
+local ok, err = pcall(function()
+   local file <close> = open_file()
+   risky_operation()  -- If this throws, file.__close still runs
+end)
+```
 
 ### Blank Identifier
 
