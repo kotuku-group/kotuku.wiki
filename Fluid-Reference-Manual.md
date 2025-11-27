@@ -29,6 +29,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [If-Empty Postfix Operator](#if-empty-postfix-operator)
   - [Ternary Operator](#ternary-operator)
   - [Safe Navigation Operator](#safe-navigation-operator)
+  - [Type Annotations](#type-annotations)
 - [Script Management](#script-management)
   - [include](#include)
   - [require](#require)
@@ -543,6 +544,46 @@ The safe navigation operator works seamlessly with:
 - **If-empty operator (`??`)**: `obj?.field ?? "default"`
 - **Chaining**: `obj?.a?.b?.c`
 - **Method calls**: Return values and multi-return preserved
+
+## Type Annotations
+
+Fluid supports optional type annotations on function parameters to surface static analysis diagnostics during parsing.
+Annotations follow the parameter name after a colon and constrain the expected argument type.
+
+### Syntax
+
+```lua
+function process(Path:str, Count:num, Options:table)
+   -- Path must be a string
+   -- Count must be a number
+   -- Options must be a table
+end
+```
+
+Untyped parameters omit the annotation:
+
+```lua
+function mixed(Untyped, Typed:bool)
+   return Untyped, Typed
+end
+```
+
+### Supported Type Names
+
+|Name|Notes|
+|-|-|
+|`any`|Accepts any type|
+|`nil`|Explicit nil|
+|`num`|Numeric values|
+|`str`|Text strings|
+|`bool`|Boolean values|
+|`table`|Tables and dictionaries|
+|`func`|Callable values|
+|`thread`|Coroutines|
+|`cdata`|FFI data (if FFI is enabled)|
+|`obj`|Parasol objects (userdata)|
+
+Unknown type names raise diagnostics during parsing with the `UnknownTypeName` error code.
 
 ---
 
