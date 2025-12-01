@@ -1,4 +1,4 @@
-Fluid is a [Lua-based](https://lua.org) scripting language built on top of [LuaJIT](https://luajit.org).  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.  We have heavily customised our Lua implementation for full integration with the Parasol Framework, as well as extending it with many new language features that are often requested by Lua developers.
+Fluid is a [Lua-based](https://lua.org) scripting language built on top of [LuaJIT](https://luajit.org).  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.  We have heavily customised our Lua implementation for full integration with the Parasol Framework, as well as extending it with many new language features that are often requested by Lua developers.  This approach is known as a 'hard fork', meaning we do not maintain compatibility with Lua as a language.
 
 Fluid is fully interoperable with Parasol's C++ APIs thanks to our interfaces being self-describing as a requirement.  You can therefore read our online API documentation with confidence that the mechanics are identical whichever language is being used.
 
@@ -10,7 +10,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
 - [Usage](#usage)
   - [File Recognition](#file-recognition)
 - [Lua Extensions](#lua-extensions)
-  - [Removed Features](#removed-features)
+  - [Breaking Changes](#breaking-changes)
   - [Bitwise Operations](#bitwise-operations)
   - [Bitshift Operators](#bitshift-operators)
   - [Unicode Operators](#unicode-operators)
@@ -110,9 +110,18 @@ Fluid files can use the file extension `.lua` or `.fluid` for identification.  I
 
 A number of extensions have been added (and some features removed) to Lua 5.1 in order to add value to the Fluid language.  This section examines the major changes in regards to the published Lua Reference Manual.
 
-### Removed Features
+### Breaking Changes
 
 The Package, IO and OS libraries normally found in Lua are removed as they duplicate features already found in Parasol's Script, File and Time classes.  The introspective debug library is also removed for the purpose of reducing size.
+
+The following Lua/LuaJIT features are unsupported:
+
+- `~=` not equal operator; replaced with `!=`
+- `==` equality operator; replaced with `is`
+- `goto` and `::label::` statements; superceded by `continue`, `break`, `defer`
+- One-based indexing for tables, strings and arrays; replaced with zero-based indexing
+- The `bit.*` library; replaced with native bitwise operators
+
 
 ### Bitwise Operations
 
@@ -352,7 +361,7 @@ end
 
 ### To-Be-Closed Variables
 
-The `<close>` attribute marks local variables for automatic cleanup via the `__close` metamethod when scope exits:
+The `<close>` attribute marks local variables for automatic cleanup via the `__close` metamethod when scope exits.  This is more optimal than manually calling the garbage collector.
 
 ```lua
 local resource <close> = acquire_resource()
@@ -416,10 +425,6 @@ Notes:
 - Can be used multiple times in the same statement
 - Cannot be read as a variable (e.g., `local x = _` is an error)
 - Works in local declarations, short declarations (`:=`), regular assignments, and for loops
-
-### Alternate Not-Equal Operator
-
-In addition to Lua's standard `~=` operator, Fluid accepts `!=` as a not-equal synonym. Both forms are supported, but code style in this repository prefers `!=`.
 
 ### If-Empty Logical Operator
 
@@ -730,7 +735,7 @@ For consistency, we use a set of commonly named global variables to store module
 
 Taking the above into account, our first example should now be written as follows:
 
-`if not mGfx then mGfx = mod.load('display') end`
+`mGfx ?= mod.load('display')`
 
 Note that the Core module, identified by the `mSys` global variable is considered an essential API and is always available by default.
 
