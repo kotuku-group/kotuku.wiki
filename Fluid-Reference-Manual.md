@@ -119,9 +119,8 @@ The following Lua/LuaJIT features are unsupported:
 - `~=` not equal operator; replaced with `!=`
 - `==` equality operator; replaced with `is`
 - `goto` and `::label::` statements; superceded by `continue`, `break`, `defer`
-- One-based indexing for tables, strings and arrays; replaced with zero-based indexing
-- The `bit.*` library; replaced with native bitwise operators
-
+- The `bit.*` library has been replaced with native bitwise operators
+- One-based indexing for tables, strings and arrays has been replaced with zero-based indexing
 
 ### Bitwise Operations
 
@@ -449,6 +448,20 @@ local function expensive()
    error("Should not be called")
 end
 local result = "valid" ?? expensive()  -- result is "valid", expensive() is never called
+```
+
+**If-Empty Conditional Shorthand**
+
+The `??` operator can be used as a conditional operator for routines and control flow.  For instance `if not value then error() end` can now be written as simply as:
+
+```lua
+value ?? error('Value is empty')
+```
+
+It also works as a guard for controlling program flow with `return`, `break` and `continue`:
+
+```lua
+user_input ?? return ERR_InvalidInput
 ```
 
 **Notes**
