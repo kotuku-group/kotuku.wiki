@@ -565,11 +565,11 @@ local result = 3 |> double() |> square()  -- square(double(3)) = 36
 ```lua
 -- Data transformation pipeline
 local function load_config(path)
-   return obj.new('file', { path = path, flags = '!READ' })
+   return [*_]obj.new('file', { path = path, flags = '!READ' })
 end
 
 local function parse_json(file)
-   local content = file.acRead()
+   local content = [_*]file.acRead()
    return json.decode(content)
 end
 
