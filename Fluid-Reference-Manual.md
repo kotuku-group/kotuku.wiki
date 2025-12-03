@@ -28,6 +28,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [If-Empty Logical Operator](#if-empty-logical-operator)
   - [If-Empty Postfix Operator](#if-empty-postfix-operator)
   - [Ternary Operator](#ternary-operator)
+  - [Pipe Operator](#pipe-operator)
   - [Safe Navigation Operator](#safe-navigation-operator)
   - [Type Annotations](#type-annotations)
 - [Script Management](#script-management)
@@ -510,6 +511,89 @@ local msg = error ? "Error: " .. error :> "Success"
 - Precedence: same as `or`, `and`, `?` (lowest priority)
 - Right-associative: `a ? b :> c ? d :> e` parses as `a ? b :> (c ? d :> e)`
 - Use parentheses in expression lists: `local a, b = (cond ? x :> y), z`
+
+### Pipe Operator
+
+The pipe operator (`|>`) provides a functional programming style for chaining function calls. It passes the result of the left-hand side expression as the first argument(s) to the right-hand side function call.
+
+**Basic Syntax:**
+
+```lua
+result = expression |> function_call()
+```
+
+The expression on the left is evaluated first, and its result is prepended to the arguments of the function call on the right. This allows for readable left-to-right data flow instead of deeply nested function calls.
+
+**Multi-Value Support:**
+
+When the left-hand side returns multiple values (e.g., from a function call), all values are forwarded as arguments:
+
+```lua
+local function get_bounds()
+   return 10, 20
+end
+
+local result = get_bounds() |> math.max()  -- math.max(10, 20) = 20
+```
+
+**Result Limiting:**
+
+Use `|N>` syntax to limit the number of return values forwarded from the left-hand side:
+
+```lua
+local function get_many()
+   return 1, 2, 3, 4, 5
+end
+
+local result = get_many() |2> math.max()  -- math.max(1, 2) = 2
+```
+
+**Chaining:**
+
+Pipes can be chained for multi-step transformations:
+
+```lua
+local function double(x) return x * 2 end
+local function square(x) return x * x end
+
+local result = 3 |> double() |> square()  -- square(double(3)) = 36
+```
+
+**Real-World Examples:**
+
+```lua
+-- Data transformation pipeline
+local function load_config(path)
+   return obj.new('file', { path = path, flags = '!READ' })
+end
+
+local function parse_json(file)
+   local content = file.acRead()
+   return json.decode(content)
+end
+
+local function validate(config)
+   assert(config.version, "Missing version")
+   return config
+end
+
+local config = "config.json" |> load_config() |> parse_json() |> validate()
+```
+
+```lua
+-- Processing user input with additional arguments
+local function clamp(value, min, max)
+   return math.max(min, math.min(max, value))
+end
+
+local safe_value = tonumber(arg('value', '50')) |> clamp(0, 100)
+```
+
+**Notes:**
+- The right-hand side must be a function call; `x |> 5` is a syntax error
+- Pipe has higher precedence than logical operators (`and`, `or`) but lower than comparison operators
+- Right-associative: `a |> b() |> c()` evaluates as `a |> (b() |> c())`
+- For method calls, use full syntax: `obj |> obj:method()` (not `obj |> method()`)
 
 ## Safe Navigation Operator
 
