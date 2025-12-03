@@ -29,6 +29,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [If-Empty Postfix Operator](#if-empty-postfix-operator)
   - [Ternary Operator](#ternary-operator)
   - [Pipe Operator](#pipe-operator)
+  - [Result Filter Operator](#result-filter-operator)
   - [Safe Navigation Operator](#safe-navigation-operator)
   - [Type Annotations](#type-annotations)
 - [Script Management](#script-management)
@@ -594,6 +595,84 @@ local safe_value = tonumber(arg('value', '50')) |> clamp(0, 100)
 - Pipe has higher precedence than logical operators (`and`, `or`) but lower than comparison operators
 - Right-associative: `a |> b() |> c()` evaluates as `a |> (b() |> c())`
 - For method calls, use full syntax: `obj |> obj:method()` (not `obj |> method()`)
+
+### Result Filter Operator
+
+The result filter operator (`[mask]`) provides selective extraction of return values from multi-value function calls. It uses a prefix bracket syntax with a mask of `_` (drop) and `*` (keep) characters to specify which values to retain.
+
+**Basic Syntax:**
+
+```lua
+result = [mask]function_call()
+```
+
+The mask is placed inside square brackets immediately before a function call. Each character in the mask corresponds to a return value position:
+- `_` drops the value at that position
+- `*` keeps the value at that position
+- The last character determines the behaviour for any excess values beyond those explicitly specified
+
+**Examples:**
+
+```lua
+local function multi()
+   return 1, 2, 3, 4, 5
+end
+
+-- Keep all values (default behaviour)
+local a, b, c, d, e = [*]multi()      -- a=1, b=2, c=3, d=4, e=5
+
+-- Drop first value, keep the rest
+local a, b, c, d = [_*]multi()        -- a=2, b=3, c=4, d=5
+
+-- Drop first two values, keep the rest
+local a, b, c = [__*]multi()          -- a=3, b=4, c=5
+
+-- Keep first value only, drop all others
+local a, b = [*_]multi()              -- a=1, b=nil
+
+-- Drop first, keep second, drop the rest
+local a, b = [_*_]multi()             -- a=2, b=nil
+
+-- Keep values at positions 2, 3, 4 only
+local a, b, c, d = [_***_]multi()     -- a=2, b=3, c=4, d=nil
+
+-- Keep second and fourth values onwards
+local a, b, c = [_*_*]multi()         -- a=2, b=4, c=5
+
+-- Empty filter drops all values
+local x = []multi()                   -- x=nil
+```
+
+**With Method Calls:**
+
+```lua
+local obj = {
+   method = function(self)
+      return 10, 20, 30
+   end
+}
+
+local second = [_*]obj:method()       -- second=20
+```
+
+**Use Cases:**
+
+The result filter is particularly useful when:
+- A function returns an error code as the first value that you want to ignore
+- You only need specific return values from a multi-value function
+- You want to skip metadata or status values and get directly to the data
+
+```lua
+-- Skip error code, get file content directly
+local content = [_*]file.acRead()
+
+-- Get only the second and third return values
+local b, c = [_**_]get_stats()
+```
+
+**Notes:**
+- The mask must be followed by a function call; `[_*]variable` is a syntax error
+- Maximum mask length is 64 positions
 
 ## Safe Navigation Operator
 
