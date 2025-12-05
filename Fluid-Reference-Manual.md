@@ -22,6 +22,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Postfix Increment](#postfix-increment)
   - [Continue Statement](#continue-statement)
   - [Defer Statement](#defer-statement)
+  - [Deferred Expressions](#deferred-expressions)
   - [To-Be-Closed Variables](#to-be-closed-variables)
   - [Blank Identifier](#blank-identifier)
   - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
@@ -359,6 +360,85 @@ end
 
 - Error path execution during stack unwinding is not currently supported
 - Errors in deferred functions propagate normally
+
+### Deferred Expressions
+
+Deferred expressions provide lazy evaluation of expressions, delaying computation until the value is actually accessed. This is particularly useful for avoiding expensive computations in conditional parameters or logging statements that may not be executed.
+
+**Basic syntax:**
+
+```lua
+<type{ expression }> or <{ expression }>
+```
+
+The expression inside `<{ }>` is not evaluated immediately. Instead, evaluation is deferred until the value is accessed through standard API functions or explicitly resolved.
+
+Consider this common pattern:
+
+```lua
+some_function(conditional_value, "Error occurred: " .. expensive_debug_info())
+```
+
+The string concatenation and `expensive_debug_info()` are processed immediately irrespective of whether `some_function()` will use the computed variable. With deferred expressions:
+
+```lua
+some_function(conditional_value, <{ "Error occurred: " .. expensive_debug_info() }>)
+```
+
+The expensive computation only occurs if the assertion fails and the message is accessed.
+
+**Type Inference:**
+
+Fluid automatically infers types from deferred expressions:
+
+```lua
+local str = <{ 'hello' }>        -- Inferred as string
+local num = <{ 42 }>             -- Inferred as number
+local bool = <{ true }>          -- Inferred as boolean
+local tbl = <{ {} }>             -- Inferred as table
+local result = <{ a + b }>       -- Inferred as number (arithmetic)
+local msg = <{ s .. t }>         -- Inferred as string (concatenation)
+```
+
+**Explicit Type Annotation:**
+
+When type cannot be inferred (such as function calls), use explicit type annotation:
+
+```lua
+<str{ getValue() }>
+<num{ compute() }>
+```
+
+**The `resolve()` Function:**
+
+Use `resolve()` to explicitly evaluate a deferred expression:
+
+```lua
+local lazy = <{ expensive_computation() }>
+-- Later, when you need the value:
+local value = resolve(lazy)
+```
+
+The `resolve()` function returns non-deferred values unchanged, making it safe to call on any value.
+
+**Single Evaluation:**
+
+Once evaluated, the result is cached. Subsequent access returns the cached value without re-evaluation:
+
+```lua
+local count = 0
+local x = <{ count = count + 1; count }>
+print(resolve(x))  -- Prints 1, increments count
+print(resolve(x))  -- Prints 1 again, uses cached result
+```
+
+**Important Notes:**
+
+- Calling `type()` on a deferred expression will return the type associated with the expression without evaluating it.
+- They capture upvalues from the enclosing scope
+- Error handling works naturally - errors during evaluation propagate normally
+- Deferred expressions can be nested, stored in tables, and passed as arguments
+- The type annotation or inference is required for correct behaviour with type-checking code
 
 ### To-Be-Closed Variables
 
