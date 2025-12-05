@@ -423,14 +423,22 @@ The `resolve()` function returns non-deferred values unchanged, making it safe t
 
 **Single Evaluation:**
 
-Once evaluated, the result is cached. Subsequent access returns the cached value without re-evaluation:
+Once evaluated, the result is cached in the variable. Subsequent access returns the cached value without re-evaluation:
 
 ```lua
 local count = 0
-local x = <{ count = count + 1; count }>
-print(resolve(x))  -- Prints 1, increments count
+local x = <{ count++; count }>
+print(resolve(x))  -- Prints 1, increments count and caches result back in x
 print(resolve(x))  -- Prints 1 again, uses cached result
 ```
+
+Single-evaluation is a super-power for deferred expressions if used correctly, and offers creative programming opportunities.  For instance:
+
+```lua
+local glSelf = <obj{ obj.find('self') }> -- Executes once, does nothing if never used.
+local activate_object = <num{ object.acActivate() }>  -- On resolution stores the ERR code permanently
+```
+
 
 **Important Notes:**
 
@@ -893,6 +901,16 @@ Use `exec()` to parse a Fluid statement and execute it.  Can raise an exception 
 ### Exception Handling
 
 Calls to the Parasol API do not raise exceptions by default, instead opting to return `ERR` codes that can be managed by the client (or ignored).  Promoting `ERR` codes to exceptions can be a useful at times, so some functionality is provided to enable this feature as seen in the functions described below.
+
+#### assert()
+
+`assert()` is used to validate conditions and raise exceptions when the condition is false.  It accepts two parameters - the first being the condition to evaluate, and the second an optional error message to include in the exception.  Example:
+
+```lua
+assert(x > 0, 'x must be greater than zero')
+```
+
+The message parameter is automatically treated as a deferred expression, so any expensive computation will be avoided if the assertion passes.
 
 #### check()
 
@@ -1696,9 +1714,11 @@ The following functions are included as standard so that messages can be logged 
 
 `msg()` accepts a single string parameter and prints it to the debug log.  The log level must be set to `api` or higher in order to be visible.
 
+If the log-level is not high enough to display the message, the call is silently discarded during parsing to maximise efficiency.
+
 ### print()
 
-`print()` accepts a single string parameter and prints it to `stderr`.  If `stderr` is unavailable on a system like Android, the message is printed to the debug log instead.
+`print()` accepts a single string parameter and prints it to `stdout`.  If `stdout` is unavailable on a system like Android, the message is printed to the debug log instead.
 
 *For more precise control over printing, use `io.write()` and target `stderr` or `stdout` instead of the `print()` function.*
 
