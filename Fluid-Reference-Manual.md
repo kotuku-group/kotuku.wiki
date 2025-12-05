@@ -23,6 +23,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Continue Statement](#continue-statement)
   - [Defer Statement](#defer-statement)
   - [Deferred Expressions](#deferred-expressions)
+  - [Thunk Functions](#thunk-functions)
   - [To-Be-Closed Variables](#to-be-closed-variables)
   - [Blank Identifier](#blank-identifier)
   - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
@@ -447,6 +448,55 @@ local activate_object = <num{ object.acActivate() }>  -- On resolution stores th
 - Error handling works naturally - errors during evaluation propagate normally
 - Deferred expressions can be nested, stored in tables, and passed as arguments
 - The type annotation or inference is required for correct behaviour with type-checking code
+
+### Thunk Functions
+
+Thunk functions extend deferred expressions to support parameterised lazy evaluation. While deferred expressions wrap a single expression, thunk functions allow you to define reusable lazy computations with parameters.
+
+**Syntax:**
+
+```lua
+thunk name(params):type
+   -- body
+   return value
+end
+```
+
+The `thunk` keyword declares a function that, when called, captures its arguments and returns a deferred value. The body is not executed until the result is accessed through an operation or explicitly resolved.
+
+**Example - Lazy Database Query:**
+
+```lua
+thunk fetch_user(id):table
+   print("Fetching user " .. id)
+   return database.query("SELECT * FROM users WHERE id = ?", id)
+end
+
+local user = fetch_user(123)  -- No database query yet
+print(user.name)               -- Query executes here, prints "Fetching user 123"
+print(user.email)              -- Uses cached result, no re-query
+```
+
+**Example - Conditional Computation:**
+
+```lua
+thunk expensive_report(year):str
+   return generate_annual_report(year)  -- Only runs if report is actually used
+end
+
+local report = expensive_report(2024)
+if user_requested_report then
+   print(report)  -- Report generated only when needed
+end
+```
+
+**Key Characteristics:**
+
+- Parameters are captured at call time, not resolution time
+- The body executes once on first access; the result is cached
+- `type()` returns the declared type without executing the body
+- Use `resolve()` for explicit evaluation
+- Thunks resolve automatically when used in operations, comparisons, or passed to API functions
 
 ### To-Be-Closed Variables
 
