@@ -20,6 +20,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Compound Assignment Operators](#compound-assignment-operators)
   - [Concatenation Assignment](#concatenation-assignment)
   - [Postfix Increment](#postfix-increment)
+  - [Arrow Functions](#arrow-functions)
   - [Continue Statement](#continue-statement)
   - [Defer Statement](#defer-statement)
   - [To-Be-Closed Variables](#to-be-closed-variables)
@@ -282,6 +283,30 @@ Notes:
 - Postfix only; there is no prefix form.
 - The operator mutates the target by adding 1. Use only on assignable values (locals, upvalues, globals, fields, indexed elements).
 - Intended for statement use. The value of the `x++` expression itself is unspecified and should not be relied upon in expressions.
+
+### Arrow Functions
+
+`=>` provides concise anonymous function syntax. Single-expression bodies are implicitly returned; multi-statement bodies use `do ... end` with an explicit `return`.
+
+- Single identifiers do not need parentheses: `value => value * 2`
+- Multiple parameters must be parenthesised: `(left, right) => left + right`
+- Use empty parentheses for no parameters: `() => 42`
+- Varargs are not supported; use `function(...)` when needed.
+
+Examples:
+
+```lua
+double = n => n * 2
+adder = (a, b) => a + b
+on_click = () => do
+   print('Clicked')
+   return true
+end
+
+numbers = {1..10} |> map(i => i * 3) |> filter(i => i > 10)
+```
+
+Arrow bodies bind loosely, so the expression after `=>` extends as far right as possible.
 
 ### Continue Statement
 
