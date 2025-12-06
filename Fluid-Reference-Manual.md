@@ -1034,6 +1034,59 @@ for i in range(0, 10, false, 2)() do
 end
 ```
 
+### Functional Iteration with each()
+
+Ranges provide an `each()` method for functional-style iteration.  The method accepts a callback function that is
+invoked once for each value in the range:
+
+```lua
+local sum = 0
+local r = {1..6}
+r:each(function(Value) sum += Value end)
+-- sum is now 15 (1+2+3+4+5)
+```
+
+The callback receives a single argument: the current value in the iteration sequence.
+
+**Early Termination**
+
+The callback can return `false` to terminate iteration early:
+
+```lua
+local sum = 0
+local r = {1..100}
+r:each(function(Value)
+   if Value > 5 then return false end
+   sum += Value
+end)
+-- sum is 15 (iteration stopped after 5)
+```
+
+Returning `true` or `nil` (no return) continues iteration normally.
+
+**Method Chaining**
+
+The `each()` method returns the original range object, enabling method chaining:
+
+```lua
+local r = {1..6}
+r:each(function(Value) print(Value) end)
+ :each(function(Value) process(Value) end)
+```
+
+**Usage with Constructor and Literals**
+
+The `each()` method works with both range literals and constructor-based ranges:
+
+```lua
+-- With constructor (can chain directly)
+range(0, 10, false, 2):each(function(Value) print(Value) end)
+
+-- With literal (must store in variable first due to parser limitations)
+local r = {0..10}
+r:each(function(Value) print(Value) end)
+```
+
 ### String Slicing with Ranges
 
 Strings support range objects as indices to perform slicing.  Indexing is zero‑based and inclusive of the start
