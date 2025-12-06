@@ -14,26 +14,32 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Bitwise Operations](#bitwise-operations)
   - [Bitshift Operators](#bitshift-operators)
   - [Unicode Operators](#unicode-operators)
-  - [Comments](#comments)
   - [Script Parameters](#script-parameters)
-  - [Non-Zero Value Detection](#non-zero-value-detection)
   - [Compound Assignment Operators](#compound-assignment-operators)
   - [Concatenation Assignment](#concatenation-assignment)
   - [Postfix Increment](#postfix-increment)
   - [Continue Statement](#continue-statement)
+  - [To-Be-Closed Variables](#to-be-closed-variables)
+  - [Safe Navigation Operator](#safe-navigation-operator)
+  - [Type Annotations](#type-annotations)
+- [Result Management](#result-management)
+  - [Blank Identifier](#blank-identifier)
+  - [Pipe Operator](#pipe-operator)
+  - [Result Filter Operator](#result-filter-operator)
+- [Deference](#deference)
   - [Defer Statement](#defer-statement)
   - [Deferred Expressions](#deferred-expressions)
-  - [Thunk Functions](#thunk-functions)
-  - [To-Be-Closed Variables](#to-be-closed-variables)
-  - [Blank Identifier](#blank-identifier)
-  - [Alternate Not-Equal Operator](#alternate-not-equal-operator)
+  - [Thunks](#thunks)
+- [Equality Operators](#equality-operators)
   - [If-Empty Logical Operator](#if-empty-logical-operator)
   - [If-Empty Postfix Operator](#if-empty-postfix-operator)
   - [Ternary Operator](#ternary-operator)
-  - [Pipe Operator](#pipe-operator)
-  - [Result Filter Operator](#result-filter-operator)
-  - [Safe Navigation Operator](#safe-navigation-operator)
-  - [Type Annotations](#type-annotations)
+- [Ranges](#ranges)
+  - [Range Constructor](#range-constructor)
+  - [Range Literals](#range-literals)
+  - [Iteration with Ranges](#iteration-with-ranges)
+  - [String Slicing with Ranges](#string-slicing-with-ranges)
+  - [Membership Testing](#membership-testing)
 - [Script Management](#script-management)
   - [include](#include)
   - [require](#require)
@@ -118,13 +124,17 @@ A number of extensions have been added (and some features removed) to Lua 5.1 in
 
 The Package, IO and OS libraries normally found in Lua are removed as they duplicate features already found in Parasol's Script, File and Time classes.  The introspective debug library is also removed for the purpose of reducing size.
 
-The following Lua/LuaJIT features are unsupported:
+The following Lua/LuaJIT features are unsupported or modified:
 
 - `~=` not equal operator; replaced with `!=`
 - `==` equality operator; replaced with `is`
 - `goto` and `::label::` statements; superceded by `continue`, `break`, `defer`
-- The `bit.*` library has been replaced with native bitwise operators
-- One-based indexing for tables, strings and arrays has been replaced with zero-based indexing
+- `bit.*` library; replaced with native bitwise operators
+- One-based indexing for tables, strings and arrays; replaced with zero-based indexing
+- select(); replaced with result masks `[_*]`
+- loadstring(); replaced with `load()`
+- dofile(); replaced with `loadFile()`
+- getfenv(), setfenv(), gcinfo(), table.maxn(), unpack()
 
 ### Bitwise Operations
 
@@ -225,16 +235,6 @@ Both ASCII and Unicode forms can be mixed freely in the same source file:
 local x = 5 * 3 × 2 ÷ 1 / 2     -- All forms work together
 ```
 
-### Comments
-
-Single-line C++ style comments are supported in addition to Lua's commenting standard.  For example:
-
-```lua
-// This is a C++ style, single line comment.
-
---[[ This is a Lua comment --]]
-```
-
 ### Script Parameters
 
 Arguments passed to the Fluid script can be accessed via the `arg()` function.  In the following example either 'width' is returned or `1024` otherwise:
@@ -307,197 +307,6 @@ until done
 
 `continue` skips the remainder of the current loop body and advances to the next iteration. In `repeat … until`, it jumps to the condition check.
 
-### Defer Statement
-
-The `defer` statement schedules a function to execute when the enclosing scope exits. Deferred functions execute in LIFO order (last deferred, first executed) and are guaranteed to run on normal scope exit, early `return`, `break`, or `continue`.
-
-**Basic syntax (no arguments):**
-
-```lua
-function example()
-   local file = io.open("data.txt")
-   defer
-      file:close()
-   end
-   -- ... use file ...
-end  -- file:close() executes here
-```
-
-**With argument snapshot:**
-
-```lua
-function example()
-   local status = "initial"
-   defer(s)
-      print("Final status: " .. s)
-   end(status)
-   status = "modified"
-end  -- prints "Final status: initial"
-```
-
-**Multiple defers execute in reverse order:**
-
-```lua
-defer
-   print("third")
-end
-defer
-   print("second")
-end
-defer
-   print("first")
-end
--- Output: "first", "second", "third"
-```
-
-**Execution guarantees:**
-
-- Defers execute when leaving scope via normal flow, `return`, `break`, or `continue`
-- Deferred functions capture upvalues from the enclosing scope
-- Arguments passed via `end(...)` are snapshotted at registration time
-- Multiple defers in the same scope execute in LIFO order (last registered executes first)
-
-**Limitations:**
-
-- Error path execution during stack unwinding is not currently supported
-- Errors in deferred functions propagate normally
-
-### Deferred Expressions
-
-Deferred expressions provide lazy evaluation of expressions, delaying computation until the value is actually accessed. This is particularly useful for avoiding expensive computations in conditional parameters or logging statements that may not be executed.
-
-**Basic syntax:**
-
-```lua
-<type{ expression }> or <{ expression }>
-```
-
-The expression inside `<{ }>` is not evaluated immediately. Instead, evaluation is deferred until the value is accessed through standard API functions or explicitly resolved.
-
-Consider this common pattern:
-
-```lua
-some_function(conditional_value, "Error occurred: " .. expensive_debug_info())
-```
-
-The string concatenation and `expensive_debug_info()` are processed immediately irrespective of whether `some_function()` will use the computed variable. With deferred expressions:
-
-```lua
-some_function(conditional_value, <{ "Error occurred: " .. expensive_debug_info() }>)
-```
-
-The expensive computation only occurs if the assertion fails and the message is accessed.
-
-**Type Inference:**
-
-Fluid automatically infers types from deferred expressions:
-
-```lua
-local str = <{ 'hello' }>        -- Inferred as string
-local num = <{ 42 }>             -- Inferred as number
-local bool = <{ true }>          -- Inferred as boolean
-local tbl = <{ {} }>             -- Inferred as table
-local result = <{ a + b }>       -- Inferred as number (arithmetic)
-local msg = <{ s .. t }>         -- Inferred as string (concatenation)
-```
-
-**Explicit Type Annotation:**
-
-When type cannot be inferred (such as function calls), use explicit type annotation:
-
-```lua
-<str{ getValue() }>
-<num{ compute() }>
-```
-
-**The `resolve()` Function:**
-
-Use `resolve()` to explicitly evaluate a deferred expression:
-
-```lua
-local lazy = <{ expensive_computation() }>
--- Later, when you need the value:
-local value = resolve(lazy)
-```
-
-The `resolve()` function returns non-deferred values unchanged, making it safe to call on any value.
-
-**Single Evaluation:**
-
-Once evaluated, the result is cached in the variable. Subsequent access returns the cached value without re-evaluation:
-
-```lua
-local count = 0
-local x = <{ count++; count }>
-print(resolve(x))  -- Prints 1, increments count and caches result back in x
-print(resolve(x))  -- Prints 1 again, uses cached result
-```
-
-Single-evaluation is a super-power for deferred expressions if used correctly, and offers creative programming opportunities.  For instance:
-
-```lua
-local glSelf = <obj{ obj.find('self') }> -- Executes once, does nothing if never used.
-local activate_object = <num{ object.acActivate() }>  -- On resolution stores the ERR code permanently
-```
-
-
-**Important Notes:**
-
-- Calling `type()` on a deferred expression will return the type associated with the expression without evaluating it.
-- They capture upvalues from the enclosing scope
-- Error handling works naturally - errors during evaluation propagate normally
-- Deferred expressions can be nested, stored in tables, and passed as arguments
-- The type annotation or inference is required for correct behaviour with type-checking code
-
-### Thunk Functions
-
-Thunk functions extend deferred expressions to support parameterised lazy evaluation. While deferred expressions wrap a single expression, thunk functions allow you to define reusable lazy computations with parameters.
-
-**Syntax:**
-
-```lua
-thunk name(params):type
-   -- body
-   return value
-end
-```
-
-The `thunk` keyword declares a function that, when called, captures its arguments and returns a deferred value. The body is not executed until the result is accessed through an operation or explicitly resolved.
-
-**Example - Lazy Database Query:**
-
-```lua
-thunk fetch_user(id):table
-   print("Fetching user " .. id)
-   return database.query("SELECT * FROM users WHERE id = ?", id)
-end
-
-local user = fetch_user(123)  -- No database query yet
-print(user.name)               -- Query executes here, prints "Fetching user 123"
-print(user.email)              -- Uses cached result, no re-query
-```
-
-**Example - Conditional Computation:**
-
-```lua
-thunk expensive_report(year):str
-   return generate_annual_report(year)  -- Only runs if report is actually used
-end
-
-local report = expensive_report(2024)
-if user_requested_report then
-   print(report)  -- Report generated only when needed
-end
-```
-
-**Key Characteristics:**
-
-- Parameters are captured at call time, not resolution time
-- The body executes once on first access; the result is cached
-- `type()` returns the declared type without executing the body
-- Use `resolve()` for explicit evaluation
-- Thunks resolve automatically when used in operations, comparisons, or passed to API functions
-
 ### To-Be-Closed Variables
 
 The `<close>` attribute marks local variables for automatic cleanup via the `__close` metamethod when scope exits.  This is more optimal than manually calling the garbage collector.
@@ -533,6 +342,102 @@ local ok, err = pcall(function()
 end)
 ```
 
+## Safe Navigation Operator
+
+The safe navigation operator (`?.`) provides null-safe access to object fields, methods, and indexes.
+
+### Syntax
+
+```lua
+obj?.field      -- Safe field access
+obj?.method()   -- Safe method call
+obj?[key]       -- Safe index access
+obj?.a?.b?.c    -- Chaining
+```
+
+### Behaviour
+
+If the object is `nil`, the safe navigation operator returns `nil` without attempting to access the field/method/index. This prevents "attempt to index a nil value" errors.
+
+**Important:** The safe navigation operator only checks for `nil`. Other falsey values like `false`, `0`, or `""` are treated as valid objects and field access proceeds normally.
+
+### Examples
+
+```lua
+-- Safe field access
+local user = nil
+local name = user?.name  -- Returns nil instead of error
+
+local user2 = { name = "Alice" }
+local name2 = user2?.name  -- Returns "Alice"
+
+-- Chaining
+local city = user?.profile?.address?.city  -- Returns nil if any level is nil
+
+-- With default values using if-empty operator
+local displayName = user?.name ? "Guest"  -- "Guest" if user or name is nil
+
+-- Safe method calls
+local result = obj?.calculate()  -- Returns nil if obj is nil
+
+-- Multiple return values preserved
+local a, b = obj?.getTwoValues()  -- Both a and b will be nil if obj is nil
+
+-- Safe index access
+local value = table?[key]  -- Returns nil if table is nil
+```
+
+### Integration with Other Operators
+
+The safe navigation operator works seamlessly with:
+- **If-empty operator (`??`)**: `obj?.field ?? "default"`
+- **Chaining**: `obj?.a?.b?.c`
+- **Method calls**: Return values and multi-return preserved
+
+## Type Annotations
+
+Fluid supports optional type annotations on function parameters to surface static analysis diagnostics during parsing.
+Annotations follow the parameter name after a colon and constrain the expected argument type.
+
+### Syntax
+
+```lua
+function process(Path:str, Count:num, Options:table)
+   -- Path must be a string
+   -- Count must be a number
+   -- Options must be a table
+end
+```
+
+Untyped parameters omit the annotation:
+
+```lua
+function mixed(Untyped, Typed:bool)
+   return Untyped, Typed
+end
+```
+
+### Supported Type Names
+
+|Name|Notes|
+|-|-|
+|`any`|Accepts any type|
+|`nil`|Explicit nil|
+|`num`|Numeric values|
+|`str`|Text strings|
+|`bool`|Boolean values|
+|`table`|Tables and dictionaries|
+|`func`|Callable values|
+|`thread`|Coroutines|
+|`cdata`|FFI data (if FFI is enabled)|
+|`obj`|Parasol objects (userdata)|
+
+Unknown type names raise diagnostics during parsing with the `UnknownTypeName` error code.
+
+---
+
+## Result Management
+
 ### Blank Identifier
 
 The blank identifier `_` allows you to explicitly ignore values in assignments and loop variables:
@@ -564,92 +469,6 @@ Notes:
 - Can be used multiple times in the same statement
 - Cannot be read as a variable (e.g., `local x = _` is an error)
 - Works in local declarations, short declarations (`:=`), regular assignments, and for loops
-
-### If-Empty Logical Operator
-
-Fluid adds a `??` operator that extends the falsey semantics of Lua's standard `or` operator. The `??` operator treats the following values as falsey: `nil`, `false`, `0`, and `""` (empty string).  This feature was introduced so that it would be easier to write shorthand for dealing with values that are empty.  In addition, the right-hand side is not evaluated if the left-hand is true, leading to faster code.
-
-**Examples:**
-
-```lua
--- Standard 'or' vs '??' with zero
-local a = 0 or "default"      -- a is 0 (zero is truthy in Lua)
-local b = 0 ?? "default"       -- b is "default" (zero is falsey in ??)
-
--- Standard 'or' vs '??' with empty string
-local c = "" or "fallback"     -- c is "" (empty string is truthy in Lua)
-local d = "" ?? "fallback"      -- d is "fallback" (empty string is falsey in ??)
-
--- Chaining
-local value = "" ?? 0 ?? "final"  -- value is "final" (both "" and 0 are falsey)
-
--- Short-circuit evaluation
-local function expensive()
-   error("Should not be called")
-end
-local result = "valid" ?? expensive()  -- result is "valid", expensive() is never called
-```
-
-**If-Empty Conditional Shorthand**
-
-The `??` operator can be used as a conditional operator for routines and control flow.  For instance `if not value then error() end` can now be written as simply as:
-
-```lua
-value ?? error('Value is empty')
-```
-
-It also works as a guard for controlling program flow with `return`, `break` and `continue`:
-
-```lua
-user_input ?? return ERR_InvalidInput
-```
-
-**Notes**
-- Standard `or` treats only `nil` and `false` as falsey. Values like `0` and `""` are considered truthy.
-- The `??` operator treats `0` and `""` as falsey.
-- The `??` operator has the same precedence as `or` and `and` (lowest priority).
-- It is left-associative, like `or` and `and`.
-- Line splits immediately following `??` are intentionally forbidden.
-
-### If-Empty Postfix Operator
-
-If the `??` operator is used in the absence of a value to its right-hand-side, it is treated as a postfix operator.  In this mode it will return a boolean indicating whether a value is present, using extended falsey semantics. It returns `false` for `nil`, `false`, `0`, and `""` (empty string), and `true` for all other values.
-
-```lua
--- Basic usage
-if comment?? then
-   print("Comment exists")
-end
-
--- In expressions
-local greeting = name?? and "Hello, " .. name or "Hello, Guest"
-
--- With field access and expressions
-if config.timeout?? then ... end
-if (x + y)?? then ... end
-```
-
-As a postfix operator, `??` has high precedence and evaluates before logical operators.
-
-### Ternary Operator
-
-The use of a single `?` can be complemented with a C-style ternary conditional operator `:>` that creates an expression equivalent to an if-then-else statement.
-
-`result = condition ? true_expr :> false_expr`
-
-The full ternary evaluates `condition` using falsey semantics. If truthy, it returns `true_expr`; if falsey, it returns `false_expr`. Only one branch is evaluated to ensure run-time efficiency.
-
-```lua
-local status = user ? "logged in" :> "guest"
-local max = a > b ? a :> b
-local msg = error ? "Error: " .. error :> "Success"
-```
-
-**Notes:**
-- Short-circuit evaluation: only the selected branch is evaluated
-- Precedence: same as `or`, `and`, `?` (lowest priority)
-- Right-associative: `a ? b :> c ? d :> e` parses as `a ? b :> (c ? d :> e)`
-- Use parentheses in expression lists: `local a, b = (cond ? x :> y), z`
 
 ### Pipe Operator
 
@@ -812,97 +631,459 @@ local b, c = [_**_]get_stats()
 - The mask must be followed by a function call; `[_*]variable` is a syntax error
 - Maximum mask length is 64 positions
 
-## Safe Navigation Operator
 
-The safe navigation operator (`?.`) provides null-safe access to object fields, methods, and indexes.
+---
 
-### Syntax
+## Deference
+
+### Defer Statement
+
+The `defer` statement schedules a function to execute when the enclosing scope exits. Deferred functions execute in LIFO order (last deferred, first executed) and are guaranteed to run on normal scope exit, early `return`, `break`, or `continue`.
+
+**Basic syntax (no arguments):**
 
 ```lua
-obj?.field      -- Safe field access
-obj?.method()   -- Safe method call
-obj?[key]       -- Safe index access
-obj?.a?.b?.c    -- Chaining
+function example()
+   local file = io.open("data.txt")
+   defer
+      file:close()
+   end
+   -- ... use file ...
+end  -- file:close() executes here
 ```
 
-### Behaviour
-
-If the object is `nil`, the safe navigation operator returns `nil` without attempting to access the field/method/index. This prevents "attempt to index a nil value" errors.
-
-**Important:** The safe navigation operator only checks for `nil`. Other falsey values like `false`, `0`, or `""` are treated as valid objects and field access proceeds normally.
-
-### Examples
+**With argument snapshot:**
 
 ```lua
--- Safe field access
-local user = nil
-local name = user?.name  -- Returns nil instead of error
+function example()
+   local status = "initial"
+   defer(s)
+      print("Final status: " .. s)
+   end(status)
+   status = "modified"
+end  -- prints "Final status: initial"
+```
 
-local user2 = { name = "Alice" }
-local name2 = user2?.name  -- Returns "Alice"
+**Multiple defers execute in reverse order:**
+
+```lua
+defer
+   print("third")
+end
+defer
+   print("second")
+end
+defer
+   print("first")
+end
+-- Output: "first", "second", "third"
+```
+
+**Execution guarantees:**
+
+- Defers execute when leaving scope via normal flow, `return`, `break`, or `continue`
+- Deferred functions capture upvalues from the enclosing scope
+- Arguments passed via `end(...)` are snapshotted at registration time
+- Multiple defers in the same scope execute in LIFO order (last registered executes first)
+
+**Limitations:**
+
+- Error path execution during stack unwinding is not currently supported
+- Errors in deferred functions propagate normally
+
+### Deferred Expressions
+
+Deferred expressions provide lazy evaluation of expressions, delaying computation until the value is actually accessed. This is particularly useful for avoiding expensive computations in conditional parameters or logging statements that may not be executed.
+
+**Basic syntax:**
+
+```lua
+<type{ expression }> or <{ expression }>
+```
+
+The expression inside `<{ }>` is not evaluated immediately. Instead, evaluation is deferred until the value is accessed through standard API functions or explicitly resolved.
+
+Consider this common pattern:
+
+```lua
+some_function(conditional_value, "Error occurred: " .. expensive_debug_info())
+```
+
+The string concatenation and `expensive_debug_info()` are processed immediately irrespective of whether `some_function()` will use the computed variable. With deferred expressions:
+
+```lua
+some_function(conditional_value, <{ "Error occurred: " .. expensive_debug_info() }>)
+```
+
+The expensive computation only occurs if the assertion fails and the message is accessed.
+
+**Type Inference:**
+
+Fluid automatically infers types from deferred expressions:
+
+```lua
+local str = <{ 'hello' }>        -- Inferred as string
+local num = <{ 42 }>             -- Inferred as number
+local bool = <{ true }>          -- Inferred as boolean
+local tbl = <{ {} }>             -- Inferred as table
+local result = <{ a + b }>       -- Inferred as number (arithmetic)
+local msg = <{ s .. t }>         -- Inferred as string (concatenation)
+```
+
+**Explicit Type Annotation:**
+
+When type cannot be inferred (such as function calls), use explicit type annotation:
+
+```lua
+<str{ getValue() }>
+<num{ compute() }>
+```
+
+**The `resolve()` Function:**
+
+Use `resolve()` to explicitly evaluate a deferred expression:
+
+```lua
+local lazy = <{ expensive_computation() }>
+-- Later, when you need the value:
+local value = resolve(lazy)
+```
+
+The `resolve()` function returns non-deferred values unchanged, making it safe to call on any value.
+
+**Single Evaluation:**
+
+Once evaluated, the result is cached in the variable. Subsequent access returns the cached value without re-evaluation:
+
+```lua
+local count = 0
+local x = <{ count++; count }>
+print(resolve(x))  -- Prints 1, increments count and caches result back in x
+print(resolve(x))  -- Prints 1 again, uses cached result
+```
+
+Single-evaluation is a super-power for deferred expressions if used correctly, and offers creative programming opportunities.  For instance:
+
+```lua
+local glSelf = <obj{ obj.find('self') }> -- Executes once, does nothing if never used.
+local activate_object = <num{ object.acActivate() }>  -- On resolution stores the ERR code permanently
+```
+
+
+**Important Notes:**
+
+- Calling `type()` on a deferred expression will return the type associated with the expression without evaluating it.
+- They capture upvalues from the enclosing scope
+- Error handling works naturally - errors during evaluation propagate normally
+- Deferred expressions can be nested, stored in tables, and passed as arguments
+- The type annotation or inference is required for correct behaviour with type-checking code
+
+### Thunks
+
+Thunk functions extend deferred expressions to support parameterised lazy evaluation. While deferred expressions wrap a single expression, thunk functions allow you to define reusable lazy computations with parameters.
+
+**Syntax:**
+
+```lua
+thunk name(params):type
+   -- body
+   return value
+end
+```
+
+The `thunk` keyword declares a function that, when called, captures its arguments and returns a deferred value. The body is not executed until the result is accessed through an operation or explicitly resolved.
+
+**Example - Lazy Database Query:**
+
+```lua
+thunk fetch_user(id):table
+   print("Fetching user " .. id)
+   return database.query("SELECT * FROM users WHERE id = ?", id)
+end
+
+local user = fetch_user(123)  -- No database query yet
+print(user.name)               -- Query executes here, prints "Fetching user 123"
+print(user.email)              -- Uses cached result, no re-query
+```
+
+**Example - Conditional Computation:**
+
+```lua
+thunk expensive_report(year):str
+   return generate_annual_report(year)  -- Only runs if report is actually used
+end
+
+local report = expensive_report(2024)
+if user_requested_report then
+   print(report)  -- Report generated only when needed
+end
+```
+
+**Key Characteristics:**
+
+- Parameters are captured at call time, not resolution time
+- The body executes once on first access; the result is cached
+- `type()` returns the declared type without executing the body
+- Use `resolve()` for explicit evaluation
+- Thunks resolve automatically when used in operations, comparisons, or passed to API functions
+
+---
+
+## Equality Operators
+
+### If-Empty Logical Operator
+
+Fluid adds a `??` operator that extends the falsey semantics of Lua's standard `or` operator. The `??` operator treats the following values as falsey: `nil`, `false`, `0`, and `""` (empty string).  This feature was introduced so that it would be easier to write shorthand for dealing with values that are empty.  In addition, the right-hand side is not evaluated if the left-hand is true, leading to faster code.
+
+**Examples:**
+
+```lua
+-- Standard 'or' vs '??' with zero
+local a = 0 or "default"      -- a is 0 (zero is truthy in Lua)
+local b = 0 ?? "default"       -- b is "default" (zero is falsey in ??)
+
+-- Standard 'or' vs '??' with empty string
+local c = "" or "fallback"     -- c is "" (empty string is truthy in Lua)
+local d = "" ?? "fallback"      -- d is "fallback" (empty string is falsey in ??)
 
 -- Chaining
-local city = user?.profile?.address?.city  -- Returns nil if any level is nil
+local value = "" ?? 0 ?? "final"  -- value is "final" (both "" and 0 are falsey)
 
--- With default values using if-empty operator
-local displayName = user?.name ? "Guest"  -- "Guest" if user or name is nil
-
--- Safe method calls
-local result = obj?.calculate()  -- Returns nil if obj is nil
-
--- Multiple return values preserved
-local a, b = obj?.getTwoValues()  -- Both a and b will be nil if obj is nil
-
--- Safe index access
-local value = table?[key]  -- Returns nil if table is nil
+-- Short-circuit evaluation
+local function expensive()
+   error("Should not be called")
+end
+local result = "valid" ?? expensive()  -- result is "valid", expensive() is never called
 ```
 
-### Integration with Other Operators
+**If-Empty Conditional Shorthand**
 
-The safe navigation operator works seamlessly with:
-- **If-empty operator (`??`)**: `obj?.field ?? "default"`
-- **Chaining**: `obj?.a?.b?.c`
-- **Method calls**: Return values and multi-return preserved
-
-## Type Annotations
-
-Fluid supports optional type annotations on function parameters to surface static analysis diagnostics during parsing.
-Annotations follow the parameter name after a colon and constrain the expected argument type.
-
-### Syntax
+The `??` operator can be used as a conditional operator for routines and control flow.  For instance `if not value then error() end` can now be written as simply as:
 
 ```lua
-function process(Path:str, Count:num, Options:table)
-   -- Path must be a string
-   -- Count must be a number
-   -- Options must be a table
+value ?? error('Value is empty')
+```
+
+It also works as a guard for controlling program flow with `return`, `break` and `continue`:
+
+```lua
+user_input ?? return ERR_InvalidInput
+```
+
+**Notes**
+- Standard `or` treats only `nil` and `false` as falsey. Values like `0` and `""` are considered truthy.
+- The `??` operator treats `0` and `""` as falsey.
+- The `??` operator has the same precedence as `or` and `and` (lowest priority).
+- It is left-associative, like `or` and `and`.
+- Line splits immediately following `??` are intentionally forbidden.
+
+### If-Empty Postfix Operator
+
+If the `??` operator is used in the absence of a value to its right-hand-side, it is treated as a postfix operator.  In this mode it will return a boolean indicating whether a value is present, using extended falsey semantics. It returns `false` for `nil`, `false`, `0`, and `""` (empty string), and `true` for all other values.
+
+```lua
+-- Basic usage
+if comment?? then
+   print("Comment exists")
+end
+
+-- In expressions
+local greeting = name?? and "Hello, " .. name or "Hello, Guest"
+
+-- With field access and expressions
+if config.timeout?? then ... end
+if (x + y)?? then ... end
+```
+
+As a postfix operator, `??` has high precedence and evaluates before logical operators.
+
+### Ternary Operator
+
+The use of a single `?` can be complemented with a C-style ternary conditional operator `:>` that creates an expression equivalent to an if-then-else statement.
+
+`result = condition ? true_expr :> false_expr`
+
+The full ternary evaluates `condition` using falsey semantics. If truthy, it returns `true_expr`; if falsey, it returns `false_expr`. Only one branch is evaluated to ensure run-time efficiency.
+
+```lua
+local status = user ? "logged in" :> "guest"
+local max = a > b ? a :> b
+local msg = error ? "Error: " .. error :> "Success"
+```
+
+**Notes:**
+- Short-circuit evaluation: only the selected branch is evaluated
+- Precedence: same as `or`, `and`, `?` (lowest priority)
+- Right-associative: `a ? b :> c ? d :> e` parses as `a ? b :> (c ? d :> e)`
+- Use parentheses in expression lists: `local a, b = (cond ? x :> y), z`
+
+---
+
+## Ranges
+
+Fluid provides a dedicated `range` type, implemented as userdata, for expressing numeric intervals.  Ranges are
+primarily used for iteration, slicing and membership tests, and integrate with the language via both constructor
+functions and literal syntax.
+
+Ranges are immutable.  Once created, a range's `start`, `stop`, `step` and `inclusive` properties cannot be modified.
+
+### Range Constructor
+
+The `range()` constructor function creates a range object:
+
+```lua
+local r1 = range(0, 5)                -- Exclusive: 0,1,2,3,4
+local r2 = range(0, 5, true)          -- Inclusive: 0,1,2,3,4,5
+local r3 = range(0, 10, false, 2)     -- Exclusive with step: 0,2,4,6,8
+local r4 = range(10, 0)               -- Reverse: 10,9,8,...,1 (step inferred as -1)
+```
+
+Constructor parameters:
+
+- `range(Start, Stop)`
+  - Creates an exclusive range from `Start` up to, but not including, `Stop`.
+- `range(Start, Stop, Inclusive)`
+  - When `Inclusive` is `true`, the `Stop` value is included.
+- `range(Start, Stop, Inclusive, Step)`
+  - Explicit step value (positive or negative).  `Step` must be a non‑zero integer.
+
+All arguments must be integers (or integer‑valued numbers).  Passing non‑integer or `nil` values will raise an error.
+
+Range properties and helpers:
+
+- `r.start` / `r.stop` / `r.step` / `r.inclusive` — access range parameters.
+- `#r` or `r.length` — number of elements in the range.
+- `range.check(Value)` — returns `true` when `Value` is a range; `false` otherwise.
+
+Ranges report their type as userdata:
+
+```lua
+local r = range(0, 5)
+assert(type(r) is "userdata")
+assert(range.check(r) is true)
+```
+
+### Range Literals
+
+Fluid adds literal syntax for constructing ranges using braces and dot notation:
+
+```lua
+local r1 = {0..5}          -- Exclusive: 0,1,2,3,4
+local r2 = {0...5}         -- Inclusive: 0,1,2,3,4,5
+local r3 = {10..1}         -- Reverse exclusive: 10,9,8,...,2
+local r4 = {5...1}         -- Reverse inclusive: 5,4,3,2,1
+```
+
+Rules:
+
+- `{Start..Stop}` creates an exclusive range.
+- `{Start...Stop}` creates an inclusive range.
+- Reverse ranges (where `Start > Stop`) automatically infer a negative `step`.
+- Negative indices are supported and behave as expected for interval math.
+- Variable references are supported.
+- Expressions are not supported, e.g. `{x+1..y*2}` is invalid.
+
+Literal ranges are fully compatible with the constructor:
+
+```lua
+assert({0..5} is range(0, 5))
+assert({0...5} is range(0, 5, true))
+```
+
+Invalid literal operands (non‑numeric or `nil`) will raise an error at runtime when the underlying `range()` call is
+evaluated.
+
+### Iteration with Ranges
+
+Ranges support Fluid's generic `for` loops via a special iterator protocol.  The recommended style is to use range
+literals directly in the loop header:
+
+```lua
+for i in {1..6} do
+   print(i)       -- 1,2,3,4,5
+end
+
+for i in {1...5} do
+   print(i)       -- 1,2,3,4,5
+end
+
+for i in {5..1} do
+   print(i)       -- 5,4,3,2   (exclusive)
+end
+
+for i in {5...1} do
+   print(i)       -- 5,4,3,2,1 (inclusive)
 end
 ```
 
-Untyped parameters omit the annotation:
+You can also iterate using a range stored in a variable by calling it to obtain the iterator triple:
 
 ```lua
-function mixed(Untyped, Typed:bool)
-   return Untyped, Typed
+local r = {0..5}
+local sum = 0
+for i in r() do
+   sum += i      -- 0+1+2+3+4
 end
 ```
 
-### Supported Type Names
+For constructor‑based ranges, the iterator is obtained in the same way:
 
-|Name|Notes|
-|-|-|
-|`any`|Accepts any type|
-|`nil`|Explicit nil|
-|`num`|Numeric values|
-|`str`|Text strings|
-|`bool`|Boolean values|
-|`table`|Tables and dictionaries|
-|`func`|Callable values|
-|`thread`|Coroutines|
-|`cdata`|FFI data (if FFI is enabled)|
-|`obj`|Parasol objects (userdata)|
+```lua
+for i in range(0, 10, false, 2)() do
+   -- i = 0,2,4,6,8
+end
+```
 
-Unknown type names raise diagnostics during parsing with the `UnknownTypeName` error code.
+### String Slicing with Ranges
+
+Strings support range objects as indices to perform slicing.  Indexing is zero‑based and inclusive of the start
+position; the end index is interpreted according to the range's `inclusive` flag.
+
+```lua
+local s = "Hello, World!"
+
+assert(s[{0..5}]   is "Hello")   -- Exclusive: indices 0..4
+assert(s[{7..12}]  is "World")   -- Exclusive: indices 7..11
+assert(s[{0...4}]  is "Hello")   -- Inclusive: indices 0..4
+assert(s[{-6..-1}] is "World!")  -- Negative indices (always inclusive)
+```
+
+Out‑of‑bounds and empty ranges behave predictably:
+
+- Ranges entirely beyond the string length return an empty string.
+- Exclusive ranges where `start` equals `stop` yield an empty string.
+- Inclusive single‑element ranges return the corresponding character.
+
+### Membership Testing
+
+Fluid extends the `in` operator to work with ranges outside of `for` loops.  Membership tests are implemented in terms
+of the range's `contains` method, and always return a boolean.
+
+```lua
+local r  = {0..10}     -- Exclusive: 0–9
+local ri = {0...10}    -- Inclusive: 0–10
+
+assert(5 in r)
+assert(not (10 in r))  -- 10 excluded
+
+assert(10 in ri)
+assert(not (11 in ri))
+```
+
+`in` can be used anywhere a boolean expression is expected, including conditionals:
+
+```lua
+if 5 in {0..10} then
+   print("in range")
+end
+
+if not (11 in {0..10}) then
+   print("out of range")
+end
+```
+
+Membership tests work with both literal ranges and ranges stored in variables.  The semantics follow the `contains`
+method exactly, including step handling and inclusive/exclusive behaviour.
 
 ---
 
