@@ -26,6 +26,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
 - [Result Management](#result-management)
   - [Blank Identifier](#blank-identifier)
   - [Pipe Operator](#pipe-operator)
+    - [Pipe Iteration with Ranges](#pipe-iteration-with-ranges)
   - [Result Filter Operator](#result-filter-operator)
 - [Deference](#deference)
   - [Defer Statement](#defer-statement)
@@ -39,6 +40,8 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Range Constructor](#range-constructor)
   - [Range Literals](#range-literals)
   - [Iteration with Ranges](#iteration-with-ranges)
+  - [Functional Iteration with each()](#functional-iteration-with-each)
+  - [Functional Range Methods](#functional-range-methods)
   - [String Slicing with Ranges](#string-slicing-with-ranges)
   - [Membership Testing](#membership-testing)
 - [Script Management](#script-management)
@@ -578,6 +581,44 @@ local safe_value = tonumber(arg('value', '50')) |> clamp(0, 100)
 - Right-associative: `a |> b() |> c()` evaluates as `a |> (b() |> c())`
 - For method calls, use full syntax: `obj |> obj:method()` (not `obj |> method()`)
 
+#### Pipe Iteration with Ranges
+
+When the left-hand side of a pipe is a range literal, the pipe automatically iterates, calling the right-hand function for each value:
+
+```lua
+{1..5} |> print           -- Prints 1, 2, 3, 4
+{1...5} |> print          -- Prints 1, 2, 3, 4, 5
+
+-- With anonymous function
+{0..10} |> function(i)
+   if i % 2 is 0 then print(i, 'is even') end
+end
+```
+
+The pipe returns the original range, enabling chaining:
+
+```lua
+{1..10} |> i => log('Processing', i)
+        |> i => validate(i)
+        |> i => store(i)
+```
+
+Return `false` from the callback to terminate early:
+
+```lua
+{1..1000} |> i => do
+   if found_target(i) then
+      print('Found at', i)
+      return false  -- Stop iterating
+   end
+end
+```
+
+**Pipe Iteration Notes:**
+- Only range literals (`{start..stop}`) trigger automatic iteration at parse time
+- For ranges stored in variables, use the `:each()` method directly: `r:each(func)`
+- Chained pipes continue iteration: `{1..5} |> func1 |> func2` calls both functions for each value
+
 ### Result Filter Operator
 
 The result filter operator (`[mask]`) provides selective extraction of return values from multi-value function calls. It uses a prefix bracket syntax with a mask of `_` (drop) and `*` (keep) characters to specify which values to retain.
@@ -1066,8 +1107,7 @@ invoked once for each value in the range:
 
 ```lua
 local sum = 0
-local r = {1..6}
-r:each(function(Value) sum += Value end)
+{1..6}:each(Value => sum += Value)
 -- sum is now 15 (1+2+3+4+5)
 ```
 
@@ -1080,7 +1120,7 @@ The callback can return `false` to terminate iteration early:
 ```lua
 local sum = 0
 local r = {1..100}
-r:each(function(Value)
+r:each(Value => do
    if Value > 5 then return false end
    sum += Value
 end)
@@ -1095,8 +1135,8 @@ The `each()` method returns the original range object, enabling method chaining:
 
 ```lua
 local r = {1..6}
-r:each(function(Value) print(Value) end)
- :each(function(Value) process(Value) end)
+r:each(Value => print(Value))
+ :each(Value => process(Value))
 ```
 
 **Usage with Constructor and Literals**
@@ -1105,11 +1145,170 @@ The `each()` method works with both range literals and constructor-based ranges:
 
 ```lua
 -- With constructor (can chain directly)
-range(0, 10, false, 2):each(function(Value) print(Value) end)
+range(0, 10, false, 2):each(Value => print(Value))
 
 -- With literal (must store in variable first due to parser limitations)
 local r = {0..10}
-r:each(function(Value) print(Value) end)
+r:each(Value => print(Value))
+```
+
+### Functional Range Methods
+
+Ranges provide several functional programming methods for transforming, filtering, and querying data.  These methods
+offer a declarative style for working with numeric sequences.
+
+#### filter(Predicate)
+
+Returns a table containing only values for which the predicate function returns `true`:
+
+```lua
+-- Get even numbers from 1 to 10
+local evens = {1..11}:filter(i => i % 2 is 0)
+-- evens = {2, 4, 6, 8, 10}
+
+-- Filter with more complex logic
+local scores = {0..100}:filter(function(score)
+   return score >= 60 and score <= 80
+end)
+```
+
+#### reduce(Initial, Reducer)
+
+Folds all values in the range into a single accumulated result:
+
+```lua
+-- Sum numbers 1 through 5
+local sum = {1...5}:reduce(0, (acc, i) => acc + i)
+-- sum = 15
+
+-- Calculate factorial of 5
+local factorial = {1...5}:reduce(1, (acc, i) => acc * i)
+-- factorial = 120
+
+-- Build a comma-separated string
+local csv = {1..4}:reduce("", function(acc, i)
+   if acc is "" then return tostring(i) end
+   return acc .. "," .. tostring(i)
+end)
+-- csv = "1,2,3"
+```
+
+#### map(Transform)
+
+Returns a table with each value transformed by the given function:
+
+```lua
+-- Double each value
+local doubled = {1..6}:map(i => i * 2)
+-- doubled = {2, 4, 6, 8, 10}
+
+-- Convert to strings with formatting
+local labels = {1..4}:map(i => "Item " .. tostring(i))
+-- labels = {"Item 1", "Item 2", "Item 3"}
+
+-- Calculate squares
+local squares = {1...5}:map(i => i * i)
+-- squares = {1, 4, 9, 16, 25}
+```
+
+#### take(Count)
+
+Returns a table containing the first `Count` values from the range:
+
+```lua
+-- Get first 3 values
+local first3 = {1..100}:take(3)
+-- first3 = {1, 2, 3}
+
+-- Works with reverse ranges
+local last3 = {10..0}:take(3)
+-- last3 = {10, 9, 8}
+
+-- If count exceeds range length, returns all available values
+local all = {1..4}:take(10)
+-- all = {1, 2, 3}
+```
+
+#### any(Predicate)
+
+Returns `true` if any value in the range satisfies the predicate (short-circuits on first match):
+
+```lua
+-- Check if any value is greater than 5
+local hasLarge = {1..10}:any(i => i > 5)
+-- hasLarge = true
+
+-- Check if any value is negative
+local hasNegative = {0..100}:any(i => i < 0)
+-- hasNegative = false
+
+-- Efficient: stops at first match
+local found = {1..1000000}:any(i => i is 42)
+-- Only checks values 1 through 42
+```
+
+#### all(Predicate)
+
+Returns `true` if all values in the range satisfy the predicate (short-circuits on first failure):
+
+```lua
+-- Check if all values are positive
+local allPositive = {1..10}:all(i => i > 0)
+-- allPositive = true
+
+-- Check if all values are less than 5
+local allSmall = {1..10}:all(i => i < 5)
+-- allSmall = false (fails at 5)
+
+-- Empty ranges return true (vacuous truth)
+local emptyCheck = {5..5}:all(i => false)
+-- emptyCheck = true
+```
+
+#### find(Predicate)
+
+Returns the first value that satisfies the predicate, or `nil` if none found:
+
+```lua
+-- Find first value greater than 5
+local first = {1..10}:find(i => i > 5)
+-- first = 6
+
+-- Find first even number
+local firstEven = {1..10}:find(i => i % 2 is 0)
+-- firstEven = 2
+
+-- Returns nil when not found
+local notFound = {1..10}:find(i => i > 100)
+-- notFound = nil
+
+-- Works with reverse ranges
+local fromEnd = {10..0}:find(i => i < 5)
+-- fromEnd = 4
+```
+
+**Method Return Types:**
+
+| Method | Returns |
+|-|-|
+| `filter()` | Table |
+| `reduce()` | Single value (type depends on reducer) |
+| `map()` | Table |
+| `take()` | Table |
+| `any()` | Boolean |
+| `all()` | Boolean |
+| `find()` | Value or `nil` |
+
+**Note:** Methods that return tables (`filter`, `map`, `take`) cannot be chained with other range methods since tables
+are not ranges.  Use `reduce()` directly on a range for aggregation, or store intermediate results:
+
+```lua
+-- Sum of squares of even numbers from 1 to 20
+local sum = {1..21}:reduce(0, function(acc, i)
+   if i % 2 is 0 then return acc + (i * i) end
+   return acc
+end)
+-- sum = 2^2 + 4^2 + 6^2 + ... + 20^2 = 1540
 ```
 
 ### String Slicing with Ranges
