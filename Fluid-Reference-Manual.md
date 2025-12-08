@@ -23,6 +23,10 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [To-Be-Closed Variables](#to-be-closed-variables)
   - [Safe Navigation Operator](#safe-navigation-operator)
   - [Type Annotations](#type-annotations)
+- [Variable Scoping](#variable-scoping)
+  - [Local Variables](#local-variables)
+  - [Global Variables](#global-variables)
+  - [Migration from Standard Lua](#migration-from-standard-lua)
 - [Result Management](#result-management)
   - [Blank Identifier](#blank-identifier)
   - [Pipe Operator](#pipe-operator)
@@ -135,10 +139,11 @@ The following Lua/LuaJIT features are unsupported or modified:
 - `goto` and `::label::` statements; superceded by `continue`, `break`, `defer`
 - `bit.*` library; replaced with native bitwise operators
 - One-based indexing for tables, strings and arrays; replaced with zero-based indexing
-- select(); replaced with result masks `[_*]`
-- loadstring(); replaced with `load()`
-- dofile(); replaced with `loadFile()`
-- getfenv(), setfenv(), gcinfo(), table.maxn(), unpack()
+- Variables are local by default; use the `global` keyword for globals
+- `select()`; replaced with result masks `[_*]`
+- `loadstring()`; replaced with `load()`
+- `dofile()`; replaced with `loadFile()`
+- `getfenv()`, `setfenv()`, `gcinfo()`, `table.maxn()`, `unpack()`
 
 ### Bitwise Operations
 
@@ -216,12 +221,12 @@ Examples:
 
 ```lua
 -- Comparison and logical operators
-local x = 5
+x = 5
 x⧺                              -- increment
-local name = user ⁇ "Anonymous" -- null coalescing
-local max = a ≥ b ? a ▷ b       -- comparison with ternary
-local msg = "Hello" ‥ " World"  -- concatenation
-local flags = 1 « 4             -- left shift
+name = user ⁇ "Anonymous" -- null coalescing
+max = a ≥ b ? a ▷ b       -- comparison with ternary
+msg = "Hello" ‥ " World"  -- concatenation
+flags = 1 « 4             -- left shift
 
 -- Varargs
 function process(…)
@@ -229,14 +234,14 @@ function process(…)
 end
 
 -- Arithmetic operators
-local result = 10 × 5 ÷ 2         -- 25 (multiplication and division)
-local area = radius × radius × PI -- circle area
+result = 10 × 5 ÷ 2         -- 25 (multiplication and division)
+area = radius × radius × PI -- circle area
 ```
 
 Both ASCII and Unicode forms can be mixed freely in the same source file:
 
 ```lua
-local x = 5 * 3 × 2 ÷ 1 / 2     -- All forms work together
+x = 5 * 3 × 2 ÷ 1 / 2     -- All forms work together
 ```
 
 ### Script Parameters
@@ -267,7 +272,7 @@ Errors and types:
 The `..=` operator appends to an existing string:
 
 ```lua
-local s = 'a'
+s = 'a'
 s ..= 'bc'        -- s is 'abc'
 s ..= tostring(1) -- s is 'abc1'
 ```
@@ -340,7 +345,7 @@ until done
 The `<close>` attribute marks local variables for automatic cleanup via the `__close` metamethod when scope exits.  This is more optimal than manually calling the garbage collector.
 
 ```lua
-local resource <close> = acquire_resource()
+resource <close> = acquire_resource()
 -- resource.__close(resource, nil) called automatically when scope ends
 ```
 
@@ -364,8 +369,8 @@ Values without metatables (`nil`, `false`, strings, numbers) are safely ignored.
 For cleanup that needs to know about errors, check the second argument:
 
 ```lua
-local ok, err = pcall(function()
-   local file <close> = open_file()
+ok, err = pcall(function()
+   file <close> = open_file()
    risky_operation()  -- If this throws, file.__close still runs
 end)
 ```
@@ -393,26 +398,26 @@ If the object is `nil`, the safe navigation operator returns `nil` without attem
 
 ```lua
 -- Safe field access
-local user = nil
-local name = user?.name  -- Returns nil instead of error
+user = nil
+name = user?.name  -- Returns nil instead of error
 
-local user2 = { name = "Alice" }
-local name2 = user2?.name  -- Returns "Alice"
+user2 = { name = "Alice" }
+name2 = user2?.name  -- Returns "Alice"
 
 -- Chaining
-local city = user?.profile?.address?.city  -- Returns nil if any level is nil
+city = user?.profile?.address?.city  -- Returns nil if any level is nil
 
 -- With default values using if-empty operator
-local displayName = user?.name ? "Guest"  -- "Guest" if user or name is nil
+displayName = user?.name ? "Guest"  -- "Guest" if user or name is nil
 
 -- Safe method calls
-local result = obj?.calculate()  -- Returns nil if obj is nil
+result = obj?.calculate()  -- Returns nil if obj is nil
 
 -- Multiple return values preserved
-local a, b = obj?.getTwoValues()  -- Both a and b will be nil if obj is nil
+a, b = obj?.getTwoValues()  -- Both a and b will be nil if obj is nil
 
 -- Safe index access
-local value = table?[key]  -- Returns nil if table is nil
+value = table?[key]  -- Returns nil if table is nil
 ```
 
 ### Integration with Other Operators
@@ -461,6 +466,64 @@ end
 |`obj`|Parasol objects (userdata)|
 
 Unknown type names raise diagnostics during parsing with the `UnknownTypeName` error code.
+
+---
+
+## Variable Scoping
+
+Fluid enforces local-by-default variable scoping, a significant departure from standard Lua where undeclared variables are implicitly global. This design prevents accidental pollution of the global namespace and catches common programming errors at parse time.
+
+### Local Variables
+
+Variables and functions are local by default. Any assignment to an undeclared variable creates a new local in the current scope:
+
+```lua
+counter = 0              -- Creates local 'counter'
+name = "Alice"           -- Creates local 'name'
+bare_var                 -- Invalid, results in an error from the parser
+a, b, c                  -- Invalid: use 'local a, b, c' or an assignment instead
+
+function example()       -- Function is local
+   total = 100           -- Creates local 'total' in function scope
+   counter += 1          -- Error: 'counter' from outer scope not visible here
+end
+```
+
+The `local` keyword remains available for explicit declarations and is required when initialising multiple variables on one line:
+
+```lua
+local a, b, c = 1, 2, 3  -- Multiple locals on one line
+local config             -- Explicit nil initialisation
+```
+
+### Global Variables
+
+To create or access global variables, use the `global` keyword.  It is recommended that global declarations appear before any reference to the variable:
+
+```lua
+global DEBUG_MODE = true
+global APP_VERSION
+
+global function configure()     -- Global function is accessible in the parent context
+   APP_VERSION = "1.0"          -- Assigns to the global
+   global LATE_CREATION = true  -- Valid, but won't exist until this function runs
+   global DEBUG_MODE = false    -- Modifies the original global without shadowing it
+   local DEBUG_MODE = true      -- Valid; this local shadows the global within this scope
+   print(DEBUG_MODE)            -- Prints local 'true'
+end
+```
+
+**Global Functions:**
+
+Declaring a function with the `global` keyword makes it accessible from the parent scope.  This feature is normally
+used in module scripts to expose functions to the caller.
+
+**Global Declaration Rules:**
+
+- `global` declarations must precede any use of the variable name
+- A local can shadow a global with the same name if explicitly marked `local`
+- Global variables are accessible from nested functions without re-declaration
+- The `global` keyword can appear at any scope level, but the variable becomes globally visible
 
 ---
 
@@ -637,7 +700,7 @@ The mask is placed inside square brackets immediately before a function call. Ea
 **Examples:**
 
 ```lua
-local function multi()
+function multi()
    return 1, 2, 3, 4, 5
 end
 
@@ -669,13 +732,13 @@ local x = []multi()                   -- x=nil
 **With Method Calls:**
 
 ```lua
-local obj = {
+obj = {
    method = function(self)
       return 10, 20, 30
    end
 }
 
-local second = [_*]obj:method()       -- second=20
+second = [_*]obj:method()       -- second=20
 ```
 
 **Use Cases:**
@@ -687,7 +750,7 @@ The result filter is particularly useful when:
 
 ```lua
 -- Skip error code, get file content directly
-local content = [_*]file.acRead()
+content = [_*]file.acRead()
 
 -- Get only the second and third return values
 local b, c = [_**_]get_stats()
@@ -710,7 +773,7 @@ The `defer` statement schedules a function to execute when the enclosing scope e
 
 ```lua
 function example()
-   local file = io.open("data.txt")
+   file = io.open("data.txt")
    defer
       file:close()
    end
@@ -722,7 +785,7 @@ end  -- file:close() executes here
 
 ```lua
 function example()
-   local status = "initial"
+   status = "initial"
    defer(s)
       print("Final status: " .. s)
    end(status)
@@ -788,12 +851,12 @@ The expensive computation only occurs if the assertion fails and the message is 
 Fluid automatically infers types from deferred expressions:
 
 ```lua
-local str = <{ 'hello' }>        -- Inferred as string
-local num = <{ 42 }>             -- Inferred as number
-local bool = <{ true }>          -- Inferred as boolean
-local tbl = <{ {} }>             -- Inferred as table
-local result = <{ a + b }>       -- Inferred as number (arithmetic)
-local msg = <{ s .. t }>         -- Inferred as string (concatenation)
+str = <{ 'hello' }>        -- Inferred as string
+num = <{ 42 }>             -- Inferred as number
+bool = <{ true }>          -- Inferred as boolean
+tbl = <{ {} }>             -- Inferred as table
+result = <{ a + b }>       -- Inferred as number (arithmetic)
+msg = <{ s .. t }>         -- Inferred as string (concatenation)
 ```
 
 **Explicit Type Annotation:**
@@ -810,9 +873,9 @@ When type cannot be inferred (such as function calls), use explicit type annotat
 Use `resolve()` to explicitly evaluate a deferred expression:
 
 ```lua
-local lazy = <{ expensive_computation() }>
+lazy = <{ expensive_computation() }>
 -- Later, when you need the value:
-local value = resolve(lazy)
+value = resolve(lazy)
 ```
 
 The `resolve()` function returns non-deferred values unchanged, making it safe to call on any value.
@@ -822,8 +885,8 @@ The `resolve()` function returns non-deferred values unchanged, making it safe t
 Once evaluated, the result is cached in the variable. Subsequent access returns the cached value without re-evaluation:
 
 ```lua
-local count = 0
-local x = <{ count++; count }>
+count = 0
+x = <{ count++; count }>
 print(resolve(x))  -- Prints 1, increments count and caches result back in x
 print(resolve(x))  -- Prints 1 again, uses cached result
 ```
@@ -831,8 +894,8 @@ print(resolve(x))  -- Prints 1 again, uses cached result
 Single-evaluation is a super-power for deferred expressions if used correctly, and offers creative programming opportunities.  For instance:
 
 ```lua
-local glSelf = <obj{ obj.find('self') }> -- Executes once, does nothing if never used.
-local activate_object = <num{ object.acActivate() }>  -- On resolution stores the ERR code permanently
+glSelf = <obj{ obj.find('self') }> -- Executes once, does nothing if never used.
+activate_object = <num{ object.acActivate() }>  -- On resolution stores the ERR code permanently
 ```
 
 
@@ -867,7 +930,7 @@ thunk fetch_user(id):table
    return database.query("SELECT * FROM users WHERE id = ?", id)
 end
 
-local user = fetch_user(123)  -- No database query yet
+user = fetch_user(123)  -- No database query yet
 print(user.name)               -- Query executes here, prints "Fetching user 123"
 print(user.email)              -- Uses cached result, no re-query
 ```
@@ -879,7 +942,7 @@ thunk expensive_report(year):str
    return generate_annual_report(year)  -- Only runs if report is actually used
 end
 
-local report = expensive_report(2024)
+report = expensive_report(2024)
 if user_requested_report then
    print(report)  -- Report generated only when needed
 end
@@ -905,21 +968,21 @@ Fluid adds a `??` operator that extends the falsey semantics of Lua's standard `
 
 ```lua
 -- Standard 'or' vs '??' with zero
-local a = 0 or "default"      -- a is 0 (zero is truthy in Lua)
-local b = 0 ?? "default"       -- b is "default" (zero is falsey in ??)
+a = 0 or "default"      -- a is 0 (zero is truthy in Lua)
+b = 0 ?? "default"       -- b is "default" (zero is falsey in ??)
 
 -- Standard 'or' vs '??' with empty string
-local c = "" or "fallback"     -- c is "" (empty string is truthy in Lua)
-local d = "" ?? "fallback"      -- d is "fallback" (empty string is falsey in ??)
+c = "" or "fallback"     -- c is "" (empty string is truthy in Lua)
+d = "" ?? "fallback"      -- d is "fallback" (empty string is falsey in ??)
 
 -- Chaining
-local value = "" ?? 0 ?? "final"  -- value is "final" (both "" and 0 are falsey)
+value = "" ?? 0 ?? "final"  -- value is "final" (both "" and 0 are falsey)
 
 -- Short-circuit evaluation
-local function expensive()
+function expensive()
    error("Should not be called")
 end
-local result = "valid" ?? expensive()  -- result is "valid", expensive() is never called
+result = "valid" ?? expensive()  -- result is "valid", expensive() is never called
 ```
 
 **If-Empty Conditional Shorthand**
@@ -954,7 +1017,7 @@ if comment?? then
 end
 
 -- In expressions
-local greeting = name?? and "Hello, " .. name or "Hello, Guest"
+greeting = name?? and "Hello, " .. name or "Hello, Guest"
 
 -- With field access and expressions
 if config.timeout?? then ... end
@@ -972,9 +1035,9 @@ The use of a single `?` can be complemented with a C-style ternary conditional o
 The full ternary evaluates `condition` using falsey semantics. If truthy, it returns `true_expr`; if falsey, it returns `false_expr`. Only one branch is evaluated to ensure run-time efficiency.
 
 ```lua
-local status = user ? "logged in" :> "guest"
-local max = a > b ? a :> b
-local msg = error ? "Error: " .. error :> "Success"
+status = user ? "logged in" :> "guest"
+max = a > b ? a :> b
+msg = error ? "Error: " .. error :> "Success"
 ```
 
 **Notes:**
@@ -998,10 +1061,10 @@ Ranges are immutable.  Once created, a range's `start`, `stop`, `step` and `incl
 The `range()` constructor function creates a range object:
 
 ```lua
-local r1 = range(0, 5)                -- Exclusive: 0,1,2,3,4
-local r2 = range(0, 5, true)          -- Inclusive: 0,1,2,3,4,5
-local r3 = range(0, 10, false, 2)     -- Exclusive with step: 0,2,4,6,8
-local r4 = range(10, 0)               -- Reverse: 10,9,8,...,1 (step inferred as -1)
+r1 = range(0, 5)                -- Exclusive: 0,1,2,3,4
+r2 = range(0, 5, true)          -- Inclusive: 0,1,2,3,4,5
+r3 = range(0, 10, false, 2)     -- Exclusive with step: 0,2,4,6,8
+r4 = range(10, 0)               -- Reverse: 10,9,8,...,1 (step inferred as -1)
 ```
 
 Constructor parameters:
@@ -1024,7 +1087,7 @@ Range properties and helpers:
 Ranges report their type as userdata:
 
 ```lua
-local r = range(0, 5)
+r = range(0, 5)
 assert(type(r) is "userdata")
 assert(range.check(r) is true)
 ```
@@ -1034,10 +1097,10 @@ assert(range.check(r) is true)
 Fluid adds literal syntax for constructing ranges using braces and dot notation:
 
 ```lua
-local r1 = {0..5}          -- Exclusive: 0,1,2,3,4
-local r2 = {0...5}         -- Inclusive: 0,1,2,3,4,5
-local r3 = {10..1}         -- Reverse exclusive: 10,9,8,...,2
-local r4 = {5...1}         -- Reverse inclusive: 5,4,3,2,1
+r1 = {0..5}          -- Exclusive: 0,1,2,3,4
+r2 = {0...5}         -- Inclusive: 0,1,2,3,4,5
+r3 = {10..1}         -- Reverse exclusive: 10,9,8,...,2
+r4 = {5...1}         -- Reverse inclusive: 5,4,3,2,1
 ```
 
 Rules:
@@ -1085,8 +1148,8 @@ end
 You can also iterate using a range stored in a variable by calling it to obtain the iterator triple:
 
 ```lua
-local r = {0..5}
-local sum = 0
+r = {0..5}
+sum = 0
 for i in r() do
    sum += i      -- 0+1+2+3+4
 end
@@ -1106,7 +1169,7 @@ Ranges provide an `each()` method for functional-style iteration.  The method ac
 invoked once for each value in the range:
 
 ```lua
-local sum = 0
+sum = 0
 {1..6}:each(Value => sum += Value)
 -- sum is now 15 (1+2+3+4+5)
 ```
@@ -1118,8 +1181,8 @@ The callback receives a single argument: the current value in the iteration sequ
 The callback can return `false` to terminate iteration early:
 
 ```lua
-local sum = 0
-local r = {1..100}
+sum = 0
+r = {1..100}
 r:each(Value => do
    if Value > 5 then return false end
    sum += Value
@@ -1134,7 +1197,7 @@ Returning `true` or `nil` (no return) continues iteration normally.
 The `each()` method returns the original range object, enabling method chaining:
 
 ```lua
-local r = {1..6}
+r = {1..6}
 r:each(Value => print(Value))
  :each(Value => process(Value))
 ```
@@ -1148,7 +1211,7 @@ The `each()` method works with both range literals and constructor-based ranges:
 range(0, 10, false, 2):each(Value => print(Value))
 
 -- With literal (must store in variable first due to parser limitations)
-local r = {0..10}
+r = {0..10}
 r:each(Value => print(Value))
 ```
 
@@ -1163,11 +1226,11 @@ Returns a table containing only values for which the predicate function returns 
 
 ```lua
 -- Get even numbers from 1 to 10
-local evens = {1..11}:filter(i => i % 2 is 0)
+evens = {1..11}:filter(i => i % 2 is 0)
 -- evens = {2, 4, 6, 8, 10}
 
 -- Filter with more complex logic
-local scores = {0..100}:filter(function(score)
+scores = {0..100}:filter(function(score)
    return score >= 60 and score <= 80
 end)
 ```
@@ -1178,15 +1241,15 @@ Folds all values in the range into a single accumulated result:
 
 ```lua
 -- Sum numbers 1 through 5
-local sum = {1...5}:reduce(0, (acc, i) => acc + i)
+sum = {1...5}:reduce(0, (acc, i) => acc + i)
 -- sum = 15
 
 -- Calculate factorial of 5
-local factorial = {1...5}:reduce(1, (acc, i) => acc * i)
+factorial = {1...5}:reduce(1, (acc, i) => acc * i)
 -- factorial = 120
 
 -- Build a comma-separated string
-local csv = {1..4}:reduce("", function(acc, i)
+csv = {1..4}:reduce("", function(acc, i)
    if acc is "" then return tostring(i) end
    return acc .. "," .. tostring(i)
 end)
@@ -1199,15 +1262,15 @@ Returns a table with each value transformed by the given function:
 
 ```lua
 -- Double each value
-local doubled = {1..6}:map(i => i * 2)
+doubled = {1..6}:map(i => i * 2)
 -- doubled = {2, 4, 6, 8, 10}
 
 -- Convert to strings with formatting
-local labels = {1..4}:map(i => "Item " .. tostring(i))
+labels = {1..4}:map(i => "Item " .. tostring(i))
 -- labels = {"Item 1", "Item 2", "Item 3"}
 
 -- Calculate squares
-local squares = {1...5}:map(i => i * i)
+squares = {1...5}:map(i => i * i)
 -- squares = {1, 4, 9, 16, 25}
 ```
 
@@ -1217,15 +1280,15 @@ Returns a table containing the first `Count` values from the range:
 
 ```lua
 -- Get first 3 values
-local first3 = {1..100}:take(3)
+first3 = {1..100}:take(3)
 -- first3 = {1, 2, 3}
 
 -- Works with reverse ranges
-local last3 = {10..0}:take(3)
+last3 = {10..0}:take(3)
 -- last3 = {10, 9, 8}
 
 -- If count exceeds range length, returns all available values
-local all = {1..4}:take(10)
+all = {1..4}:take(10)
 -- all = {1, 2, 3}
 ```
 
@@ -1235,15 +1298,15 @@ Returns `true` if any value in the range satisfies the predicate (short-circuits
 
 ```lua
 -- Check if any value is greater than 5
-local hasLarge = {1..10}:any(i => i > 5)
+hasLarge = {1..10}:any(i => i > 5)
 -- hasLarge = true
 
 -- Check if any value is negative
-local hasNegative = {0..100}:any(i => i < 0)
+hasNegative = {0..100}:any(i => i < 0)
 -- hasNegative = false
 
 -- Efficient: stops at first match
-local found = {1..1000000}:any(i => i is 42)
+found = {1..1000000}:any(i => i is 42)
 -- Only checks values 1 through 42
 ```
 
@@ -1253,15 +1316,15 @@ Returns `true` if all values in the range satisfy the predicate (short-circuits 
 
 ```lua
 -- Check if all values are positive
-local allPositive = {1..10}:all(i => i > 0)
+allPositive = {1..10}:all(i => i > 0)
 -- allPositive = true
 
 -- Check if all values are less than 5
-local allSmall = {1..10}:all(i => i < 5)
+allSmall = {1..10}:all(i => i < 5)
 -- allSmall = false (fails at 5)
 
 -- Empty ranges return true (vacuous truth)
-local emptyCheck = {5..5}:all(i => false)
+emptyCheck = {5..5}:all(i => false)
 -- emptyCheck = true
 ```
 
@@ -1271,19 +1334,19 @@ Returns the first value that satisfies the predicate, or `nil` if none found:
 
 ```lua
 -- Find first value greater than 5
-local first = {1..10}:find(i => i > 5)
+first = {1..10}:find(i => i > 5)
 -- first = 6
 
 -- Find first even number
-local firstEven = {1..10}:find(i => i % 2 is 0)
+firstEven = {1..10}:find(i => i % 2 is 0)
 -- firstEven = 2
 
 -- Returns nil when not found
-local notFound = {1..10}:find(i => i > 100)
+notFound = {1..10}:find(i => i > 100)
 -- notFound = nil
 
 -- Works with reverse ranges
-local fromEnd = {10..0}:find(i => i < 5)
+fromEnd = {10..0}:find(i => i < 5)
 -- fromEnd = 4
 ```
 
@@ -1304,7 +1367,7 @@ are not ranges.  Use `reduce()` directly on a range for aggregation, or store in
 
 ```lua
 -- Sum of squares of even numbers from 1 to 20
-local sum = {1..21}:reduce(0, function(acc, i)
+sum = {1..21}:reduce(0, function(acc, i)
    if i % 2 is 0 then return acc + (i * i) end
    return acc
 end)
@@ -1317,7 +1380,7 @@ Strings support range objects as indices to perform slicing.  Indexing is zero�
 position; the end index is interpreted according to the range's `inclusive` flag.
 
 ```lua
-local s = "Hello, World!"
+s = "Hello, World!"
 
 assert(s[{0..5}]   is "Hello")   -- Exclusive: indices 0..4
 assert(s[{7..12}]  is "World")   -- Exclusive: indices 7..11
@@ -1337,8 +1400,8 @@ Fluid extends the `in` operator to work with ranges outside of `for` loops.  Mem
 of the range's `contains` method, and always return a boolean.
 
 ```lua
-local r  = {0..10}     -- Exclusive: 0–9
-local ri = {0...10}    -- Inclusive: 0–10
+r  = {0..10}     -- Exclusive: 0–9
+ri = {0...10}    -- Inclusive: 0–10
 
 assert(5 in r)
 assert(not (10 in r))  -- 10 excluded
@@ -1383,7 +1446,7 @@ The `require` statement will load a Fluid language file from the `scripts:` volu
 The chosen library may return a table as an interface - a practice we recommend as it allows the client to define the namespace and avoid conflicts with program variables.  E.g.
 
 ```lua
-local mylib = require 'mylibrary'
+mylib = require 'mylibrary'
 mylib.doSomething()
 ```
 
@@ -1427,7 +1490,7 @@ The message parameter is automatically treated as a deferred expression, so any 
 Incoming parameters are returned without modification, allowing check() to operate seamlessly in function call chains.  Example:
 
 ```lua
-local err, bytes_read = check(file.acRead(file, buffer))
+err, bytes_read = check(file.acRead(file, buffer))
 ```
 
 The following `ERR` codes will not raise an exception: `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`
@@ -1471,7 +1534,7 @@ end)
 Calling `catch()` without an exception handler will handle the exception silently and return the Exception table for further inspection, or `nil` if the calls was successful:
 
 ```
-local exception, result = catch(function()
+exception, result = catch(function()
     -- Code to execute
     return 'success'
 end)
@@ -1499,7 +1562,7 @@ The module interface provides a means for Fluid programs to communicate with Par
 
 Calling `mod.load()` returns the function table for the requested module, allowing calls to be made to its functions.  For instance:
 
-`local err, x, y = mGfx.getCursorPos()`
+`err, x, y = mGfx.getCursorPos()`
 
 Notice that Fluid is capable of returning multiple results if a function has declared more than one return value.  Typically the first value will be an `ERR` code.
 
@@ -1551,7 +1614,7 @@ The first result is an `ERR` code.  The `ListMemory` result is stored in the var
 
 In Fluid, pointer results are dropped from function specifications because writing to pointer buffers is risky.  Instead, these parameters are handled internally and their values are returned as part of the result set.  The following example shows how to call `ListMemory()` in Fluid:
 
-`local err, list = mSys.ListMemory(0)`
+`err, list = mSys.ListMemory(0)`
 
 Some functions like the above can return allocated memory or some other form of temporary resource.  These are normally marked as such in the function definition, which allows the garbage collector to automatically remove it once its references have been reduced to zero.  Remember to use `local` wherever possible to clean up resources that have gone out of scope.
 
@@ -1733,8 +1796,8 @@ If a Fluid script is utilising threads, synchronisation can be an important issu
 
 ```lua
 function testSignals()
-   local signal_a = obj.new('xml', { flags='NEW' })
-   local signal_b = obj.new('xml', { flags='NEW' })
+   signal_a = obj.new('xml', { flags='NEW' })
+   signal_b = obj.new('xml', { flags='NEW' })
 
    -- Note that the thread code is parsed as a string and can't see any variables without a call to obj.find().
    -- The termination handler on the other hand has access to signal the objects directly.
@@ -1748,9 +1811,9 @@ function testSignals()
       signal_b.acSignal()
    end)
 
-   local proc = processing.new({ timeout=1.0, signals = { signal_a, signal_b } })
+   proc = processing.new({ timeout=1.0, signals = { signal_a, signal_b } })
    msg('Sleeping....')
-   local err = proc.sleep()
+   err = proc.sleep()
    assert(err is ERR_Okay, "Unexpected error: " .. mSys.GetErrorMsg(err))
 end
 ```
@@ -1771,12 +1834,12 @@ Using `flush()` is rarely necessary expect in special circumstances.  For instan
 
 The `task()` function returns a Fluid object that references the current task:
 
-`local currentTask = processing.task()`
+`currentTask = processing.task()`
 
 This function provides access to the task object representing your script's execution context. The returned object can be used to modify task properties such as process priority, which is useful for applications requiring consistent performance:
 
 ```lua
-local task = processing.task()
+task = processing.task()
 if task then
    task.set('Priority', 15)  -- Set high priority for time-critical operations
 end
@@ -2011,10 +2074,10 @@ The `Pattern` is a string containing the regular expression pattern to compile. 
 
 ```lua
 -- Simple pattern
-local digits = regex.new('\\d+')
+digits = regex.new('\\d+')
 
 -- Case insensitive pattern
-local email = regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}', regex.ICASE)
+email = regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}', regex.ICASE)
 ```
 
 If the provided pattern is invalid, an error will be raised.  For this reason it is advisable to use `catch()` when creating regex objects that use untested patterns, e.g. from user input.
@@ -2052,9 +2115,9 @@ The following flags can be used with the optional `flags` parameter in `test()`,
 Example usage:
 
 ```lua
-local wordRegex = regex.new('\\w+')
+wordRegex = regex.new('\\w+')
 -- Replace only the first word
-local result = wordRegex.replace('hello world', 'goodbye', regex.REPLACE_FIRST_ONLY)
+result = wordRegex.replace('hello world', 'goodbye', regex.REPLACE_FIRST_ONLY)
 -- Result: 'goodbye world'
 ```
 
@@ -2067,7 +2130,7 @@ Use the `test()` method to perform boolean pattern matching:
 This returns `true` if the pattern matches anywhere in the text, `false` otherwise.
 
 ```lua
-local phoneRegex = regex.new('\\d{3}-\\d{3}-\\d{4}')
+phoneRegex = regex.new('\\d{3}-\\d{3}-\\d{4}')
 if phoneRegex.test(userInput) then
    print('Valid phone number format')
 end
@@ -2082,8 +2145,8 @@ Use the `match()` method to perform a whole-string match and return capture grou
 Returns a table containing the full match and any capture groups, or `nil` if no match is found. Array indices start at 1 (full match), with capture groups at indices 2, 3, etc.
 
 ```lua
-local urlRegex = regex.new('(https?)://([^/]+)(.*)')
-local matches = urlRegex.match('https://example.com/path')
+urlRegex = regex.new('(https?)://([^/]+)(.*)')
+matches = urlRegex.match('https://example.com/path')
 -- matches[1] = 'https://example.com/path' (full match)
 -- matches[2] = 'https' (first capture group)
 -- matches[3] = 'example.com' (second capture group)
@@ -2099,8 +2162,8 @@ Use the `search()` method to find all matches in the text:
 Returns a table where each element is a match table (as returned by `match()`), or `nil` if no matches are found.
 
 ```lua
-local wordRegex = regex.new('(\\w+)')
-local allWords = wordRegex.search('hello world test')
+wordRegex = regex.new('(\\w+)')
+allWords = wordRegex.search('hello world test')
 -- allWords[1][1] = 'hello', allWords[1][2] = 'hello'
 -- allWords[2][1] = 'world', allWords[2][2] = 'world'
 -- allWords[3][1] = 'test', allWords[3][2] = 'test'
@@ -2115,8 +2178,8 @@ Use the `replace()` method to replace all occurrences of a pattern:
 Replacement strings support backreferences using `$1`, `$2`, etc., to reference capture groups.
 
 ```lua
-local phoneRegex = regex.new('(\\d{3})-(\\d{3})-(\\d{4})')
-local formatted = phoneRegex.replace('555-123-4567', '($1) $2-$3')
+phoneRegex = regex.new('(\\d{3})-(\\d{3})-(\\d{4})')
+formatted = phoneRegex.replace('555-123-4567', '($1) $2-$3')
 -- Result: '(555) 123-4567'
 ```
 
@@ -2129,8 +2192,8 @@ Use the `split()` method to split text using the regex pattern as a delimiter:
 Returns a table containing the split parts (empty strings are excluded).
 
 ```lua
-local csvRegex = regex.new('\\s*,\\s*')
-local fields = csvRegex.split('apple, banana,  cherry')
+csvRegex = regex.new('\\s*,\\s*')
+fields = csvRegex.split('apple, banana,  cherry')
 -- fields[1] = 'apple', fields[2] = 'banana', fields[3] = 'cherry'
 ```
 
@@ -2143,7 +2206,7 @@ Compiled regex objects provide the following read-only properties:
 - `error`: Error message if compilation failed (only available in internal error states)
 
 ```lua
-local myregex = regex.new('\\d+')
+myregex = regex.new('\\d+')
 print('Pattern: ' .. myregex.pattern)
 print('Flags: ' .. myregex.flags)
 ```
@@ -2152,7 +2215,7 @@ print('Flags: ' .. myregex.flags)
 
 ```lua
 local myregex
-local err = catch(function()
+err = catch(function()
    myregex = regex.new('[invalid')
 end)
 if err then
@@ -2166,7 +2229,7 @@ Regex objects are compiled once and can be reused many times, making them signif
 
 ```lua
 -- Efficient: compile once, use many times
-local emailValidator = regex.new('^[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$')
+emailValidator = regex.new('^[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$')
 for _, email in ipairs(emailList) do
    if emailValidator.test(email) then
       processEmail(email)
