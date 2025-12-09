@@ -920,7 +920,7 @@ thunk name(params):type
 end
 ```
 
-The `thunk` keyword declares a function that, when called, captures its arguments and returns a deferred value. The body is not executed until the result is accessed through an operation or explicitly resolved.
+The `thunk` keyword declares a function that, when called, is primed by capturing its arguments and returns a deferred value. The body is not executed until the result is accessed through a read operation or explicitly resolved.
 
 **Example - Lazy Database Query:**
 
@@ -930,9 +930,9 @@ thunk fetch_user(id):table
    return database.query("SELECT * FROM users WHERE id = ?", id)
 end
 
-user = fetch_user(123)  -- No database query yet
-print(user.name)               -- Query executes here, prints "Fetching user 123"
-print(user.email)              -- Uses cached result, no re-query
+user = fetch_user(123)  -- Function primed in user and not executed yet
+print(user.name)        -- Query executes here, prints "Fetching user 123"
+print(user.email)       -- Uses cached result, no re-query
 ```
 
 **Example - Conditional Computation:**
@@ -942,11 +942,26 @@ thunk expensive_report(year):str
    return generate_annual_report(year)  -- Only runs if report is actually used
 end
 
-report = expensive_report(2024)
+report = expensive_report(2024) -- Store reference to thunk with 2024 parameter value
 if user_requested_report then
    print(report)  -- Report generated only when needed
 end
 ```
+
+**Anonymous Thunks:**
+
+Anonymous thunks can skip the invocation process if they are parameterless:
+
+```
+local isAvailable = thunk():bool -- Prepare isAvailable without executing the body
+   -- Do something --
+   return true
+end
+
+print(isAvailable) -- Resolved and cached here, no need to prime with isAvailable()
+```
+
+If one or more parameters are specified in the thunk signature then this feature does not apply.
 
 **Key Characteristics:**
 
@@ -1571,7 +1586,7 @@ For consistency, we use a set of commonly named global variables to store module
 |Module|Global Name|
 |-|-|
 |audio|mAudio|
-|code|mSys|
+|core|mSys|
 |display|mGfx|
 |font|mFont|
 |network|mNet|
