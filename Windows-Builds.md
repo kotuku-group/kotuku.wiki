@@ -2,7 +2,7 @@ On Windows you can choose between a Visual Studio (MSVC) build or a GCC build en
 
 ## Visual Studio
 
-If you opt to install the full [Visual Studio C++](https://visualstudio.microsoft.com/vs/features/cplusplus/) suite from Microsoft, it will do most of the heavy lifting for you.  Open the parasol folder from VS and it will auto-detect Parasol's CMake files.  We recommend adding `-j 8` to the cmake "Build command arguments" input box for faster builds.
+If you opt to install the full [Visual Studio C++](https://visualstudio.microsoft.com/vs/features/cplusplus/) suite from Microsoft, it will do most of the heavy lifting for you.  Open the parasol folder from VS and it will auto-detect Parasol's CMake files.  We recommend adding `--parallel` to the cmake "Build command arguments" input box for faster builds.
 
 Once built, VS can run Fluid scripts using the `parasol.exe` program.  The `.vs/launch.vs.json` file manages launch configuration, and a working example is included below.
 
@@ -30,7 +30,7 @@ Using PowerShell you should cd to the Parasol Framework folder and run cmake for
 cmake -S . -B visual-studio -DCMAKE_INSTALL_PREFIX=local -DBUILD_DEFS=OFF -DPARASOL_STATIC=ON
 ```
 
-To compile a release build, run `cmake --build visual-studio -j 8 --config Release`.
+To compile a release build, run `cmake --build visual-studio --parallel --config Release`.
 
 To install a release build to the local folder, run `cmake --install visual-studio --config Release`.
 
@@ -51,7 +51,7 @@ From the Parasol Framework folder, the following will configure the build proces
 
 ```
 cmake -S . -B release -DCMAKE_BUILD_TYPE=Release -G"MinGW Makefiles"
-cmake --build release -j 8 -- -O
+cmake --build release --parallel -- -O
 cmake --install release
 ```
 
@@ -59,6 +59,6 @@ If you need to use GDB to debug the framework then the following would suffice. 
 
 ```
 cmake -S . -B debug -DCMAKE_BUILD_TYPE=Debug -G"MinGW Makefiles" -DCMAKE_INSTALL_PREFIX=local -DBUILD_DEFS=OFF
-cmake --build debug -j 8 -- -O
+cmake --build debug --parallel -- -O
 cmake --install debug
 ```

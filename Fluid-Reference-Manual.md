@@ -89,7 +89,12 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [array.getstring()](#arraygetstring)
   - [array.copy()](#arraycopy)
 - [Logging](#logging)
-  - [Event Subsystem](#event-subsystem)
+- [Annotations](#annotations)
+  - [Annotation Syntax](#annotation-syntax)
+  - [Standard Annotations](#standard-annotations)
+  - [Test Framework Annotations](#test-framework-annotations)
+  - [debug.anno Interface](#debuganno-interface)
+- [Event Subsystem](#event-subsystem)
 - [Credits](#credits)
 
 ### Further Reading
@@ -2310,7 +2315,265 @@ If the log-level is not high enough to display the message, the call is silently
 
 ---
 
-### Event Subsystem
+## Annotations
+
+Fluid supports function annotations that attach metadata to functions at parse time. Annotations provide a declarative way to mark functions with attributes that can be queried at runtime, enabling features like test discovery, deprecation warnings, and capability requirements.
+
+### Annotation Syntax
+
+Annotations use the `@` prefix and are placed immediately before a function declaration:
+
+```lua
+@AnnotationName
+function myFunction()
+   -- function body
+end
+```
+
+Annotations can include named arguments in parentheses:
+
+```lua
+@Test(name="My Test Case", timeout=5)
+function testSomething()
+   -- test body
+end
+```
+
+**Supported Argument Types:**
+
+|Type|Example|
+|-|-|
+|String|`name="Test Name"`|
+|Number|`timeout=5.0`, `priority=1`|
+|Boolean|`enabled=true`, `network=false`|
+|Array|`labels=["unit", "smoke", "critical"]`|
+|Bare Identifier|`deprecated` (equivalent to `deprecated=true`)|
+
+**Multiple Annotations:**
+
+Multiple annotations can be stacked on a single function:
+
+```lua
+@Test(name="Network Test")
+@Requires(network=true)
+function testNetworkFeature()
+   -- test body
+end
+```
+
+Annotations can also be placed on the same line using semicolons:
+
+```lua
+@BeforeEach; @Requires(network=true)
+function setupNetwork()
+   -- setup body
+end
+```
+
+**Function Types:**
+
+Annotations work with all function declaration styles:
+
+```lua
+-- Regular functions
+@Test
+function regularFunc() end
+
+-- Local functions
+@Test
+local function localFunc() end
+
+-- Global functions
+@Test
+global function globalFunc() end
+
+-- Thunk functions
+@Test
+thunk thunkFunc()
+   return "value"
+end
+```
+
+### Standard Annotations
+
+The following annotations are recommended for general-purpose code organisation:
+
+|Annotation|Arguments|Description|
+|-|-|-|
+|`@Deprecated`|`message:str`, `since:str`|Marks a function as deprecated. Tools may emit warnings when deprecated functions are called.|
+|`@Override`|(none)|Indicates that a function overrides a parent implementation. Useful for documentation and tooling.|
+|`@SuppressWarnings`|`<flags>`|Suppresses specific warnings. Flags are bare identifiers: `@SuppressWarnings(unused, deprecated)`|
+
+**Examples:**
+
+```lua
+@Deprecated(message="Use newApi() instead", since="2.0")
+function oldApi()
+   return newApi()
+end
+
+@Override
+function customBehaviour()
+   -- Override parent implementation
+end
+
+@SuppressWarnings(unused, experimental)
+function internalHelper()
+   -- Implementation
+end
+```
+
+### Test Framework Annotations
+
+The Flute test framework recognises the following annotations for test discovery and configuration:
+
+|Annotation|Arguments|Description|
+|-|-|-|
+|`@Test`|`name:str`, `timeout:num`, `priority:num`, `labels:array`|Marks a function as a test case|
+|`@BeforeEach`|(none)|Runs before each test in the file|
+|`@AfterEach`|(none)|Runs after each test in the file|
+|`@BeforeAll`|(none)|Runs once before all tests in the file|
+|`@AfterAll`|(none)|Runs once after all tests in the file|
+|`@Disabled`|`reason:str`|Skips the test with an optional reason|
+|`@Requires`|`display:bool`, `network:bool`, `audio:bool`|Specifies runtime requirements; test is skipped if requirements are not met|
+
+**Test Argument Reference:**
+
+|Argument|Type|Default|Description|
+|-|-|-|-|
+|`name`|string|function name|Display name for the test|
+|`timeout`|number|3.0|Maximum execution time in seconds|
+|`priority`|number|0|Execution order (lower runs first)|
+|`labels`|array|`[]`|Tags for filtering tests (e.g., `["unit", "smoke"]`)|
+
+**Requirements Reference:**
+
+|Requirement|Description|
+|-|-|
+|`display`|Requires working display module|
+|`network`|Requires working network module|
+|`audio`|Requires working audio module|
+|`ssl`|Requires SSL to be built-in to network module|
+
+**Examples:**
+
+```lua
+@Test(name="User Login", labels=["integration", "auth"])
+@Requires(network=true)
+function testUserLogin()
+   -- Test implementation
+end
+
+@BeforeEach
+function setupTestEnvironment()
+   -- Runs before each test
+end
+
+@Disabled(reason="Pending implementation")
+@Test
+function testFutureFeature()
+   -- Will be skipped
+end
+```
+
+### debug.anno Interface
+
+The `debug.anno` interface provides programmatic access to function annotations at runtime.
+
+#### debug.anno.set(func, annotations, [source], [name])
+
+Registers annotations for a function. Returns the created entry table.
+
+**Parameters:**
+
+|Parameter|Type|Description|
+|-|-|-|
+|`func`|function|The function to annotate|
+|`annotations`|string or table|Annotation data (see below)|
+|`source`|string|Source file path (default: `"<runtime>"`)|
+|`name`|string|Function name (default: inferred or `"<anonymous>"`)|
+
+**Annotation Formats:**
+
+*Table format:*
+```lua
+debug.anno.set(myFunc, {
+   { name = "Test", args = { name = "My Test", labels = { "unit" } } },
+   { name = "Requires", args = { network = true } }
+}, "myfile.fluid", "myFunc")
+```
+
+*String format (parsed):*
+```lua
+debug.anno.set(myFunc, '@Test(name="My Test"); @Requires(network=true)')
+```
+
+**Returns:** Entry table with fields:
+- `name`: Function name
+- `source`: Source file path
+- `annotations`: Array of annotation tables
+
+#### debug.anno.get(func)
+
+Retrieves the annotation entry for a function.
+
+**Parameters:**
+
+|Parameter|Type|Description|
+|-|-|-|
+|`func`|function|The function to query|
+
+**Returns:** Entry table if the function is annotated, `nil` otherwise.
+
+```lua
+@Test(name="Example")
+function exampleFunc() end
+
+entry = debug.anno.get(exampleFunc)
+if entry then
+   print("Function: " .. entry.name)
+   print("Source: " .. entry.source)
+   for i, anno in ipairs(entry.annotations) do
+      print("Annotation: " .. anno.name)
+   end
+end
+```
+
+#### debug.anno.list()
+
+Returns a shallow copy of all registered annotations.
+
+**Returns:** Table mapping function references to their entry tables.
+
+```lua
+all = debug.anno.list()
+for func, entry in pairs(all) do
+   print(entry.name .. " has " .. #entry.annotations .. " annotations")
+end
+```
+
+**Entry Table Structure:**
+
+```lua
+{
+   name = "functionName",           -- Function name
+   source = "path/to/file.fluid",   -- Source file
+   annotations = {                  -- Array of annotations
+      {
+         name = "Test",             -- Annotation name
+         args = {                   -- Named arguments
+            name = "Test Name",
+            timeout = 5,
+            labels = { "unit", "smoke" }
+         }
+      }
+   }
+}
+```
+
+---
+
+## Event Subsystem
 
 Fluid programs can receive system-wide events whenever they are broadcast.  Two functions are provided for the purpose of event management.  The first is subscribeEvent(), which will connect a Fluid function to a specific event:
 
