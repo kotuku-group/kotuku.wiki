@@ -227,11 +227,11 @@ Examples:
 ```lua
 -- Comparison and logical operators
 x = 5
-x⧺                              -- increment
-name = user ⁇ "Anonymous" -- null coalescing
-max = a ≥ b ? a ▷ b       -- comparison with ternary
-msg = "Hello" ‥ " World"  -- concatenation
-flags = 1 « 4             -- left shift
+x⧺                          -- increment
+name  = user ⁇ "Anonymous"  -- null coalescing
+max   = a ≥ b ? a ▷ b       -- comparison with ternary
+msg   = "Hello" ‥ " World"  -- concatenation
+flags = 1 « 4               -- left shift
 
 -- Varargs
 function process(…)
@@ -1572,11 +1572,9 @@ end
 
 In all other cases the `ERR` code is returned by default.
 
-Be aware that the scope of catch runs deep, and extends into any functions that are called.  Using `catch()` over a broad section of code is considered mis-use, and can lead to unexpected confusion.  Consider using `xpcall()` instead when broad exception handling is desired.
-
-The following `ERR` codes are _not_ treated as exceptions:
-
-`Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`.
+**Import Notes:**
+- For catching `ERR` codes predictably, the scope of the catch does not extend to any sub-routines that are called.  This rule does not affect regular exceptions.
+- The following `ERR` codes are _not_ treated as exceptions: `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`.
 
 ---
 
