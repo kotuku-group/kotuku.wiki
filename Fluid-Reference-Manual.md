@@ -328,7 +328,7 @@ Arrow bodies bind loosely, so the expression after `=>` extends as far right as 
 Fluid adds a `continue` statement for all loop forms:
 
 ```lua
-for i = 1, 10 do
+for {1..10} do
   if i % 2 is 0 then continue end
   -- odd numbers only
 end
@@ -1139,13 +1139,11 @@ assert({0..5} is range(0, 5))
 assert({0...5} is range(0, 5, true))
 ```
 
-Invalid literal operands (non‑numeric or `nil`) will raise an error at runtime when the underlying `range()` call is
-evaluated.
+Invalid literal operands (non‑numeric or `nil`) will raise an error at runtime when the underlying `range()` call is evaluated.
 
 ### Iteration with Ranges
 
-Ranges support Fluid's generic `for` loops via a special iterator protocol.  The recommended style is to use range
-literals directly in the loop header:
+Ranges support Fluid's generic `for` loops via a special iterator protocol.  The recommended style is to use range literals directly in the loop header:
 
 ```lua
 for i in {1..6} do
@@ -1162,6 +1160,14 @@ end
 
 for i in {5...1} do
    print(i)       -- 5,4,3,2,1 (inclusive)
+end
+```
+
+Anonymous loops omit the need for a variable store:
+
+```
+for {0..10} do
+   count++
 end
 ```
 
