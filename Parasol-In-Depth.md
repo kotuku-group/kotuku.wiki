@@ -340,9 +340,9 @@ A field must always be associated with a type so that its size can be determined
 |:-|:-|
 |BYTE|Field is an 8-bit integer.|
 |WORD|Field is a 16-bit integer.|
-|LONG|Field is a 32-bit integer.|
+|INT|Field is a 32-bit integer.|
 |DOUBLE|Field is a 64-bit float.|
-|LARGE|Field is a 64-bit integer.|
+|INT64|Field is a 64-bit integer.|
 |POINTER|Field is an address pointer.|
 |OBJECT|Field points to an object.|
 |OBJECTID|Field refers to an object UID.|

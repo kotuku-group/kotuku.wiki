@@ -3,7 +3,7 @@ The JSON API provides encoding and decoding functionality for moving data betwee
 The API can be loaded with the line:
 
 ```lua
-require 'json'
+js = require 'json'
 ```
 
 ## json.encode()

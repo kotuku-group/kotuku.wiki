@@ -20,7 +20,7 @@ The simplest defer schedules a function to execute when the current scope exits:
 
 ```lua
 function processFile()
-   local file = obj.new('file', { path='data.txt' })
+   file = obj.new('file', { path='data.txt' })
 
    defer
       print('Closing file')
@@ -28,7 +28,7 @@ function processFile()
    end
 
    -- Work with file
-   local content = file.acRead()
+   content = file.acRead()
    print('Processing: ' .. content)
 end
 -- Output:
@@ -69,17 +69,17 @@ This LIFO ordering matches the natural resource acquisition pattern - resources 
 
 ```lua
 function acquireResources()
-   local db = connectDatabase()
+   db = connectDatabase()
    defer
       db:disconnect()
    end
 
-   local file = openFile('log.txt')
+   file = openFile('log.txt')
    defer
       file:close()
    end
 
-   local lock = acquireLock()
+   lock = acquireLock()
    defer
       lock:release()
    end
@@ -99,7 +99,7 @@ When defer has no arguments, it captures variables as **upvalues** - the deferre
 
 ```lua
 function demonstrateUpvalues()
-   local status = 'initial'
+   status = 'initial'
 
    defer
       print('Status: ' .. status)  -- Captures 'status' as upvalue
@@ -119,7 +119,7 @@ When defer receives arguments via `end(...)`, those values are **snapshotted** a
 
 ```lua
 function demonstrateSnapshot()
-   local status = 'initial'
+   status = 'initial'
 
    defer(s)
       print('Status: ' .. s)  -- 's' is snapshotted
@@ -142,7 +142,7 @@ The argument `s` receives the value of `status` **at the time defer was register
 
 ```lua
 function simpleFileCleanup()
-   local file = obj.new('file', { path='data.txt' })
+   file = obj.new('file', { path='data.txt' })
 
    defer
       file.acFree()  -- Object reference won't change
@@ -159,11 +159,11 @@ end
 
 ```lua
 function trackOperationDuration()
-   local startTime = os.time()
-   local operationId = generateId()
+   startTime = os.time()
+   operationId = generateId()
 
    defer(opId, start)
-      local duration = os.time() - start
+      duration = os.time() - start
       print('Operation ' .. opId .. ' took ' .. duration .. ' seconds')
    end(operationId, startTime)
 
@@ -178,14 +178,14 @@ end
 
 ```lua
 function processTextFile(filename)
-   local file = obj.new('file', { path=filename })
+   file = obj.new('file', { path=filename })
 
    defer
       print('Closing: ' .. filename)
       file.acFree()
    end
 
-   local content = file.acRead()
+   content = file.acRead()
    -- Process content
    return content
 end
@@ -198,21 +198,21 @@ When resources have dependencies, use multiple defers. They execute in reverse o
 ```lua
 function transferData(sourcePath, destPath)
    -- Open source file
-   local source = obj.new('file', { path=sourcePath, flags='READ' })
+   source = obj.new('file', { path=sourcePath, flags='READ' })
    defer(path)
       print('Closing source: ' .. path)
       source.acFree()
    end(sourcePath)
 
    -- Open destination file
-   local dest = obj.new('file', { path=destPath, flags='WRITE|NEW' })
+   dest = obj.new('file', { path=destPath, flags='WRITE|NEW' })
    defer(path)
       print('Closing destination: ' .. path)
       dest.acFree()
    end(destPath)
 
    -- Transfer data
-   local content = source.acRead()
+   content = source.acRead()
    dest.acWrite(content)
 end
 -- Output:
@@ -226,8 +226,8 @@ You can use upvalues to conditionally execute cleanup:
 
 ```lua
 function conditionalCleanup(filename, deleteOnError)
-   local file = obj.new('file', { path=filename, flags='WRITE|NEW' })
-   local shouldDelete = deleteOnError
+   file = obj.new('file', { path=filename, flags='WRITE|NEW' })
+   shouldDelete = deleteOnError
 
    defer
       file.acFree()
@@ -250,9 +250,9 @@ Defer can capture multiple arguments for complex cleanup scenarios:
 
 ```lua
 function advancedCleanup()
-   local resource = acquireResource('alpha')
-   local token = 'session-123'
-   local timestamp = os.time()
+   resource = acquireResource('alpha')
+   token = 'session-123'
+   timestamp = os.time()
 
    defer(res, tkn, ts)
       print('Cleanup started at: ' .. ts)
@@ -296,7 +296,7 @@ Defers execute when leaving a scope via any path: normal completion, `return`, `
 
 ```lua
 function validateAndProcess(data)
-   local file = obj.new('file', { path='output.txt' })
+   file = obj.new('file', { path='output.txt' })
 
    defer
       print('Cleanup in defer')
@@ -323,7 +323,7 @@ Defers in loop scope execute when breaking:
 ```lua
 function processUntilError(items)
    for i, item in ipairs(items) do
-      local temp = createTemporary(item)
+      temp = createTemporary(item)
 
       defer
          print('Cleaning iteration ' .. i)
@@ -345,7 +345,7 @@ Defers also execute on `continue`:
 ```lua
 function processFiltered(items)
    for i, item in ipairs(items) do
-      local resource = acquire(item)
+      resource = acquire(item)
 
       defer
          print('Releasing resource ' .. i)
@@ -394,8 +394,8 @@ end  -- Outer defer executes here
 
 ```lua
 function performTransaction(operations)
-   local txn = db:beginTransaction()
-   local committed = false
+   txn = db:beginTransaction()
+   committed = false
 
    defer
       if not committed then
@@ -417,10 +417,10 @@ end
 
 ```lua
 function measureExecution(taskName)
-   local startTime = os.time()
+   startTime = os.time()
 
    defer(name, start)
-      local duration = os.time() - start
+      duration = os.time() - start
       print(name .. ' took ' .. duration .. ' seconds')
    end(taskName, startTime)
 
@@ -433,7 +433,7 @@ end
 
 ```lua
 function withLock(lockName, fn)
-   local lock = acquireLock(lockName)
+   lock = acquireLock(lockName)
 
    defer
       print('Releasing lock: ' .. lockName)
@@ -454,8 +454,8 @@ end)
 
 ```lua
 function withTempFile(fn)
-   local tempPath = '/tmp/work-' .. os.time()
-   local file = obj.new('file', { path=tempPath, flags='WRITE|NEW' })
+   tempPath = '/tmp/work-' .. os.time()
+   file = obj.new('file', { path=tempPath, flags='WRITE|NEW' })
 
    defer(path)
       file.acFree()
@@ -471,7 +471,7 @@ end
 
 ```lua
 function withModifiedState(object, newState)
-   local previousState = object.state
+   previousState = object.state
    object.state = newState
 
    defer(obj, oldState)
@@ -491,7 +491,7 @@ end
 ```lua
 -- Good: defer right after acquisition
 function good()
-   local file = obj.new('file', { path='data.txt' })
+   file = obj.new('file', { path='data.txt' })
    defer
       file.acFree()
    end
@@ -501,7 +501,7 @@ end
 
 -- Bad: defer far from acquisition
 function bad()
-   local file = obj.new('file', { path='data.txt' })
+   file = obj.new('file', { path='data.txt' })
 
    -- Many lines of code
    doSomething()
@@ -518,7 +518,7 @@ end
 ```lua
 -- Good: snapshot values that might change
 function good()
-   local id = generateId()
+   id = generateId()
 
    defer(capturedId)
       logCompletion(capturedId)
@@ -529,7 +529,7 @@ end
 
 -- Bad: upvalue might have wrong value
 function bad()
-   local id = generateId()
+   id = generateId()
 
    defer
       logCompletion(id)  -- Will use modified id
@@ -563,11 +563,11 @@ end
 
 ```lua
 function processWithLogging(data)
-   local startTime = os.time()
+   startTime = os.time()
 
    -- Log completion time when function exits
    defer(start)
-      local elapsed = os.time() - start
+      elapsed = os.time() - start
       print('Processing completed in ' .. elapsed .. 's')
    end(startTime)
 
@@ -596,9 +596,9 @@ For error-safe cleanup, use `pcall`:
 
 ```lua
 function errorSafeCleanup()
-   local resource = acquire()
+   resource = acquire()
 
-   local ok, result = pcall(function()
+   ok, result = pcall(function()
       defer
          resource:release()
       end

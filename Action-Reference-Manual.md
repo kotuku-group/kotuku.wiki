@@ -113,7 +113,7 @@ If you wish to write your routine so that it only supports recognised classes, r
 ## DataFeed
 
 ```
-ERR acDataFeed(Object, OBJECTID Object, DATA Datatype, APTR Buffer, LONG Size)
+ERR acDataFeed(Object, OBJECTID Object, DATA Datatype, APTR Buffer, INT Size)
 ERR acDataXML(Object, CSTRING Buffer)
 ERR acDataContent(Object, CSTRING Buffer)
 ERR acDataText(Object, CSTRING Buffer)
@@ -124,7 +124,7 @@ ERR acDataText(Object, CSTRING Buffer)
 |Object|OBJECTPTR|Must refer to the unique ID of the object that you represent.  If you do not represent an object, set this parameter to the current task ID.|
 |Datatype|DATA|The type of data being sent.|
 |Buffer|APTR|The data being sent to the target object.|
-|Size|LONG|The size of the data in `Buffer`.|
+|Size|INT|The size of the data in `Buffer`.|
 
 The `DataFeed` action provides a mechanism for writing typed data to objects.  The target `Object` will check the `Datatype` to determine if the `Buffer` content is supported, and if so, will process the data according to what is appropriate for the object's class.
 
@@ -160,7 +160,7 @@ A request for data is achieved by passing an `Item` UID and indicating up to thr
 
 |Field|Type|Description|
 |:-|:-|:-|
-|Item|LONG|Item to retrieve from the source.|
+|Item|INT|Item to retrieve from the source.|
 |Preference|DATA [4]|Data preferences for the returned item(s).|
 
 The datatypes indicated by the Preference field can be any of the pure datatypes supported by the `DataFeed` action, for example `DATA::TEXT` or `DATA::XML`.  Any unused elements of the `Preference` array must be set to zero.
@@ -205,12 +205,12 @@ Support for the `Disable` action should also be matched with support for the [`E
 
 ## DragDrop
 
-`ERR acDragDrop(Object, OBJECTID Source, LONG Item, DATA Datatype)`
+`ERR acDragDrop(Object, OBJECTID Source, INT Item, DATA Datatype)`
 
 |Name|Type|Description|
 |:-|:-|:-|
 |Source|OBJECTPTR|Refers to the object containing the source data.|
-|Item|LONG|An item ID, relevant to the source object.|
+|Item|INT|An item ID, relevant to the source object.|
 |Datatype|DATA|The type of data represented by the source item.|
 
 The `DragDrop` action provides the core functionality of a universal drag and drop system.  The process of drag and drop works as follows:
@@ -273,14 +273,14 @@ To support drag and drop, do not write a routine specifically targeting the `Dra
 ## Draw
 
 ```
-ERR acDrawArea(Object, LONG X, LONG Y, DOUBLE LONG, LONG Height)
+ERR acDrawArea(Object, INT X, INT Y, DOUBLE INT, INT Height)
 ERR acDraw(Object)
 ```
 
 |Name|Type|Description|
 |:-|:-|:-|
-|X, Y|LONG|The top-left position of the region to be drawn.|
-|Width, Height|LONG|The size of the region to be drawn.|
+|X, Y|INT|The top-left position of the region to be drawn.|
+|Width, Height|INT|The size of the region to be drawn.|
 
 This action will draw an object's graphics, either to the video display or to a virtual drawing space, according to the object state and class specifications.  If the object is not linked to a drawable area, or if the object belongs to a non-graphical class, calling this action will usually have no effect and an error code will be returned.
 
@@ -361,13 +361,13 @@ If an object is in a `collecting` state, for instance if the app is shutting dow
 
 ## GetKey
 
-`ERR acGetKey(Object, STRING Key, STRING Value, LONG Size)`
+`ERR acGetKey(Object, STRING Key, STRING Value, INT Size)`
 
 |Name|Type|Description|
 |:-|:-|:-|
 |Key|STRING|The name of a key value.|
 |Value|STRING|Pointer to a buffer space large enough to hold the retrieved value.|
-|Size|LONG|Indicates the byte size of the Buffer.|
+|Size|INT|Indicates the byte size of the Buffer.|
 
 The `GetKey` action is used to retrieve custom key-values from an object.  Keys can either be functional, as is the case for `XML`'s xpath support, or they can be created by the client using [`SetKey`](#SetKey).
 
@@ -574,13 +574,13 @@ It is advised that your documentation specifies the exact fields that are update
 
 ## Read
 
-`ERR acRead(Object, APTR Buffer, LONG Length, LONG *Result)`
+`ERR acRead(Object, APTR Buffer, INT Length, INT *Result)`
 
 |Name|Type|Description|
 |:-|:-|:-|
 |Buffer|APTR|Points a buffer that will receive the data.|
-|Length|LONG|The total number of bytes to read from the object.  This value cannot exceed the size of the `Buffer`.|
-|Result|LONG|The Read action will write this parameter with the total number of bytes read into the `Buffer`.|
+|Length|INT|The total number of bytes to read from the object.  This value cannot exceed the size of the `Buffer`.|
+|Result|INT|The Read action will write this parameter with the total number of bytes read into the `Buffer`.|
 
 Use the `Read` action to read data from an object and into a supplied memory buffer.  While commonly used for file I/O, `Read` is useful for many situations involving the streaming of data from an external source.
 
@@ -736,7 +736,7 @@ It is a requirement that the data being saved can be loaded by the class at a la
 ## Seek
 
 ```
-ERR acSeek(Object, DOUBLE Offset, LONG Position)
+ERR acSeek(Object, DOUBLE Offset, INT Position)
 ERR acSeekStart(Object, DOUBLE Offset)
 ERR acSeekEnd(Object, DOUBLE Offset)
 ERR acSeekCurrent(Object, DOUBLE Offset)
@@ -834,13 +834,13 @@ If you [`Free`](#Free) an object that is still under lock conditions, the object
 
 ## Write
 
-`ERR acWrite(Object, APTR Buffer, LONG Length, LONG Result)`
+`ERR acWrite(Object, APTR Buffer, INT Length, INT Result)`
 
 |Name|Type|Description|
 |:-|:-|:-|
 |Buffer|APTR|A buffer containing the data that will be written to the object.|
-|Length|LONG|The total number of bytes to write to the object.|
-|Result|LONG|This parameter with be updated with the total number of bytes written from the buffer.|
+|Length|INT|The total number of bytes to write to the object.|
+|Result|INT|This parameter with be updated with the total number of bytes written from the buffer.|
 
 Use the `Write` action to write data from a buffer to an object.  While commonly used for file I/O, `Write` is useful for many situations involving the streaming of data to an external source.
 

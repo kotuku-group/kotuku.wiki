@@ -7,7 +7,7 @@ The server is designed for security and reliability, implementing features such 
 It can be loaded with the line:
 
 ```lua
-local httpServer = require 'net/httpserver'
+httpServer = require 'net/httpserver'
 ```
 
 ## Functions
@@ -21,9 +21,9 @@ Creates a new HTTP server instance with the specified configuration options. The
 This example creates a basic HTTP server serving files from the `parasol:docs/html/` folder on port 7070:
 
 ```lua
-local httpServer = require 'net/httpserver'
+httpServer = require 'net/httpserver'
 
-local server = httpServer.start({
+server = httpServer.start({
    port = 7070,
    folder = 'parasol:docs/html/'
 })
@@ -77,7 +77,7 @@ The server provides built-in middleware factory functions accessible via `server
 Creates CORS (Cross-Origin Resource Sharing) middleware with configurable options:
 
 ```lua
-local corsMiddleware = server.middleware.cors({
+corsMiddleware = server.middleware.cors({
    origin = 'https://myapp.com',           -- Allowed origins (default: '*')
    methods = 'GET, POST, PUT, DELETE',     -- Allowed methods
    headers = 'Content-Type, Authorization', -- Allowed headers
@@ -92,7 +92,7 @@ server.newMiddleware(corsMiddleware)
 Creates request logging middleware that logs request details and response times:
 
 ```lua
-local loggingMiddleware = server.middleware.logging()
+loggingMiddleware = server.middleware.logging()
 server.newMiddleware(loggingMiddleware)
 ```
 
@@ -101,7 +101,7 @@ server.newMiddleware(loggingMiddleware)
 Creates authentication middleware that validates Bearer tokens:
 
 ```lua
-local authMiddleware = server.middleware.auth({
+authMiddleware = server.middleware.auth({
    header = 'authorization',    -- Header name (default: 'authorization')
    prefix = 'Bearer '          -- Token prefix (default: 'Bearer ')
 })
@@ -141,7 +141,7 @@ Global middleware can be configured during server creation or added dynamically:
 
 ```lua
 -- Configure during server creation
-local server = httpServer.start({
+server = httpServer.start({
    port = 8080,
    folder = './public/',
    middleware = {
@@ -171,7 +171,7 @@ end)
 Middleware can be applied to specific routes via the `middleware` property in route configurations:
 
 ```lua
-local server = httpServer.start({
+server = httpServer.start({
    port = 8080,
    folder = './public/',
    routes = {
@@ -184,7 +184,7 @@ local server = httpServer.start({
          middleware = {
             -- Authentication middleware for this route only
             function(req, res, next)
-               local token = req.headers.authorization
+               token = req.headers.authorization
                if not token or not token:find('Bearer ') then
                   res.status(401).json({ error = 'Authentication required' })
                   return
@@ -244,13 +244,13 @@ end)
 #### Request Timing
 
 ```lua
-local function timingMiddleware(req, res, next)
-   local startTime = mSys.PreciseTime()
+function timingMiddleware(req, res, next)
+   startTime = mSys.PreciseTime()
 
    -- Override response methods to log timing
-   local originalJson = res.json
+   originalJson = res.json
    res.json = function(data)
-      local duration = (mSys.PreciseTime() - startTime) / 1000
+      duration = (mSys.PreciseTime() - startTime) / 1000
       print('Request completed in ' .. string.format('%.2f', duration) .. 'ms')
       return originalJson(data)
    end
@@ -262,9 +262,9 @@ end
 #### Request Validation
 
 ```lua
-local function validateJsonMiddleware(req, res, next)
+function validateJsonMiddleware(req, res, next)
    if req.method == 'POST' or req.method == 'PUT' then
-      if not req.parsedBody or type(req.parsedBody) ~= 'table' then
+      if not req.parsedBody or type(req.parsedBody) != 'table' then
          res.status(400).json({ error = 'Valid JSON body required' })
          return
       end
@@ -276,11 +276,11 @@ end
 #### API Versioning
 
 ```lua
-local function apiVersionMiddleware(req, res, next)
-   local version = req.headers['api-version'] or '1.0'
+function apiVersionMiddleware(req, res, next)
+   version = req.headers['api-version'] or '1.0'
    req.apiVersion = version
 
-   if version ~= '1.0' and version ~= '2.0' then
+   if version != '1.0' and version != '2.0' then
       res.status(400).json({ error = 'Unsupported API version: ' .. version })
       return
    end
@@ -302,25 +302,25 @@ There are two ways to register routes: declaratively via server configuration or
 Routes can be configured during server creation using the `routes` option. This is the most concise approach for setting up multiple routes:
 
 ```lua
-local server = httpServer.start({
+server = httpServer.start({
    port = 8080,
    folder = './public/',
    routes = {
       { pattern = '/api/users/:id', method = 'GET', handler = function(req, res)
-         local userId = req.params.id
+         userId = req.params.id
          res.json({ userId = userId, message = 'User retrieved' })
       end },
       { pattern = '/api/users', method = 'POST', handler = function(req, res)
-         local userData = req.parsedBody
+         userData = req.parsedBody
          res.json({ message = 'User created', data = userData })
       end },
       { pattern = '/api/users/:id', method = 'PUT', handler = function(req, res)
-         local userId = req.params.id
-         local userData = req.parsedBody
+         userId = req.params.id
+         userData = req.parsedBody
          res.json({ userId = userId, message = 'User updated', data = userData })
       end },
       { pattern = '/api/users/:id', method = 'DELETE', handler = function(req, res)
-         local userId = req.params.id
+         userId = req.params.id
          res.status(204).send('')
       end }
    }
@@ -408,7 +408,7 @@ server.newRoute({
    method  = 'GET',
    pattern = '/api/files/*',
    handler = function(req, res)
-      local fullPath = req.path  -- Contains the complete matched path
+      fullPath = req.path  -- Contains the complete matched path
       res.json({ path = fullPath, message = 'File route matched' })
    end
 })
@@ -517,7 +517,7 @@ The `validateHeader` function receives the request headers as a table and can re
    pattern = '/api/protected',
    method = 'GET',
    validateHeader = function(headers)
-      local auth = headers['authorization']
+      auth = headers['authorization']
       if not auth then
          return {
             status = 401,
@@ -527,8 +527,8 @@ The `validateHeader` function receives the request headers as a table and can re
          }
       end
 
-      local token = auth:match('Bearer%s+(.+)')
-      if not token or token ~= 'valid-token-123' then
+      token = auth:match('Bearer%s+(.+)')
+      if not token or token != 'valid-token-123' then
          return false -- Simple 400 Bad Request
       end
 
@@ -595,7 +595,7 @@ The server provides comprehensive error handling with styled HTML error pages fo
 ### Basic File Server
 
 ```lua
-local server = httpServer.start({
+server = httpServer.start({
    port = 8080,
    folder = 'parasol:docs/html/',
    verbose = true
@@ -605,9 +605,9 @@ local server = httpServer.start({
 ### Basic API Server with Routing
 
 ```lua
-local httpServer = require 'net/httpserver'
+httpServer = require 'net/httpserver'
 
-local server = httpServer.start({
+server = httpServer.start({
    port = 3000,
    folder = './public/',
    verbose = true,
@@ -616,11 +616,11 @@ local server = httpServer.start({
          res.json({ status = 'OK', timestamp = mSys.PreciseTime() })
       end },
       { pattern = '/api/users/:id', method = 'GET', handler = function(req, res)
-         local userId = req.params.id
+         userId = req.params.id
          res.json({ userId = userId, message = 'User retrieved' })
       end },
       { pattern = '/api/users', method = 'POST', handler = function(req, res)
-         local userData = req.parsedBody
+         userData = req.parsedBody
          res.json({ message = 'User created', data = userData })
       end }
    }
@@ -630,7 +630,7 @@ local server = httpServer.start({
 ### Secure Localhost Server
 
 ```lua
-local server = httpServer.start({
+server = httpServer.start({
    port = 3000,
    folder = '/path/to/secure/files/',
    bind = '127.0.0.1',
@@ -643,7 +643,7 @@ local server = httpServer.start({
 ### High-Performance Server
 
 ```lua
-local server = httpServer.start({
+server = httpServer.start({
    port = 80,
    folder = '/var/www/html/',
    maxRequestSize = 131072,  -- 128KB
@@ -657,9 +657,9 @@ local server = httpServer.start({
 ### RESTful API Server
 
 ```lua
-local httpServer = require 'net/httpserver'
+httpServer = require 'net/httpserver'
 
-local server = httpServer.start({
+server = httpServer.start({
    port = 8080,
    folder = './static/',
    verbose = true,
@@ -669,7 +669,7 @@ local server = httpServer.start({
          res.json({ users = getUserList() })
       end },
       { pattern = '/api/users/:id', method = 'GET', handler = function(req, res)
-         local user = getUser(req.params.id)
+         user = getUser(req.params.id)
          if user then
             res.json(user)
          else
@@ -677,11 +677,11 @@ local server = httpServer.start({
          end
       end },
       { pattern = '/api/users', method = 'POST', handler = function(req, res)
-         local newUser = createUser(req.parsedBody)
+         newUser = createUser(req.parsedBody)
          res.status(201).json(newUser)
       end },
       { pattern = '/api/users/:id', method = 'PUT', handler = function(req, res)
-         local updatedUser = updateUser(req.params.id, req.parsedBody)
+         updatedUser = updateUser(req.params.id, req.parsedBody)
          res.json(updatedUser)
       end },
       { pattern = '/api/users/:id', method = 'DELETE', handler = function(req, res)
@@ -690,7 +690,7 @@ local server = httpServer.start({
       end },
       -- File serving with wildcard routes
       { pattern = '/files/*', method = 'GET', handler = function(req, res)
-         local filePath = req.path:sub(8)  -- Remove '/files/' prefix
+         filePath = req.path:sub(8)  -- Remove '/files/' prefix
          res.send('Serving file: ' .. filePath)
       end }
    }

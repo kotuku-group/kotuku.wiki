@@ -7,7 +7,7 @@ The module is designed for HTTP client/server development, web API integration, 
 It can be loaded with the line:
 
 ```lua
-local url = require('net/url')
+url = require('net/url')
 ```
 
 ## URL Encoding Functions
@@ -19,10 +19,10 @@ local url = require('net/url')
 Percent-encodes a string for safe URL use, encoding reserved characters according to RFC 3986.
 
 ```lua
-local encoded = url.encode('hello world!')
+encoded = url.encode('hello world!')
 -- Result: 'hello%20world%21'
 
-local encoded = url.encode('user@domain.com')
+encoded = url.encode('user@domain.com')
 -- Result: 'user%40domain.com'
 ```
 
@@ -35,7 +35,7 @@ The optional `ExtraChars` parameter allows additional characters to be encoded b
 Percent-encodes a string with spaces converted to plus signs, suitable for form data encoding.
 
 ```lua
-local encoded = url.encodePlus('hello world')
+encoded = url.encodePlus('hello world')
 -- Result: 'hello+world'
 ```
 
@@ -46,7 +46,7 @@ local encoded = url.encodePlus('hello world')
 Decodes a percent-encoded string back to its original form.
 
 ```lua
-local decoded = url.decode('hello%20world%21')
+decoded = url.decode('hello%20world%21')
 -- Result: 'hello world!'
 ```
 
@@ -57,7 +57,7 @@ local decoded = url.decode('hello%20world%21')
 Decodes a percent-encoded string with plus signs converted to spaces.
 
 ```lua
-local decoded = url.decodePlus('hello+world')
+decoded = url.decodePlus('hello+world')
 -- Result: 'hello world'
 ```
 
@@ -68,7 +68,7 @@ local decoded = url.decodePlus('hello+world')
 Encodes a string for safe use in URL path components.
 
 ```lua
-local encoded = url.encodeComponent('file name.txt')
+encoded = url.encodeComponent('file name.txt')
 -- Result: 'file%20name.txt'
 ```
 
@@ -81,7 +81,7 @@ local encoded = url.encodeComponent('file name.txt')
 Parses a query string into a table of key-value pairs. Duplicate keys are automatically converted to arrays.
 
 ```lua
-local params = url.parseQuery('name=John&age=30&tag=red&tag=blue')
+params = url.parseQuery('name=John&age=30&tag=red&tag=blue')
 -- Result: { name = 'John', age = '30', tag = { 'red', 'blue' } }
 ```
 
@@ -92,7 +92,7 @@ local params = url.parseQuery('name=John&age=30&tag=red&tag=blue')
 Parses a query string into an ordered list of key-value pairs, preserving parameter order and duplicates.
 
 ```lua
-local params = url.parseQueryList('first=1&second=2&first=3')
+params = url.parseQueryList('first=1&second=2&first=3')
 -- Result: {
 --   { key = 'first', value = '1' },
 --   { key = 'second', value = '2' },
@@ -107,12 +107,12 @@ local params = url.parseQueryList('first=1&second=2&first=3')
 Builds a query string from a table or list of parameters.
 
 ```lua
-local params = { name = 'John Doe', age = 30 }
-local query = url.buildQuery(params)
+params = { name = 'John Doe', age = 30 }
+query = url.buildQuery(params)
 -- Result: 'name=John+Doe&age=30'
 
-local list = { { key = 'first', value = '1' }, { key = 'second', value = '2' } }
-local query = url.buildQuery(list)
+list = { { key = 'first', value = '1' }, { key = 'second', value = '2' } }
+query = url.buildQuery(list)
 -- Result: 'first=1&second=2'
 ```
 
@@ -142,7 +142,7 @@ Parses a URL into its component parts, returning a table with the following fiel
 |fragment|Fragment identifier (after hash)|
 
 ```lua
-local parts = url.parse('https://user:pass@example.com:8080/path?query=value#section')
+parts = url.parse('https://user:pass@example.com:8080/path?query=value#section')
 -- Result: {
 --   scheme = 'https',
 --   auth = 'user:pass',
@@ -161,13 +161,13 @@ local parts = url.parse('https://user:pass@example.com:8080/path?query=value#sec
 Reconstructs a URL from component parts.
 
 ```lua
-local components = {
+components = {
    scheme = 'https',
    host = 'example.com',
    path = '/api/users',
    query = 'limit=10'
 }
-local url = url.unparse(components)
+url = url.unparse(components)
 -- Result: 'https://example.com/api/users?limit=10'
 ```
 
@@ -178,7 +178,7 @@ local url = url.unparse(components)
 Splits a URL into 5 basic components (scheme, netloc, path, query, fragment) similar to Python's urlsplit.
 
 ```lua
-local parts = url.split('https://example.com:8080/path?query=value#section')
+parts = url.split('https://example.com:8080/path?query=value#section')
 -- Result: {
 --   scheme = 'https',
 --   netloc = 'example.com:8080',
@@ -201,7 +201,7 @@ Reconstructs a URL from split components.
 Removes and returns the fragment portion of a URL.
 
 ```lua
-local base, frag = url.defrag('https://example.com/path#section')
+base, frag = url.defrag('https://example.com/path#section')
 -- base = 'https://example.com/path'
 -- frag = 'section'
 ```
@@ -215,10 +215,10 @@ local base, frag = url.defrag('https://example.com/path#section')
 Joins a base URL with a relative URL, handling path resolution and normalisation.
 
 ```lua
-local joined = url.join('https://example.com/api/', 'users/123')
+joined = url.join('https://example.com/api/', 'users/123')
 -- Result: 'https://example.com/api/users/123'
 
-local joined = url.join('https://example.com/api/v1/', '../v2/users')
+joined = url.join('https://example.com/api/v1/', '../v2/users')
 -- Result: 'https://example.com/api/v2/users'
 ```
 
@@ -229,7 +229,7 @@ local joined = url.join('https://example.com/api/v1/', '../v2/users')
 Normalises a URL path by resolving `.` and `..` components.
 
 ```lua
-local normalized = url.normalize('/api/v1/../v2/./users')
+normalized = url.normalize('/api/v1/../v2/./users')
 -- Result: '/api/v2/users'
 ```
 
@@ -242,8 +242,8 @@ local normalized = url.normalize('/api/v1/../v2/./users')
 Returns true if the URL is absolute (contains a scheme).
 
 ```lua
-local isAbs = url.isAbsolute('https://example.com')  -- true
-local isAbs = url.isAbsolute('/relative/path')       -- false
+isAbs = url.isAbsolute('https://example.com')  -- true
+isAbs = url.isAbsolute('/relative/path')       -- false
 ```
 
 ### url.isRelative()
@@ -259,7 +259,7 @@ Returns true if the URL is relative (no scheme).
 Extracts and returns the scheme from a URL.
 
 ```lua
-local scheme = url.getScheme('https://example.com')
+scheme = url.getScheme('https://example.com')
 -- Result: 'https'
 ```
 
@@ -270,7 +270,7 @@ local scheme = url.getScheme('https://example.com')
 Extracts and returns the hostname from a URL.
 
 ```lua
-local host = url.getHost('https://example.com:8080/path')
+host = url.getHost('https://example.com:8080/path')
 -- Result: 'example.com'
 ```
 
@@ -281,9 +281,9 @@ local host = url.getHost('https://example.com:8080/path')
 Extracts the port number from a URL, optionally returning a default if no port is specified.
 
 ```lua
-local port = url.getPort('https://example.com:8080')     -- 8080
-local port = url.getPort('https://example.com')          -- nil
-local port = url.getPort('https://example.com', 443)     -- 443
+port = url.getPort('https://example.com:8080')     -- 8080
+port = url.getPort('https://example.com')          -- nil
+port = url.getPort('https://example.com', 443)     -- 443
 ```
 
 ## Special Features
@@ -293,7 +293,7 @@ local port = url.getPort('https://example.com', 443)     -- 443
 The URL parser fully supports IPv6 addresses in URLs:
 
 ```lua
-local parts = url.parse('http://[2001:db8::1]:8080/path')
+parts = url.parse('http://[2001:db8::1]:8080/path')
 -- parts.host = '2001:db8::1'
 -- parts.port = 8080
 ```
@@ -303,8 +303,8 @@ local parts = url.parse('http://[2001:db8::1]:8080/path')
 URL parsing functions return `nil` for invalid input:
 
 ```lua
-local parts = url.parse('')      -- returns nil
-local parts = url.parse(nil)     -- returns nil
+parts = url.parse('')      -- returns nil
+parts = url.parse(nil)     -- returns nil
 ```
 
 ### RFC 3986 Compliance
@@ -316,20 +316,20 @@ The module follows RFC 3986 standards for URL parsing and encoding, ensuring pro
 ### Building API URLs
 
 ```lua
-local base = 'https://api.example.com/v1/'
-local endpoint = url.join(base, 'users/search')
-local params = { q = 'john doe', limit = 10, active = true }
-local query = url.buildQuery(params)
-local apiUrl = endpoint .. '?' .. query
+base = 'https://api.example.com/v1/'
+endpoint = url.join(base, 'users/search')
+params = { q = 'john doe', limit = 10, active = true }
+query = url.buildQuery(params)
+apiUrl = endpoint .. '?' .. query
 -- Result: 'https://api.example.com/v1/users/search?q=john+doe&limit=10&active=true'
 ```
 
 ### Parsing Request URLs
 
 ```lua
-local requestUrl = 'https://example.com/api/users?name=John&age=30#profile'
-local parts = url.parse(requestUrl)
-local queryParams = url.parseQuery(parts.query)
+requestUrl = 'https://example.com/api/users?name=John&age=30#profile'
+parts = url.parse(requestUrl)
+queryParams = url.parseQuery(parts.query)
 
 print('Host:', parts.host)           -- example.com
 print('Path:', parts.path)           -- /api/users
@@ -340,9 +340,8 @@ print('Fragment:', parts.fragment)   -- profile
 ### Safe URL Construction
 
 ```lua
-local userInput = 'file with spaces & special chars!'
-local safePath = url.encodeComponent(userInput)
-local fullUrl = url.join('https://cdn.example.com/files/', safePath)
+userInput = 'file with spaces & special chars!'
+safePath = url.encodeComponent(userInput)
+fullUrl = url.join('https://cdn.example.com/files/', safePath)
 -- Result: 'https://cdn.example.com/files/file%20with%20spaces%20%26%20special%20chars%21'
 ```
-
