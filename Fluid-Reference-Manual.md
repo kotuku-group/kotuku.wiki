@@ -47,6 +47,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Functional Iteration with each()](#functional-iteration-with-each)
   - [Functional Range Methods](#functional-range-methods)
   - [String Slicing with Ranges](#string-slicing-with-ranges)
+  - [Table Slicing with Ranges](#table-slicing-with-ranges)
   - [Membership Testing](#membership-testing)
 - [Script Management](#script-management)
   - [include](#include)
@@ -1419,6 +1420,89 @@ Out‑of‑bounds and empty ranges behave predictably:
 - Ranges entirely beyond the string length return an empty string.
 - Exclusive ranges where `start` equals `stop` yield an empty string.
 - Inclusive single‑element ranges return the corresponding character.
+
+### Table Slicing with Ranges
+
+Tables support range objects as indices to extract subsequences.  Indexing is zero‑based and follows the same
+inclusive/exclusive semantics as string slicing.  Table slices always return a new table containing copies of the
+selected elements.
+
+```lua
+t = {10, 20, 30, 40, 50}
+
+subset = t[{1..4}]    -- Returns {20, 30, 40} (exclusive)
+subset = t[{1...3}]   -- Returns {20, 30, 40} (inclusive)
+subset = t[{0..5}]    -- Returns {10, 20, 30, 40, 50} (full table)
+subset = t[{-3..-1}]  -- Returns {30, 40, 50} (negative indices, always inclusive)
+```
+
+**Negative Indices:**
+
+When either the start or stop index is negative, the range is interpreted as inclusive regardless of the `..` or `...`
+syntax used.  Negative indices count backwards from the end of the table.
+
+```lua
+t = {10, 20, 30, 40, 50}
+
+t[{-2..-1}]   -- Returns {40, 50} (inclusive due to negative indices)
+t[{1...-1}]   -- Returns {20, 30, 40, 50} (inclusive due to negative stop)
+t[{-3...4}]   -- Returns {30, 40, 50} (inclusive due to negative start)
+```
+
+**Reverse Slicing:**
+
+Ranges where the start index is greater than the stop index produce reversed subsequences.  The direction is
+auto-detected based on the resolved indices.
+
+```lua
+t = {10, 20, 30, 40, 50}
+
+t[{4..0}]    -- Returns {50, 40, 30, 20} (reverse exclusive)
+t[{4...0}]   -- Returns {50, 40, 30, 20, 10} (reverse inclusive)
+t[{3..1}]    -- Returns {40, 30} (reverse partial)
+```
+
+**Step Support:**
+
+For stepped ranges, use the `range()` constructor.  Range literals (`{start..stop}`) do not support the step parameter.
+
+```lua
+t = {10, 20, 30, 40, 50, 60, 70}
+
+r = range(0, 7, true, 2)    -- Every 2nd element
+t[r]                        -- Returns {10, 30, 50, 70}
+
+r = range(6, 0, true, -2)   -- Reverse with step
+t[r]                        -- Returns {70, 50, 30, 10}
+```
+
+**Out-of-Bounds and Empty Ranges:**
+
+- Indices beyond the table length are clipped to valid bounds
+- Exclusive ranges where `start` equals `stop` return an empty table
+- Ranges entirely beyond the table length return an empty table
+
+```lua
+t = {10, 20, 30}
+
+t[{0..10}]   -- Returns {10, 20, 30} (end clipped)
+t[{-10..3}]  -- Returns {10, 20, 30} (start clipped to 0)
+t[{2..2}]    -- Returns {} (empty exclusive range)
+t[{5..10}]   -- Returns {} (beyond table length)
+```
+
+**Metatable Interaction:**
+
+Tables with custom `__index` metamethods will use the custom handler instead of the base table slicing.  Tables with
+other metamethods (like `__len`, `__tostring`, etc.) but no `__index` will still support range slicing through the
+base metatable fallback.
+
+```lua
+t = {10, 20, 30}
+setmetatable(t, { __len = function() return 100 end })
+
+t[{0..3}]    -- Returns {10, 20, 30} (slicing still works)
+```
 
 ### Membership Testing
 
