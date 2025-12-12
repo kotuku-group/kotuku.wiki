@@ -49,6 +49,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [String Slicing with Ranges](#string-slicing-with-ranges)
   - [Table Slicing with Ranges](#table-slicing-with-ranges)
   - [Membership Testing](#membership-testing)
+- [Choose Expressions](#choose-expressions)
 - [Script Management](#script-management)
   - [include](#include)
   - [require](#require)
@@ -1534,6 +1535,125 @@ end
 
 Membership tests work with both literal ranges and ranges stored in variables.  The semantics follow the `contains`
 method exactly, including step handling and inclusive/exclusive behaviour.
+
+---
+
+### Choose Expressions
+
+The `choose ... from` syntax provides pattern matching for selecting a result value (or executing a branch) without
+verbose `if`/`elseif` chains.
+
+Basic form:
+
+```lua
+status_text = choose status from
+   200 -> 'OK'
+   404 -> 'Not Found'
+   else -> 'Unknown'
+end
+```
+
+**Semantics:**
+
+- The scrutinee expression (`status`) is evaluated exactly once.
+- Cases are tested in order; the first match wins.
+- `else` is optional. If omitted and no case matches, the result is `nil` (expression context) and no action is taken
+  (statement context).
+- `else` must be the final case. An `else`-only `choose` is valid and always matches.
+
+**Patterns:**
+
+- **Literal patterns**: numbers, strings, booleans, and `nil` match using `is` semantics (no implicit type coercion).
+- **Wildcard**: `_` matches anything and is typically used as a catch-all.
+- **Relational patterns**: `< Expr`, `<= Expr`, `> Expr`, `>= Expr` use normal relational operators.
+- **Table patterns**: `{ key = value, ... }` match tables using open-record semantics:
+  - Extra keys on the scrutinee are ignored
+  - Matching is shallow and compares values using `is`
+  - `{}` matches any table value (but does not match non-table values)
+- **Tuple patterns**: `(p0, p1, ...)` match tuples created from multiple scrutinee values:
+  - `choose (a, b) from ... end` evaluates `a` and `b` once and matches by arity
+  - Tuple arity mismatches are compile-time errors
+  - `(x)` is a parenthesised expression; a tuple requires a comma
+
+**Guards:**
+
+Cases may include a `when` clause to add a conditional guard:
+
+```lua
+icon = choose notification from
+   { type = 'message', unread = true } -> 'icon-inbox-unread'
+   { type = 'message' } when notification.priority > 5 -> 'icon-priority'
+   else -> 'icon-default'
+end
+```
+
+The guard is evaluated only after the pattern has matched. Guard failure proceeds to the next case.
+
+**Desugaring (conceptual):**
+
+`choose ... from` lowers to an `if`/`elseif` chain using a temporary to ensure the scrutinee is evaluated once. In
+complex expression positions, the compiler may wrap the `choose` in a small function to yield a value.
+
+**Examples:**
+
+Tuple scrutinee with wildcard patterns:
+
+```lua
+movement = choose (dx, dy) from
+   (0, 0) -> 'standing'
+   (0, _) -> 'vertical'
+   (_, 0) -> 'horizontal'
+   else -> 'diagonal'
+end
+```
+
+Wildcard as a catch-all (including `NaN`):
+
+```lua
+label = choose value from
+   nil -> 'unset'
+   _ -> 'set'
+end
+```
+
+Nesting `choose` expressions:
+
+```lua
+msg = choose status from
+   200 -> 'OK'
+   else -> choose retry_count from
+      0 -> 'Failed (no retry)'
+      else -> 'Failed (will retry)'
+   end
+end
+```
+
+Conditionals with `when` guards, against a table with pattern filtering:
+
+```lua
+notification = { type = 'message', unread = true, priority = 7 }
+icon = choose notification from
+   { type = 'message' } when notification.unread -> 'icon-inbox-unread'
+   { type = 'message' } -> (notification.priority > 5 ? 'icon-priority' :> 'icon-inbox')
+   else -> 'icon-default'
+end
+```
+
+Free-standing `choose` statements for flexible assignments and control flow:
+
+```lua
+choose state from
+   'save' -> result = 'saved'
+   'load' -> result = 'loaded'
+   else -> error('Invalid state')
+end
+```
+
+**Gotchas:**
+
+- Order matters, especially with relational patterns: place more specific cases first (`< 30` before `< 60`).
+- `NaN` never matches literal numeric patterns (`nan is nan` is false). Use `_` or a guard if you need to handle it.
+- Table patterns are shallow: nested tables must be checked via guards or nested `choose` expressions.
 
 ---
 
