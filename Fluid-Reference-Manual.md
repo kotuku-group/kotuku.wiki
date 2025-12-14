@@ -119,7 +119,7 @@ To run a Fluid script, use the parasol executable:
 
 Named arguments can be passed to the Fluid script by following the script location with a series of variable values:
 
-`parasol myfile.fluid name="John" surname=Bloggs`
+`parasol myfile.fluid name='John' surname=Bloggs`
 
 To debug a Fluid script, use the `--log-api` parameter.
 
@@ -230,9 +230,9 @@ Examples:
 -- Comparison and logical operators
 x = 5
 x⧺                          -- increment
-name  = user ⁇ "Anonymous"  -- null coalescing
+name  = user ⁇ 'Anonymous'  -- null coalescing
 max   = a ≥ b ? a ▷ b       -- comparison with ternary
-msg   = "Hello" ‥ " World"  -- concatenation
+msg   = 'Hello' ‥ ' World'  -- concatenation
 flags = 1 « 4               -- left shift
 
 -- Varargs
@@ -2551,10 +2551,10 @@ end
 
 |Type|Example|
 |-|-|
-|String|`name="Test Name"`|
+|String|`name='Test Name'`|
 |Number|`timeout=5.0`, `priority=1`|
 |Boolean|`enabled=true`, `network=false`|
-|Array|`labels=["unit", "smoke", "critical"]`|
+|Array|`labels=['unit', 'smoke', 'critical']`|
 |Bare Identifier|`deprecated` (equivalent to `deprecated=true`)|
 
 **Multiple Annotations:**
@@ -2562,7 +2562,7 @@ end
 Multiple annotations can be stacked on a single function:
 
 ```lua
-@Test(name="Network Test")
+@Test(name='Network Test')
 @Requires(network=true)
 function testNetworkFeature()
    -- test body
@@ -2598,7 +2598,7 @@ global function globalFunc() end
 -- Thunk functions
 @Test
 thunk thunkFunc()
-   return "value"
+   return 'value'
 end
 ```
 
@@ -2615,7 +2615,7 @@ The following annotations are recommended for general-purpose code organisation:
 **Examples:**
 
 ```lua
-@Deprecated(message="Use newApi() instead", since="2.0")
+@Deprecated(message='Use newApi() instead', since='2.0')
 function oldApi()
    return newApi()
 end
@@ -2652,7 +2652,7 @@ The Flute test framework recognises the following annotations for test discovery
 |`name`|string|function name|Display name for the test|
 |`timeout`|number|3.0|Maximum execution time in seconds|
 |`priority`|number|0|Execution order (lower runs first)|
-|`labels`|array|`[]`|Tags for filtering tests (e.g., `["unit", "smoke"]`)|
+|`labels`|array|`[]`|Tags for filtering tests (e.g., `['unit', 'smoke']`)|
 
 **Requirements Reference:**
 
@@ -2666,7 +2666,7 @@ The Flute test framework recognises the following annotations for test discovery
 **Examples:**
 
 ```lua
-@Test(name="User Login", labels=["integration", "auth"])
+@Test(name='User Login', labels=['integration', 'auth'])
 @Requires(network=true)
 function testUserLogin()
    -- Test implementation
@@ -2677,7 +2677,7 @@ function setupTestEnvironment()
    -- Runs before each test
 end
 
-@Disabled(reason="Pending implementation")
+@Disabled(reason='Pending implementation')
 @Test
 function testFutureFeature()
    -- Will be skipped
@@ -2698,22 +2698,22 @@ Registers annotations for a function. Returns the created entry table.
 |-|-|-|
 |`func`|function|The function to annotate|
 |`annotations`|string or table|Annotation data (see below)|
-|`source`|string|Source file path (default: `"<runtime>"`)|
-|`name`|string|Function name (default: inferred or `"<anonymous>"`)|
+|`source`|string|Source file path (default: `'<runtime>'`)|
+|`name`|string|Function name (default: inferred or `'<anonymous>'`)|
 
 **Annotation Formats:**
 
 *Table format:*
 ```lua
 debug.anno.set(myFunc, {
-   { name = "Test", args = { name = "My Test", labels = { "unit" } } },
-   { name = "Requires", args = { network = true } }
-}, "myfile.fluid", "myFunc")
+   { name = 'Test', args = { name = 'My Test', labels = { 'unit' } } },
+   { name = 'Requires', args = { network = true } }
+}, 'myfile.fluid', 'myFunc')
 ```
 
 *String format (parsed):*
 ```lua
-debug.anno.set(myFunc, '@Test(name="My Test"); @Requires(network=true)')
+debug.anno.set(myFunc, '@Test(name='My Test'); @Requires(network=true)')
 ```
 
 **Returns:** Entry table with fields:
@@ -2734,15 +2734,15 @@ Retrieves the annotation entry for a function.
 **Returns:** Entry table if the function is annotated, `nil` otherwise.
 
 ```lua
-@Test(name="Example")
+@Test(name='Example')
 function exampleFunc() end
 
 entry = debug.anno.get(exampleFunc)
 if entry then
-   print("Function: " .. entry.name)
-   print("Source: " .. entry.source)
+   print('Function: ' .. entry.name)
+   print('Source: ' .. entry.source)
    for i, anno in ipairs(entry.annotations) do
-      print("Annotation: " .. anno.name)
+      print('Annotation: ' .. anno.name)
    end
 end
 ```
@@ -2756,7 +2756,7 @@ Returns a shallow copy of all registered annotations.
 ```lua
 all = debug.anno.list()
 for func, entry in pairs(all) do
-   print(entry.name .. " has " .. #entry.annotations .. " annotations")
+   print(entry.name .. ' has ' .. #entry.annotations .. ' annotations')
 end
 ```
 
@@ -2764,15 +2764,15 @@ end
 
 ```lua
 {
-   name = "functionName",           -- Function name
-   source = "path/to/file.fluid",   -- Source file
+   name = 'functionName',           -- Function name
+   source = 'path/to/file.fluid',   -- Source file
    annotations = {                  -- Array of annotations
       {
-         name = "Test",             -- Annotation name
+         name = 'Test',             -- Annotation name
          args = {                   -- Named arguments
-            name = "Test Name",
+            name = 'Test Name',
             timeout = 5,
-            labels = { "unit", "smoke" }
+            labels = { 'unit', 'smoke' }
          }
       }
    }
