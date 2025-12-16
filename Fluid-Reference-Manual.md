@@ -44,6 +44,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Range Constructor](#range-constructor)
   - [Range Literals](#range-literals)
   - [Iteration with Ranges](#iteration-with-ranges)
+  - [range.slice()](#rangeslice)
   - [Functional Iteration with each()](#functional-iteration-with-each)
   - [Functional Range Methods](#functional-range-methods)
   - [String Slicing with Ranges](#string-slicing-with-ranges)
@@ -87,9 +88,20 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Regex Properties](#regex-properties)
   - [Performance Considerations](#performance-considerations)
 - [Array Interface](#array-interface)
+  - [array.new()](#arraynew)
   - [Array Indexes](#array-indexes)
-  - [array.getstring()](#arraygetstring)
+  - [array.type()](#arraytype)
+  - [array.readOnly()](#arrayreadonly)
+  - [array.table()](#arraytable)
   - [array.copy()](#arraycopy)
+  - [array.getString()](#arraygetstring)
+  - [array.setString()](#arraysetstring)
+  - [array.fill()](#arrayfill)
+  - [array.find()](#arrayfind)
+  - [array.reverse()](#arrayreverse)
+  - [array.slice()](#arrayslice)
+  - [array.sort()](#arraysort)
+  - [array.concat()](#arrayconcat)
 - [Logging](#logging)
 - [Annotations](#annotations)
   - [Annotation Syntax](#annotation-syntax)
@@ -145,12 +157,14 @@ The following Lua/LuaJIT features are unsupported or modified:
 - `==` equality operator; replaced with `is`
 - `goto` and `::label::` statements; superceded by `continue`, `break`, `defer`
 - `bit.*` library; replaced with native bitwise operators
-- One-based indexing for tables, strings and arrays; replaced with zero-based indexing
-- Variables are local by default; use the `global` keyword for globals
 - `select()`; replaced with result masks `[_*]`
 - `loadstring()`; replaced with `load()`
 - `dofile()`; replaced with `loadFile()`
 - `getfenv()`, `setfenv()`, `gcinfo()`, `table.maxn()`, `unpack()`
+- One-based indexing for tables, strings and arrays; replaced with zero-based indexing
+- Variables are local by default; use the `global` keyword for globals
+- Arrays are a distinct and performance enhanced type; avoid using tables for sequential data storage
+
 
 ### Bitwise Operations
 
@@ -1189,6 +1203,49 @@ For constructor‑based ranges, the iterator is obtained in the same way:
 for i in range(0, 10, false, 2)() do
    -- i = 0,2,4,6,8
 end
+```
+
+### range.slice()
+
+The `range.slice()` function provides a unified API for slicing both tables and strings.  It is the underlying
+implementation used by the `t[{range}]` and `s[{range}]` index syntax, as well as `table.slice()`.
+
+**Syntax:**
+
+```lua
+result = range.slice(object, range)
+```
+
+**Parameters:**
+
+- `object` — A table or string to slice
+- `range` — A range object (literal or constructed) specifying the slice bounds
+
+**Returns:**
+
+- For tables: a new table containing the selected elements
+- For strings: a substring containing the selected characters
+
+**Examples:**
+
+```lua
+-- Table slicing
+t = {10, 20, 30, 40, 50}
+result = range.slice(t, {1..4})      -- {20, 30, 40}
+result = range.slice(t, {0...4})     -- {10, 20, 30, 40, 50}
+
+-- String slicing
+s = "Hello, World!"
+result = range.slice(s, {0..5})      -- "Hello"
+result = range.slice(s, {-6...-1})   -- "World!"
+
+-- With stepped ranges (requires constructor)
+t = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
+r = range(0, 9, true, 2)
+result = range.slice(t, r)           -- {0, 2, 4, 6, 8}
+
+-- Reverse slicing
+result = range.slice(t, {9...0})     -- {9, 8, 7, 6, 5, 4, 3, 2, 1, 0}
 ```
 
 ### Functional Iteration with each()
@@ -2469,39 +2526,390 @@ end
 
 ## Array Interface
 
-The array interface is used to manage the arrays that are returned by object fields, actions, methods and certain functions.  Although Lua includes native support for arrays, their functionality is particular to the Lua environment.  Arrays for use within the Parasol API must use the interface that we provide.
+Fluid includes a native array interface that is fully integrated with the JIT compiler.  We strongly recommend its use for the
+storage of sequentially arranged data, and that tables are avoided for that use case.
 
-To create an array, use the `new()` method with the following prototype:
+Arrays are typed containers that store elements of a single primitive type.  They provide efficient storage and direct memory
+access, making them ideal for numerical computations, buffer management, and interoperability with C/C++ APIs.
 
-`myarray = array.new(Size, Type)`
+### array.new()
 
-The `Size` indicates the total number of entries in the array.  The `Type` is a string that declares the type to use for each element in the array.  Supported types are `byte`, `word`, `long`, `large`, `string`, `ptr`, `float` and `double`.
+Creates a new array of the specified size and element type.
 
-Strings can also be converted into an array of bytes using the special `bytestring` type, as in the following template:
+**Syntax:**
 
-`myarray = array.new('enter your string here', 'bytestring')`
+```lua
+arr = array.new(Size, Type)
+arr = array.new(String)
+```
+
+**Parameters:**
+
+- `Size` — Number of elements (must be non-negative, can be 0 for empty arrays)
+- `Type` — Element type string (see table below)
+- `String` — Creates a byte array from the string's contents
+
+**Supported Element Types:**
+
+|Type|Size|Description|
+|-|-|-|
+|`byte` / `char`|1|Unsigned 8-bit integer (0-255)|
+|`int16`|2|Signed 16-bit integer|
+|`int`|4|Signed 32-bit integer|
+|`int64`|8|Signed 64-bit integer|
+|`float`|4|32-bit floating point|
+|`double`|8|64-bit floating point|
+|`pointer`|8|Memory pointer|
+|`string`|8|String reference|
+|`struct`|varies|Structure reference|
+
+**Examples:**
+
+```lua
+-- Create a 100-element integer array
+int_arr = array.new(100, 'int')
+
+-- Create an array from a string (each byte becomes an element)
+byte_arr = array.new('Hello World')
+
+-- Create an empty array (useful for dynamic filling)
+empty_arr = array.new(0, 'double')
+```
 
 ### Array Indexes
 
-Array elements can be retrived using the Lua syntax for array referencing:
+Array elements are accessed using zero-based indexing:
 
-`var = myarray[20]`
+```lua
+arr = array.new(10, 'int')
+arr[0] = 100    -- Set first element
+arr[9] = 999    -- Set last element
+value = arr[5]  -- Read element at index 5
+```
 
-The total number of elements in the array, as defined on the array's creation, can be retrieved by using the '#' prefix:
+The `#` operator returns the array length:
 
-`total = #array`
+```lua
+total = #arr    -- Returns 10
+```
 
-### array.getstring()
+### array.type()
 
-`string = myarray.getstring(Start, [Length])`
+Returns the element type of the array as a string.
 
-The `getstring()` method is available for byte arrays only.  It converts part of the array into a Lua string.  If the `Length` is unspecified then the full length of the array is retrieved as a string.
+```lua
+arr = array.new(10, 'float')
+print(arr:type())  -- Prints 'float'
+
+byte_arr = array.new('test')
+print(byte_arr:type())  -- Prints 'char'
+```
+
+### array.readOnly()
+
+Returns `true` if the array is read-only, `false` otherwise.  Read-only arrays are typically created by the system when wrapping external memory buffers.
+
+```lua
+if arr:readOnly() then
+   print('Cannot modify this array')
+end
+```
+
+### array.table()
+
+Converts the array to a Lua table.
+
+```lua
+arr = array.new(5, 'int')
+for i = 0, 4 do arr[i] = i * 10 end
+
+t = arr:table()
+-- t = {0, 10, 20, 30, 40}
+```
 
 ### array.copy()
 
-`array.copy(Source, [DestIndex], [TotalElements])`
+Copies data from a source into the array.
 
-The `copy()` method is used to copy the data from `Source` to the array, targeting `DestIndex`.  The `Source` can be either a `string` type or another `array`.
+**Syntax:**
+
+```lua
+arr:copy(Source, [DestIndex], [SrcIndex], [Count])
+```
+
+**Parameters:**
+
+- `SourceArray` — An array, string or table
+- `DestIndex` — Starting index in destination array (default: 0)
+- `SrcIndex` — Starting index in source (default: 0)
+- `Count` — Number of elements to copy (default: all remaining)
+
+**Examples:**
+
+```lua
+-- Copy from another array
+src = array.new(10, 'int')
+dst = array.new(20, 'int')
+dst:copy(src, 5, 0, 10)  -- Copy 10 elements from src[0] to dst[5]
+
+-- Copy from a string
+bytes = array.new(100, 'byte')
+bytes:copy('Hello', 0)
+
+-- Copy from a table
+arr = array.new(5, 'int')
+arr:copy({10, 20, 30, 40, 50})
+```
+
+### array.getString()
+
+Extracts a substring from a byte/char array.
+
+**Syntax:**
+
+```lua
+str = arr:getString(Start, [Length])
+```
+
+**Parameters:**
+
+- `Start` — Starting byte index (0-based)
+- `Length` — Number of bytes to extract (default: remaining bytes from Start)
+
+**Example:**
+
+```lua
+arr = array.new('Hello World')
+print(arr:getString(0, 5))   -- Prints 'Hello'
+print(arr:getString(6))      -- Prints 'World'
+```
+
+### array.setString()
+
+Copy string content into a byte array.
+
+**Syntax:**
+
+```lua
+count = arr:setString(String, [Start])
+```
+
+**Parameters:**
+
+- `String` — The string to copy
+- `Start` — Starting index in array (default: 0)
+
+**Returns:** Number of bytes written
+
+**Example:**
+
+```lua
+arr = array.new(20, 'byte')
+arr:setString('Hello', 0)
+arr:setString(' World', 5)
+print(arr:getString(0, 11))  -- Prints 'Hello World'
+```
+
+### array.fill()
+
+Fills array elements with a value.
+
+**Syntax:**
+
+```lua
+arr:fill(Value, [Start], [Count])
+arr:fill(Value, Range)
+```
+
+**Parameters:**
+
+- `Value` — The value to fill with
+- `Start` — Starting index (default: 0)
+- `Count` — Number of elements to fill (default: all remaining)
+- `Range` — A range object specifying which elements to fill
+
+**Examples:**
+
+```lua
+arr = array.new(10, 'int')
+
+-- Fill entire array with zeros
+arr:fill(0)
+
+-- Fill elements 3-7 with value 99
+arr:fill(99, 3, 5)
+
+-- Fill using a range (exclusive)
+arr:fill(42, {2..6})   -- Fills indices 2, 3, 4, 5
+
+-- Fill using an inclusive range
+arr:fill(42, {2...6})  -- Fills indices 2, 3, 4, 5, 6
+```
+
+### array.find()
+
+Searches for a value in the array.
+
+**Syntax:**
+
+```lua
+index = arr:find(Value, [Start], [End])
+index = arr:find(Value, Range)
+```
+
+**Parameters:**
+
+- `Value` — The value to search for
+- `Start` — Starting index for search (default: 0)
+- `End` — Ending index, exclusive (default: array length)
+- `Range` — A range object specifying the search bounds
+
+**Returns:** The index where the value was found, or `nil` if not found.
+
+**Examples:**
+
+```lua
+arr = array.new(10, 'int')
+for i = 0, 9 do arr[i] = i * 10 end
+
+-- Find value 50
+idx = arr:find(50)        -- Returns 5
+
+-- Search starting from index 6
+idx = arr:find(50, 6)     -- Returns nil (50 is at index 5)
+
+-- Search within a range
+idx = arr:find(30, {0..5})   -- Returns 3
+idx = arr:find(30, {5..10})  -- Returns nil
+```
+
+### array.reverse()
+
+Reverses the array elements in place.
+
+**Syntax:**
+
+```lua
+arr:reverse()
+```
+
+**Example:**
+
+```lua
+arr = array.new(5, 'int')
+for i = 0, 4 do arr[i] = i end  -- {0, 1, 2, 3, 4}
+
+arr:reverse()                    -- {4, 3, 2, 1, 0}
+```
+
+### array.slice()
+
+Creates a new array containing a subset of elements.
+
+**Syntax:**
+
+```lua
+new_arr = arr:slice(Range)
+```
+
+**Parameters:**
+
+- `Range` — A range object specifying which elements to extract
+
+**Returns:** A new array containing the selected elements.
+
+**Examples:**
+
+```lua
+arr = array.new(10, 'int')
+for i = 0, 9 do arr[i] = i * 10 end  -- {0, 10, 20, 30, 40, 50, 60, 70, 80, 90}
+
+-- Slice with exclusive range
+sub = arr:slice({2..5})   -- {20, 30, 40}
+
+-- Slice with inclusive range
+sub = arr:slice({2...5})  -- {20, 30, 40, 50}
+
+-- Reverse slice
+sub = arr:slice({5...2})  -- {50, 40, 30, 20}
+
+-- Negative indices (from end)
+sub = arr:slice({-3..-1}) -- {70, 80, 90}
+
+-- Stepped slice (using range constructor)
+r = range(0, 10, false, 2)
+sub = arr:slice(r)        -- {0, 20, 40, 60, 80}
+```
+
+### array.sort()
+
+Sorts the array elements in place.
+
+**Syntax:**
+
+```lua
+arr:sort([Descending])
+```
+
+**Parameters:**
+
+- `Descending` — If `true`, sort in descending order (default: `false` for ascending)
+
+**Examples:**
+
+```lua
+arr = array.new(5, 'int')
+arr[0] = 30; arr[1] = 10; arr[2] = 50; arr[3] = 20; arr[4] = 40
+
+-- Sort ascending
+arr:sort()           -- {10, 20, 30, 40, 50}
+
+-- Sort descending
+arr:sort(true)       -- {50, 40, 30, 20, 10}
+```
+
+### array.concat()
+
+Concatenates array elements into a string.
+
+**Syntax:**
+
+```lua
+str = arr:concat(Format, [Separator])
+```
+
+**Parameters:**
+
+- `Format` — A printf-style format string for each element (e.g., `'%d'`, `'%.2f'`)
+- `Separator` — String to insert between elements (default: empty string)
+
+**Returns:** A string containing all formatted elements.
+
+**Examples:**
+
+```lua
+arr = array.new(5, 'int')
+for i = 0, 4 do arr[i] = i * 10 end
+
+-- Basic concatenation
+str = arr:concat('%d', ', ')
+-- Result: '0, 10, 20, 30, 40'
+
+-- Floating point formatting
+farr = array.new(3, 'double')
+farr[0] = 1.5; farr[1] = 2.75; farr[2] = 3.125
+str = farr:concat('%.2f', ' | ')
+-- Result: '1.50 | 2.75 | 3.13'
+```
+
+### tostring()
+
+Arrays can be converted to a debug string representation:
+
+```lua
+arr = array.new(5, 'int')
+print(tostring(arr))  -- Prints something like 'array<int>[5]'
+```
 
 ---
 
