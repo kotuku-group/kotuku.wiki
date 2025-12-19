@@ -89,6 +89,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Performance Considerations](#performance-considerations)
 - [Array Interface](#array-interface)
   - [array.new()](#arraynew)
+  - [array.of()](#arrayof)
   - [Array Indexes](#array-indexes)
   - [array.type()](#arraytype)
   - [array.readOnly()](#arrayreadonly)
@@ -145,7 +146,7 @@ Fluid files can use the file extension `.lua` or `.fluid` for identification.  I
 
 ## Lua Extensions
 
-A number of extensions have been added (and some features removed) to Lua 5.1 in order to add value to the Fluid language.  This section examines the major changes in regards to the published Lua Reference Manual.
+A number of extensions have been added (and some features removed) to Lua 5.2 in order to add value to the Fluid language.  This section examines the major changes in regards to the published Lua Reference Manual.
 
 ### Breaking Changes
 
@@ -174,14 +175,9 @@ Fluid supports C-style bitwise operators on 32-bit integers:
 - `a & b` bitwise AND
 - `a | b` bitwise OR
 
-Semantics:
+Results follow two’s-complement 32-bit integer behaviour.
 
-- Operands are coerced to 32-bit integers using LuaJIT’s `tobit` rules, identical to the `bit.*` library.
-- Results follow two’s-complement 32-bit integer behaviour.
-
-Unsupported forms:
-- Compound assignment variants are not supported: `&=`, `|=`, `~=` (bitwise) do not exist.
-  - Use `x = x & y` and `x = x | y`.
+Compound assignment variants are not supported: `&=`, `|=`, `~=` (bitwise) do not exist.  Use `x = x & y` and `x = x | y`.
 
 Examples:
 
@@ -207,10 +203,6 @@ Precedence and associativity:
 - Shifts bind tighter than addition and subtraction, e.g. `1 + 1 << 3` evaluates as `1 + (1 << 3)` producing `9`.
 - The right-hand side of a shift is parsed as a full expression. For example, `8 >> 1 + 1` produces `2`.
 - Shifts are left-associative when chained: `x << y << z` parses as `(x << y) << z`.
-
-Notes:
-- These operators operate on 32-bit integers following LuaJIT's `bit.*` semantics. Numeric operands are coerced using `tobit` rules.
-- Compound shift-assignment forms (`<<=`, `>>=`) are not currently supported; use `x = x << n`.
 
 ### Unicode Operators
 
@@ -282,11 +274,10 @@ Fluid adds C-style compound assignment operators for convenience:
 
 RHS behaviour:
 - The right-hand side is evaluated exactly once.
-- If the RHS is a function call or vararg, only the first return value is used (consistent with Lua expression rules outside of list contexts).
+- If the RHS is a function call or vararg, only the first return value is used.
 
 Errors and types:
 - Using a non-assignable left-hand side (e.g. a constant or a function call result) is an error.
-- Arithmetic compound operators follow LuaJIT’s numeric coercion rules. `..=` follows Lua’s concatenation rules (numbers are coerced to strings as needed).
 
 ### Concatenation Assignment
 
@@ -998,18 +989,18 @@ If one or more parameters are specified in the thunk signature then this feature
 
 ### If-Empty Logical Operator
 
-Fluid adds a `??` operator that extends the falsey semantics of Lua's standard `or` operator. The `??` operator treats the following values as falsey: `nil`, `false`, `0`, and `""` (empty string).  This feature was introduced so that it would be easier to write shorthand for dealing with values that are empty.  In addition, the right-hand side is not evaluated if the left-hand is true, leading to faster code.
+Fluid adds a `??` operator that extends the falsey semantics of the `or` operator. The `??` operator treats the following values as falsey: `nil`, `false`, `0`, and `""` (empty string).  This feature was introduced so that it would be easier to write shorthand for dealing with values that are empty.  In addition, the right-hand side is not evaluated if the left-hand is true, leading to faster code.
 
 **Examples:**
 
 ```lua
 -- Standard 'or' vs '??' with zero
-a = 0 or "default"      -- a is 0 (zero is truthy in Lua)
-b = 0 ?? "default"       -- b is "default" (zero is falsey in ??)
+a = 0 or "default"      -- a is 0 (zero is truthy by default)
+b = 0 ?? "default"      -- b is "default" (zero is falsey in ??)
 
 -- Standard 'or' vs '??' with empty string
-c = "" or "fallback"     -- c is "" (empty string is truthy in Lua)
-d = "" ?? "fallback"      -- d is "fallback" (empty string is falsey in ??)
+c = "" or "fallback"     -- c is "" (empty string is truthy by default)
+d = "" ?? "fallback"     -- d is "fallback" (empty string is falsey in ??)
 
 -- Chaining
 value = "" ?? 0 ?? "final"  -- value is "final" (both "" and 0 are falsey)
@@ -1788,7 +1779,7 @@ The following `ERR` codes will not raise an exception: `Okay`, `False`, `Limited
 
 ### error()
 
-`error()` is the standard Lua function for raising exceptions and this is also the case in Fluid.  It should be used when raising an exception with a custom error message, e.g. `error('I have failed.')`.
+`error()` is the standard function for raising exceptions.  It should be used when raising an exception with a custom error message, e.g. `error('I have failed.')`.
 
 #### catch()
 
@@ -1978,7 +1969,7 @@ end)
 
 ### Garbage Collection
 
-The Lua garbage collector will automatically terminate an object once all references to that object are released or the script is terminated.  If an object has a single reference, you can manually terminate it by setting the reference to nil, for example:
+The garbage collector will automatically terminate an object once all references to that object are released or the script is terminated.  If an object has a single reference, you can manually terminate it by setting the reference to `nil`, for example:
 
 ```lua
 file = obj.new('File')
@@ -2026,7 +2017,7 @@ title = surface.getKey('Title', 'UNDEFINED')
 
 #### object._state()
 
-The `_state()` method is a special accessor that attaches a Lua table to the object and returns it.  This allows you to store custom data with the object that is seperate to its definition.  The table will be removed when the object is destroyed.
+The `_state()` method is a special accessor that attaches a table to the object and returns it.  This allows you to store custom data with the object that is seperate to its definition.  The table will be removed when the object is destroyed.
 
 ### Bit Fields
 
@@ -2154,7 +2145,7 @@ Round floating point `Num` to the nearest integer.  If `DecimalPlaces` is specif
 
 ## Strings Interface
 
-The Lua strings interface is extended with a number of useful functions that are commonly required in programming.  The following functions are included:
+The Lua-based strings interface is extended with a number of useful functions that are commonly required in programming.  The following functions are included:
 
 ### string.alloc()
 
@@ -2260,7 +2251,7 @@ thread.action(file, AC_Read, on_complete, str_buffer, str_buffer)
 processing.sleep()
 ```
 
-The `Action` parameter is accepted as an action ID (fast) or a string (slower).  The `Key` makes it possible to pass a custom parameter to the callback, and can be used to pass multiple parameters if a Lua table is used.
+The `Action` parameter is accepted as an action ID (fast) or a string (slower).  The `Key` makes it possible to pass a custom parameter to the callback, and can be used to pass multiple parameters if a table is used.
 
 The `Callback` routine receives notification of the thread's completion, and in this example uses this as an opportunity to free the file object.  This is a recommended pattern, and ensures that the target object is not destroyed while the thread is executing.  Never declare the object value as `local`.
 
@@ -2534,26 +2525,18 @@ access, making them ideal for numerical computations, buffer management, and int
 
 ### array.new()
 
-Creates a new array of the specified size and element type.
-
-**Syntax:**
-
 ```lua
 arr = array.new(Size, Type)
 arr = array.new(String)
 ```
 
-**Parameters:**
-
-- `Size` — Number of elements (must be non-negative, can be 0 for empty arrays)
-- `Type` — Element type string (see table below)
-- `String` — Creates a byte array from the string's contents
+Creates a new array of the specified size and element type.  `Size` is the number of elements (must be non-negative, can be 0 for empty arrays).  `Type` is the element type (see table below).  Setting a `string` as the first argument creates a byte array from the string's contents
 
 **Supported Element Types:**
 
 |Type|Size|Description|
 |-|-|-|
-|`byte` / `char`|1|Unsigned 8-bit integer (0-255)|
+|`byte`|1|Unsigned 8-bit integer (0-255)|
 |`int16`|2|Signed 16-bit integer|
 |`int`|4|Signed 32-bit integer|
 |`int64`|8|Signed 64-bit integer|
@@ -2575,6 +2558,38 @@ byte_arr = array.new('Hello World')
 -- Create an empty array (useful for dynamic filling)
 empty_arr = array.new(0, 'double')
 ```
+
+### array.of()
+
+```lua
+arr = array.of(Type, Value1, Value2, ...)
+```
+
+Creates a new array populated with the given values. `Type` is the element type (see `array.new()` for supported types).
+The remaining arguments are the values to populate the array with.
+
+**Examples:**
+
+```lua
+-- Create a string array with domain names
+domains = array.of('string', 'google.com', 'parasol.ws', 'amazon.co.uk')
+
+-- Create an integer array
+numbers = array.of('int', 10, 20, 30, 40, 50)
+
+-- Create a double array
+values = array.of('double', 1.5, 2.7, 3.14159)
+
+-- Access elements
+print(domains[0])  -- Prints 'google.com'
+print(#numbers)    -- Prints 5
+```
+
+**Notes:**
+
+- At least one value must be provided
+- The `pointer`, `struct`, and `table` types are not supported with `array.of()`
+- All values must be compatible with the specified type
 
 ### Array Indexes
 
@@ -2617,7 +2632,7 @@ end
 
 ### array.table()
 
-Converts the array to a Lua table.
+Converts the array to a table.
 
 ```lua
 arr = array.new(5, 'int')
@@ -2629,20 +2644,9 @@ t = arr:table()
 
 ### array.copy()
 
-Copies data from a source into the array.
+`arr:copy(Source, [DestIndex], [SrcIndex], [Count])`
 
-**Syntax:**
-
-```lua
-arr:copy(Source, [DestIndex], [SrcIndex], [Count])
-```
-
-**Parameters:**
-
-- `SourceArray` — An array, string or table
-- `DestIndex` — Starting index in destination array (default: 0)
-- `SrcIndex` — Starting index in source (default: 0)
-- `Count` — Number of elements to copy (default: all remaining)
+Copies data from a source into the array.  `SourceArray` is an array, string or table.  `DestIndex` is a starting index in destination array (default: 0).  `SrcIndex` is a starting index in source (default: 0).  `Count` is the number of elements to copy (default: all remaining).
 
 **Examples:**
 
@@ -2663,18 +2667,9 @@ arr:copy({10, 20, 30, 40, 50})
 
 ### array.getString()
 
-Extracts a substring from a byte/char array.
+`str = arr:getString([Start], [Length])`
 
-**Syntax:**
-
-```lua
-str = arr:getString(Start, [Length])
-```
-
-**Parameters:**
-
-- `Start` — Starting byte index (0-based)
-- `Length` — Number of bytes to extract (default: remaining bytes from Start)
+Extracts a substring from a byte/char array.  `Start` is the starting byte index (0-based).  `Length` is the number of bytes to extract (default: remaining bytes from Start).
 
 **Example:**
 
@@ -2686,20 +2681,9 @@ print(arr:getString(6))      -- Prints 'World'
 
 ### array.setString()
 
-Copy string content into a byte array.
+`count = arr:setString(String, [Start])`
 
-**Syntax:**
-
-```lua
-count = arr:setString(String, [Start])
-```
-
-**Parameters:**
-
-- `String` — The string to copy
-- `Start` — Starting index in array (default: 0)
-
-**Returns:** Number of bytes written
+Copy string content into a byte array.  `String` is the string to copy.  `Start` is a starting index in the array (default: 0).  The number of bytes written is returned.
 
 **Example:**
 
@@ -2711,22 +2695,12 @@ print(arr:getString(0, 11))  -- Prints 'Hello World'
 ```
 
 ### array.fill()
-
-Fills array elements with a value.
-
-**Syntax:**
-
-```lua
+```
 arr:fill(Value, [Start], [Count])
 arr:fill(Value, Range)
 ```
 
-**Parameters:**
-
-- `Value` — The value to fill with
-- `Start` — Starting index (default: 0)
-- `Count` — Number of elements to fill (default: all remaining)
-- `Range` — A range object specifying which elements to fill
+Fills array elements with a value.  `Value` is the value to fill with.  `Start` is a starting index (default: 0).  `Count` is the number of elements to fill (default: all remaining).  `Range` is a range object specifying which elements to fill.
 
 **Examples:**
 
@@ -2747,24 +2721,13 @@ arr:fill(42, {2...6})  -- Fills indices 2, 3, 4, 5, 6
 ```
 
 ### array.find()
-
-Searches for a value in the array.
-
-**Syntax:**
-
-```lua
+```
 index = arr:find(Value, [Start], [End])
 index = arr:find(Value, Range)
 ```
 
-**Parameters:**
-
-- `Value` — The value to search for
-- `Start` — Starting index for search (default: 0)
-- `End` — Ending index, exclusive (default: array length)
-- `Range` — A range object specifying the search bounds
-
-**Returns:** The index where the value was found, or `nil` if not found.
+Searches for a value in the array.  `Value` is the value to search for.  `Start` is a starting index for search (default: 0).
+`End` is an ending index, exclusive (default: array length).  `Range` is a range object specifying the search bounds.  The index where the value was found is returned, or `nil` if not found.
 
 **Examples:**
 
@@ -2785,13 +2748,9 @@ idx = arr:find(30, {5..10})  -- Returns nil
 
 ### array.reverse()
 
+`arr:reverse()`
+
 Reverses the array elements in place.
-
-**Syntax:**
-
-```lua
-arr:reverse()
-```
 
 **Example:**
 
@@ -2804,19 +2763,9 @@ arr:reverse()                    -- {4, 3, 2, 1, 0}
 
 ### array.slice()
 
-Creates a new array containing a subset of elements.
+`new_arr = arr:slice(Range)`
 
-**Syntax:**
-
-```lua
-new_arr = arr:slice(Range)
-```
-
-**Parameters:**
-
-- `Range` — A range object specifying which elements to extract
-
-**Returns:** A new array containing the selected elements.
+Creates a new array containing a subset of elements.  `Range` is a range object specifying which elements to extract.  A new array containing the selected elements is returned.
 
 **Examples:**
 
@@ -2843,17 +2792,9 @@ sub = arr:slice(r)        -- {0, 20, 40, 60, 80}
 
 ### array.sort()
 
-Sorts the array elements in place.
+`arr:sort([Descending])`
 
-**Syntax:**
-
-```lua
-arr:sort([Descending])
-```
-
-**Parameters:**
-
-- `Descending` — If `true`, sort in descending order (default: `false` for ascending)
+Sorts the array elements in place.  If `Descending` is `true`, sort in descending order (default: `false` for ascending).
 
 **Examples:**
 
@@ -2870,20 +2811,10 @@ arr:sort(true)       -- {50, 40, 30, 20, 10}
 
 ### array.concat()
 
-Concatenates array elements into a string.
+`str = arr:concat(Format, [Separator])`
 
-**Syntax:**
-
-```lua
-str = arr:concat(Format, [Separator])
-```
-
-**Parameters:**
-
-- `Format` — A printf-style format string for each element (e.g., `'%d'`, `'%.2f'`)
-- `Separator` — String to insert between elements (default: empty string)
-
-**Returns:** A string containing all formatted elements.
+Concatenates array elements into a string.  `Format` is a printf-style format string for each element (e.g., `'%d'`, `'%.2f'`).
+`Separator` is a string to insert between elements (default: empty string).  A string containing all formatted elements is returned.
 
 **Examples:**
 
@@ -2902,15 +2833,6 @@ str = farr:concat('%.2f', ' | ')
 -- Result: '1.50 | 2.75 | 3.13'
 ```
 
-### tostring()
-
-Arrays can be converted to a debug string representation:
-
-```lua
-arr = array.new(5, 'int')
-print(tostring(arr))  -- Prints something like 'array<int>[5]'
-```
-
 ---
 
 ## Logging
@@ -2927,7 +2849,7 @@ If the log-level is not high enough to display the message, the call is silently
 
 `print()` accepts a single string parameter and prints it to `stdout`.  If `stdout` is unavailable on a system like Android, the message is printed to the debug log instead.
 
-*For more precise control over printing, use `io.write()` and target `stderr` or `stdout` instead of the `print()` function.*
+*For targeted printing, use `io.write()` and target `stderr` or `stdout` instead of the `print()` function.*
 
 ---
 
@@ -3066,9 +2988,10 @@ The Flute test framework recognises the following annotations for test discovery
 
 |Requirement|Description|
 |-|-|
-|`display`|Requires working display module|
-|`network`|Requires working network module|
 |`audio`|Requires working audio module|
+|`display`|Requires working display module|
+|`font`|Requires working font module|
+|`network`|Requires working network module|
 |`ssl`|Requires SSL to be built-in to network module|
 
 **Examples:**
