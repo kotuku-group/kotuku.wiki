@@ -2531,11 +2531,11 @@ Creates a new array of the specified size and element type.  `Size` is the numbe
 |`int64`|8|Signed 64-bit integer|
 |`float`|4|32-bit floating point|
 |`double`|8|64-bit floating point|
-|`pointer`|8|Memory pointer|
 |`string`|8|String reference|
 |`struct`|varies|Structure reference|
 |`table`|varies|Table reference|
 |`any`|16|Any type from the above (note: convenience comes at a cost of efficiency)|
+|`pointer`|8|Memory pointer (unavailable for client use)|
 
 **Examples:**
 
@@ -2557,7 +2557,7 @@ arr = array.of(Type, Value1, Value2, ...)
 ```
 
 Creates a new array populated with the given values. `Type` is the element type (see `array.new()` for supported types).
-The remaining arguments are the values to populate the array with.
+The remaining arguments are the values to populate the array with.  At least one value must be provided.
 
 **Examples:**
 
@@ -2575,12 +2575,6 @@ arr = array.of('any', 42, 'hello', true, nil, { x = 10 })
 print(domains[0])  -- Prints 'google.com'
 print(#numbers)    -- Prints 5
 ```
-
-**Notes:**
-
-- At least one value must be provided
-- The `pointer`, `struct`, and `table` types are not supported with `array.of()`
-- All values must be compatible with the specified type
 
 ### Array Indexes
 
