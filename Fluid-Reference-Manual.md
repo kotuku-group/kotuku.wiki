@@ -88,21 +88,10 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [Regex Properties](#regex-properties)
   - [Performance Considerations](#performance-considerations)
 - [Array Interface](#array-interface)
-  - [array.new()](#arraynew)
-  - [array.of()](#arrayof)
-  - [Array Indexes](#array-indexes)
-  - [array.type()](#arraytype)
-  - [array.readOnly()](#arrayreadonly)
-  - [array.table()](#arraytable)
-  - [array.copy()](#arraycopy)
-  - [array.getString()](#arraygetstring)
-  - [array.setString()](#arraysetstring)
-  - [array.fill()](#arrayfill)
-  - [array.find()](#arrayfind)
-  - [array.reverse()](#arrayreverse)
-  - [array.slice()](#arrayslice)
-  - [array.sort()](#arraysort)
-  - [array.concat()](#arrayconcat)
+  - [Array Manipulation Methods](#array-manipulation-methods)
+  - [Array Navigation Methods](#array-navigation-methods)
+  - [Array Data Extraction Methods](#array-data-extraction-methods)
+  - [Array Functional Methods](#array-functional-methods)
 - [Logging](#logging)
 - [Annotations](#annotations)
   - [Annotation Syntax](#annotation-syntax)
@@ -2545,6 +2534,8 @@ Creates a new array of the specified size and element type.  `Size` is the numbe
 |`pointer`|8|Memory pointer|
 |`string`|8|String reference|
 |`struct`|varies|Structure reference|
+|`table`|varies|Table reference|
+|`any`|16|Any type from the above (note: convenience comes at a cost of efficiency)|
 
 **Examples:**
 
@@ -2574,11 +2565,11 @@ The remaining arguments are the values to populate the array with.
 -- Create a string array with domain names
 domains = array.of('string', 'google.com', 'parasol.ws', 'amazon.co.uk')
 
--- Create an integer array
-numbers = array.of('int', 10, 20, 30, 40, 50)
-
 -- Create a double array
 values = array.of('double', 1.5, 2.7, 3.14159)
+
+-- Mixed types
+arr = array.of('any', 42, 'hello', true, nil, { x = 10 })
 
 -- Access elements
 print(domains[0])  -- Prints 'google.com'
@@ -2624,31 +2615,161 @@ print(byte_arr:type())  -- Prints 'char'
 
 Returns `true` if the array is read-only, `false` otherwise.  Read-only arrays are typically created by the system when wrapping external memory buffers.
 
-```lua
-if arr:readOnly() then
-   print('Cannot modify this array')
-end
-```
-
 ### array.table()
 
-Converts the array to a table.
+Returns a copy of the array in table format.
+
+### Array Manipulation Methods
+
+#### array.push()
+
+`length = arr:push(Value, ...)`
+
+Appends one or more elements to the end of the array, growing capacity as needed. Returns the new length of the array.  Arrays grow automatically when pushing beyond current capacity.
+
+External arrays (wrapping C/C++ memory) cannot grow and will raise an error.  Type validation is performed; pushing incompatible types raises an error.  Calling `push()` with no arguments returns the current length without modification.
+
+#### array.pop()
+
+`value = arr:pop([Count])`
+
+Removes and returns the last element(s) from the array.  `Count` indicates the number of elements to pop (defaults to 1).  Returns `nil` if the array is empty.
+
+```lua
+arr = array.of('int', 1, 2, 3, 4, 5)
+a, b = arr:pop(2)  -- a = 5, b = 4, arr = {1, 2, 3}
+```
+
+Pop returns `nil` if used on an empty array.  When popping GC-tracked types (strings, tables), the reference is cleared to allow garbage collection.  Read-only arrays cannot be popped.
+
+#### array.clear()
+
+`arr:clear()`
+
+Resets the array length to zero without deallocating storage. The capacity is preserved for efficient reuse.
+
+For GC-tracked types (strings, tables), references are nullified to allow garbage collection.  Read-only arrays cannot be cleared.  Use `fill(0)` if the intention is to clear a newly allocated array.
+
+#### array.fill()
+
+```
+arr:fill(Value, [Start], [Count])
+arr:fill(Value, Range)
+```
+
+Fills array elements with a value.  `Value` is the value to fill with.  `Start` is a starting index (default: 0).  `Count` is the number of elements to fill (default: all remaining).  `Range` is a range object specifying which elements to fill.
+
+```lua
+arr = array.new(10, 'int')
+arr:fill(0) -- Fill entire array with zeros
+arr:fill(99, 3, 5) -- Fill elements 3-7 with value 99
+arr:fill(42, {2..6})   -- Fills indices 2, 3, 4, 5
+```
+
+#### array.insert()
+
+`newLength = arr:insert(Index, Value, ...)`
+
+Inserts one or more values at the specified index, shifting subsequent elements to make room. The array grows automatically if needed.
+`Index` refers to the position to insert at.  Must be between 0 and the array length (inclusive).  `Value` is one or more values to insert, which must match the array's element type.
+
+```lua
+-- Insert multiple values
+arr = array.of('int', 1, 5)
+arr:insert(1, 2, 3, 4)  -- arr = {1, 2, 3, 4, 5}
+```
+
+#### array.remove()
+
+`newLength = arr:remove(Index [, Count])`
+
+Removes one or more elements at the specified `Index`, shifting subsequent elements down.  Count is the number of elements to remove (defaults to 1) and is automatically limited to available elements.
+
+```lua
+-- Remove multiple elements
+arr = array.of('int', 1, 2, 3, 4, 5)
+arr:remove(1, 3)  -- arr = {1, 5}, returns 2
+```
+
+A `Count` of 0 does nothing and returns the current length.  Negative `Count` values raise an error.
+
+#### array.reverse()
+
+`arr:reverse()`
+
+Reverses the array elements in place.
 
 ```lua
 arr = array.new(5, 'int')
-for i = 0, 4 do arr[i] = i * 10 end
-
-t = arr:table()
--- t = {0, 10, 20, 30, 40}
+for i = 0, 4 do arr[i] = i end  -- {0, 1, 2, 3, 4}
+arr:reverse()                   -- {4, 3, 2, 1, 0}
 ```
 
-### array.copy()
+### array.sort()
+
+`arr:sort([Descending])`
+
+Sorts the array elements in place.  If `Descending` is `true`, sort in descending order (default: `false` for ascending).
+
+```lua
+arr = array.new(5, 'int')
+arr[0] = 30; arr[1] = 10; arr[2] = 50; arr[3] = 20; arr[4] = 40
+arr:sort()  -- {10, 20, 30, 40, 50}
+```
+
+### Array Navigation Methods
+
+#### array.contains()
+
+`bool = arr:contains(Value)`
+
+Returns `true` if the specified value exists in the array, `false` otherwise. This is a convenience wrapper around `find()` that returns a boolean instead of an index.  String comparisons are case-sensitive.
+
+#### array.first()
+
+`value = arr:first()`
+
+Returns the first element of the array, or `nil` if the array is empty. Provides bounds-safe access without risking
+index-out-of-bounds errors.
+
+This method is equivalent to `arr[0]` but returns `nil` for empty arrays instead of raising an error.
+
+#### array.last()
+
+`value = arr:last()`
+
+Returns the last element of the array, or `nil` if the array is empty. Provides bounds-safe access without risking
+index-out-of-bounds errors.
+
+This method is equivalent to `arr[#arr - 1]` but returns `nil` for empty arrays instead of raising an error.
+
+#### array.find()
+
+```
+index = arr:find(Value, [Start], [End])
+index = arr:find(Value, Range)
+```
+
+Searches for a `Value` in the array.  `Start` is a starting index for search (defaults to 0).  `End` is an ending index, exclusive (defaults to array length).  `Range` is a range object specifying the search bounds.  The index where the value was found is returned, or `nil` if not found.
+
+```lua
+arr = array.new(10, 'int')
+for i = 0, 9 do arr[i] = i * 10 end
+
+-- Search starting from index 6
+idx = arr:find(50, 6)     -- Returns nil (50 is at index 5)
+
+-- Search within a range
+idx = arr:find(30, {0..5})   -- Returns 3
+```
+
+### Array Data Extraction Methods
+
+#### array.copy()
 
 `arr:copy(Source, [DestIndex], [SrcIndex], [Count])`
 
-Copies data from a source into the array.  `SourceArray` is an array, string or table.  `DestIndex` is a starting index in destination array (default: 0).  `SrcIndex` is a starting index in source (default: 0).  `Count` is the number of elements to copy (default: all remaining).
-
-**Examples:**
+Copies data from a source into the array.  `Source` is an array, string or table.  `DestIndex` is a starting index in destination array (default: 0).  `SrcIndex` is a starting index in source (default: 0).  `Count` is the number of elements to copy (default: all remaining).
 
 ```lua
 -- Copy from another array
@@ -2665,13 +2786,11 @@ arr = array.new(5, 'int')
 arr:copy({10, 20, 30, 40, 50})
 ```
 
-### array.getString()
+#### array.getString()
 
 `str = arr:getString([Start], [Length])`
 
-Extracts a substring from a byte/char array.  `Start` is the starting byte index (0-based).  `Length` is the number of bytes to extract (default: remaining bytes from Start).
-
-**Example:**
+Extracts a substring from a byte/char array.  `Start` is the starting byte index (0-based).  `Length` is the number of bytes to extract (defaults to all).
 
 ```lua
 arr = array.new('Hello World')
@@ -2679,13 +2798,11 @@ print(arr:getString(0, 5))   -- Prints 'Hello'
 print(arr:getString(6))      -- Prints 'World'
 ```
 
-### array.setString()
+#### array.setString()
 
 `count = arr:setString(String, [Start])`
 
-Copy string content into a byte array.  `String` is the string to copy.  `Start` is a starting index in the array (default: 0).  The number of bytes written is returned.
-
-**Example:**
+Copy `String` content into a byte array.  `Start` is a starting index in the array (default: 0).  The number of bytes written is returned.
 
 ```lua
 arr = array.new(20, 'byte')
@@ -2694,143 +2811,225 @@ arr:setString(' World', 5)
 print(arr:getString(0, 11))  -- Prints 'Hello World'
 ```
 
-### array.fill()
-```
-arr:fill(Value, [Start], [Count])
-arr:fill(Value, Range)
-```
-
-Fills array elements with a value.  `Value` is the value to fill with.  `Start` is a starting index (default: 0).  `Count` is the number of elements to fill (default: all remaining).  `Range` is a range object specifying which elements to fill.
-
-**Examples:**
-
-```lua
-arr = array.new(10, 'int')
-
--- Fill entire array with zeros
-arr:fill(0)
-
--- Fill elements 3-7 with value 99
-arr:fill(99, 3, 5)
-
--- Fill using a range (exclusive)
-arr:fill(42, {2..6})   -- Fills indices 2, 3, 4, 5
-
--- Fill using an inclusive range
-arr:fill(42, {2...6})  -- Fills indices 2, 3, 4, 5, 6
-```
-
-### array.find()
-```
-index = arr:find(Value, [Start], [End])
-index = arr:find(Value, Range)
-```
-
-Searches for a value in the array.  `Value` is the value to search for.  `Start` is a starting index for search (default: 0).
-`End` is an ending index, exclusive (default: array length).  `Range` is a range object specifying the search bounds.  The index where the value was found is returned, or `nil` if not found.
-
-**Examples:**
-
-```lua
-arr = array.new(10, 'int')
-for i = 0, 9 do arr[i] = i * 10 end
-
--- Find value 50
-idx = arr:find(50)        -- Returns 5
-
--- Search starting from index 6
-idx = arr:find(50, 6)     -- Returns nil (50 is at index 5)
-
--- Search within a range
-idx = arr:find(30, {0..5})   -- Returns 3
-idx = arr:find(30, {5..10})  -- Returns nil
-```
-
-### array.reverse()
-
-`arr:reverse()`
-
-Reverses the array elements in place.
-
-**Example:**
-
-```lua
-arr = array.new(5, 'int')
-for i = 0, 4 do arr[i] = i end  -- {0, 1, 2, 3, 4}
-
-arr:reverse()                    -- {4, 3, 2, 1, 0}
-```
-
-### array.slice()
+#### array.slice()
 
 `new_arr = arr:slice(Range)`
 
 Creates a new array containing a subset of elements.  `Range` is a range object specifying which elements to extract.  A new array containing the selected elements is returned.
 
-**Examples:**
-
 ```lua
 arr = array.new(10, 'int')
 for i = 0, 9 do arr[i] = i * 10 end  -- {0, 10, 20, 30, 40, 50, 60, 70, 80, 90}
-
--- Slice with exclusive range
 sub = arr:slice({2..5})   -- {20, 30, 40}
-
--- Slice with inclusive range
-sub = arr:slice({2...5})  -- {20, 30, 40, 50}
-
--- Reverse slice
-sub = arr:slice({5...2})  -- {50, 40, 30, 20}
-
--- Negative indices (from end)
-sub = arr:slice({-3..-1}) -- {70, 80, 90}
-
--- Stepped slice (using range constructor)
-r = range(0, 10, false, 2)
-sub = arr:slice(r)        -- {0, 20, 40, 60, 80}
+sub = arr:slice({5...2})  -- {50, 40, 30, 20} Reverse slice
+sub = arr:slice({-3..-1}) -- {70, 80, 90}  Negative indices (from end)
 ```
 
-### array.sort()
-
-`arr:sort([Descending])`
-
-Sorts the array elements in place.  If `Descending` is `true`, sort in descending order (default: `false` for ascending).
-
-**Examples:**
-
-```lua
-arr = array.new(5, 'int')
-arr[0] = 30; arr[1] = 10; arr[2] = 50; arr[3] = 20; arr[4] = 40
-
--- Sort ascending
-arr:sort()           -- {10, 20, 30, 40, 50}
-
--- Sort descending
-arr:sort(true)       -- {50, 40, 30, 20, 10}
-```
-
-### array.concat()
+#### array.concat()
 
 `str = arr:concat(Format, [Separator])`
 
-Concatenates array elements into a string.  `Format` is a printf-style format string for each element (e.g., `'%d'`, `'%.2f'`).
-`Separator` is a string to insert between elements (default: empty string).  A string containing all formatted elements is returned.
+Concatenates array elements into a string.  `Format` is a printf-style format string for each element (e.g., `'%d'`, `'%.2f'`).  `Separator` is a string to insert between elements (default: empty string).  A string containing all formatted elements is returned.
 
-**Examples:**
+Note that for simple string concatenation (unformatted), use `array.join()` instead in order to maximise performance.
 
 ```lua
 arr = array.new(5, 'int')
 for i = 0, 4 do arr[i] = i * 10 end
 
--- Basic concatenation
-str = arr:concat('%d', ', ')
--- Result: '0, 10, 20, 30, 40'
+str = arr:concat('%d', ', ') -- Result: '0, 10, 20, 30, 40'
 
--- Floating point formatting
-farr = array.new(3, 'double')
-farr[0] = 1.5; farr[1] = 2.75; farr[2] = 3.125
-str = farr:concat('%.2f', ' | ')
--- Result: '1.50 | 2.75 | 3.13'
+farr = array.of('double', 1.5, 2.75, 3.125)
+str = farr:concat('%.2f', ' | ') -- Result: '1.50 | 2.75 | 3.13'
+```
+
+#### array.join()
+
+`str = arr:join([Separator])`
+
+Concatenates array elements into a string, inserting an optional separator between elements. This is the complement to
+`string.split()` which returns arrays, and is simpler than `concat()` as it doesn't require a format string.
+
+For string arrays, elements are concatenated directly. For non-string types (integers, floats, etc.), elements are
+converted to their string representation automatically.
+
+```lua
+-- String array joining
+parts = array.of('string', 'hello', 'world', '!')
+str = parts:join(' ') -- Result: 'hello world !'
+
+-- Join with comma separator
+names = array.of('string', 'apple', 'banana', 'cherry')
+str = names:join(', ') -- Result: 'apple, banana, cherry'
+
+-- Integer array (automatic conversion)
+numbers = array.of('int', 1, 2, 3, 4, 5)
+str = numbers:join('-') -- Result: '1-2-3-4-5'
+```
+
+#### array.clone()
+
+`copy = arr:clone()`
+
+Creates a copy of the array. For primitive types (int, float, etc.), this is a deep copy. For reference types (strings, tables), the references are copied (shallow copy).
+
+### Array Functional Methods
+
+#### array.each()
+
+`arr:each(Callback)`
+
+Iterates over array elements, calling the `Callback` function for each element. The callback receives `(value, index)` as arguments. Returns the original array for method chaining.
+
+```lua
+-- Basic iteration
+arr = array.of('int', 10, 20, 30)
+arr:each(function(v, i)
+   print('Index ' .. i .. ': ' .. v)
+end)
+-- Output: Index 0: 10, Index 1: 20, Index 2: 30
+
+-- Using arrow function syntax
+arr:each(v => print(v))
+
+-- Chaining
+arr:each(v => print('Processing:', v))
+   :each(v => log('Logged:', v))
+
+-- With statements in arrow function body
+total = 0
+arr:each(v => do total += v end)
+print(total)  -- 60
+```
+
+### array.map()
+
+`new_array = arr:map(Transform)`
+
+Returns a new array with each element transformed by the given `Transform` function. The original array is not modified.
+
+```lua
+-- Double all values
+arr = array.of('int', 1, 2, 3, 4, 5)
+doubled = arr:map(v => v * 2)
+
+-- String transformation
+names = array.of('string', 'hello', 'world')
+upper = names:map(s => s:upper())
+
+-- Chaining map operations
+result = arr:map(v => v * 2):map(v => v + 1)
+```
+
+### array.filter()
+
+`new_array = arr:filter(predicate)`
+
+Returns a new array containing only elements that satisfy the `Predicate` function. Elements for which the predicate returns a `true` value are included.
+
+```lua
+-- Filter even numbers
+arr = array.of('int', 1, 2, 3, 4, 5, 6)
+evens = arr:filter(v => v % 2 is 0) -- evens = {2, 4, 6}
+
+-- Filter by index
+arr = array.of('int', 10, 20, 30, 40, 50)
+odd_indices = arr:filter((v, i) => i % 2 is 1) -- odd_indices = {20, 40}
+
+-- String filtering
+names = array.of('string', 'apple', 'banana', 'apricot', 'cherry')
+a_words = names:filter(s => s:startsWith('a')) -- a_words = {'apple', 'apricot'}
+
+-- Chained filtering
+large_evens = arr:filter(v => v % 2 is 0):filter(v => v > 10)
+```
+
+### array.reduce()
+
+`result = arr:reduce(Initial, Reducer)`
+
+Folds all array elements into a single accumulated value. The reducer function is called for each element, receiving the current accumulator, the element value, and the element index. `Initial` is the initial value for the accumulator (any type).  `Reducer` is a function receiving `(accumulator, value, index)` and returning the new accumulator.
+
+```lua
+-- Sum all elements
+arr = array.of('int', 1, 2, 3, 4, 5)
+sum = arr:reduce(0, (acc, v) => acc + v) -- sum = 15
+
+-- Product of elements
+product = arr:reduce(1, (acc, v) => acc * v) -- product = 120
+
+-- String concatenation
+parts = array.of('string', 'a', 'b', 'c')
+result = parts:reduce('', (acc, v) => acc .. v) -- result = 'abc'
+
+-- Build a table
+arr = array.of('int', 1, 2, 3)
+squares = arr:reduce({}, function(acc, v, i)
+   acc[i] = v * v
+   return acc
+end)
+-- squares = {[0]=1, [1]=4, [2]=9}
+
+-- Find maximum
+arr = array.of('int', 3, 1, 4, 1, 5, 9, 2, 6)
+max = arr:reduce(arr:first(), (acc, v) => v > acc ? v :> acc) -- max = 9
+```
+
+### array.any()
+
+`bool = arr:any(Predicate)`
+
+Returns `true` if any element in the array satisfies the `Predicate` function. Short-circuits on the first match, returning immediately without checking remaining elements.  The `Predicate` arguments are `(value, index)` and must return a boolean.
+
+```lua
+-- Check if any element is even
+arr = array.of('int', 1, 3, 5, 6, 7)
+has_even = arr:any(v => v % 2 is 0) -- has_even = true (found 6)
+
+-- Check if any element is negative
+arr = array.of('int', 1, 2, 3, 4, 5)
+has_negative = arr:any(v => v < 0) -- has_negative = false
+
+-- String array
+names = array.of('string', 'apple', 'banana', 'cherry')
+has_long = names:any(s => #s > 6) -- has_long = true (banana, cherry)
+```
+
+### array.all()
+
+`bool = arr:all(Predicate)`
+
+Returns `true` if all elements in the array satisfy the `Predicate` function. Short-circuits on the first failure, returning immediately without checking remaining elements.  The `Predicate` arguments are `(value, index)` and must return a boolean.
+
+```lua
+-- Check if all elements are positive
+arr = array.of('int', 1, 2, 3, 4, 5)
+all_positive = arr:all(v => v > 0) -- all_positive = true
+
+-- String validation
+names = array.of('string', 'abc', 'def', 'ghi')
+all_short = names:all(s => #s is 3) -- all_short = true
+```
+
+### Chaining Functional Methods
+
+The functional methods can be chained together to create data processing pipelines:
+
+```lua
+-- Filter, then map, then reduce
+arr = array.of('int', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+result = arr:filter(v => v % 2 is 0)   -- {2, 4, 6, 8, 10}
+            :map(v => v * 10)          -- {20, 40, 60, 80, 100}
+            :reduce(0, (acc, v) => acc + v)  -- 300
+
+-- Check conditions on transformed data
+has_large = arr:map(v => v * 2):any(v => v > 15)
+all_small = arr:filter(v => v < 5):all(v => v < 10)
+
+-- Use each() in a chain (returns original array)
+arr:each(v => log('Before:', v))
+   :map(v => v * 2)
+   :each(v => log('After:', v))
 ```
 
 ---
