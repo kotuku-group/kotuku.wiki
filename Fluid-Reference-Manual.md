@@ -1185,26 +1185,18 @@ for i in range(0, 10, false, 2)() do
 end
 ```
 
+### range.toArray()
+
+Returns the range as an array of integers that match its sequencing and step attributes.
+
 ### range.slice()
 
-The `range.slice()` function provides a unified API for slicing both tables and strings.  It is the underlying
+`result = range.slice(Object, Range)`
+
+The `range.slice()` function provides a unified API for slicing arrays, tables and strings.  It is the underlying
 implementation used by the `t[{range}]` and `s[{range}]` index syntax, as well as `table.slice()`.
 
-**Syntax:**
-
-```lua
-result = range.slice(object, range)
-```
-
-**Parameters:**
-
-- `object` — A table or string to slice
-- `range` — A range object (literal or constructed) specifying the slice bounds
-
-**Returns:**
-
-- For tables: a new table containing the selected elements
-- For strings: a substring containing the selected characters
+`Object` is an an array, table or string to slice.  `Range` is a range object (literal or constructed) specifying the slice bounds.
 
 **Examples:**
 
@@ -1287,7 +1279,7 @@ offer a declarative style for working with numeric sequences.
 
 #### filter(Predicate)
 
-Returns a table containing only values for which the predicate function returns `true`:
+Returns an array containing only values for which the predicate function returns `true`:
 
 ```lua
 -- Get even numbers from 1 to 10
@@ -1323,7 +1315,7 @@ end)
 
 #### map(Transform)
 
-Returns a table with each value transformed by the given function:
+Returns an array with each value transformed by the given function:
 
 ```lua
 -- Double each value
@@ -2407,7 +2399,7 @@ Use the `match()` method to perform a whole-string match and return capture grou
 
 `matches = myregex.match(text, [flags])`
 
-Returns a table containing the full match and any capture groups, or `nil` if no match is found. Array indices start at 1 (full match), with capture groups at indices 2, 3, etc.
+Returns an array containing the full match and any capture groups, or `nil` if no match is found. Array indices start at 1 (full match), with capture groups at indices 2, 3, etc.
 
 ```lua
 urlRegex = regex.new('(https?)://([^/]+)(.*)')
@@ -2424,7 +2416,7 @@ Use the `search()` method to find all matches in the text:
 
 `allMatches = myregex.search(text, [flags])`
 
-Returns a table where each element is a match table (as returned by `match()`), or `nil` if no matches are found.
+Returns an array where each element is a match array (as returned by `match()`), or `nil` if no matches are found.
 
 ```lua
 wordRegex = regex.new('(\\w+)')
@@ -2454,7 +2446,7 @@ Use the `split()` method to split text using the regex pattern as a delimiter:
 
 `parts = myregex.split(text, [flags])`
 
-Returns a table containing the split parts (empty strings are excluded).
+Returns an array containing the split parts (empty strings are excluded).
 
 ```lua
 csvRegex = regex.new('\\s*,\\s*')
@@ -2506,11 +2498,13 @@ end
 
 ## Array Interface
 
-Fluid includes a native array interface that is fully integrated with the JIT compiler.  We strongly recommend its use for the
-storage of sequentially arranged data, and that tables are avoided for that use case.
+Fluid includes a native array interface that is fully integrated with the JIT compiler.  We strongly recommend its use for the storage of sequentially arranged data, and that tables are avoided for that use case.
 
-Arrays are typed containers that store elements of a single primitive type.  They provide efficient storage and direct memory
-access, making them ideal for numerical computations, buffer management, and interoperability with C/C++ APIs.
+Arrays are typed containers that store elements of a single primitive type.  They provide efficient storage and direct memory access, making them ideal for numerical computations, buffer management, and interoperability with C/C++ APIs.
+
+### Table Compatibility
+
+Arrays are largely compatible with tables so that they may be used interchangeably in code.  In particular the `ipairs()`, `pairs()` and `values()` functions behave identically for both types.  Numeric indexes on tables and arrays function identically.
 
 ### array.new()
 
@@ -2534,6 +2528,7 @@ Creates a new array of the specified size and element type.  `Size` is the numbe
 |`string`|8|String reference|
 |`struct`|varies|Structure reference|
 |`table`|varies|Table reference|
+|`array`|varies|Array reference (use for creating multi-dimensional arrays)|
 |`any`|16|Any type from the above (note: convenience comes at a cost of efficiency)|
 |`pointer`|8|Memory pointer (unavailable for client use)|
 
@@ -3107,22 +3102,13 @@ Annotations work with all function declaration styles:
 
 ```lua
 -- Regular functions
-@Test
-function regularFunc() end
+@Test function regularFunc() end
 
 -- Local functions
-@Test
-local function localFunc() end
+@Test local function localFunc() end
 
 -- Global functions
-@Test
-global function globalFunc() end
-
--- Thunk functions
-@Test
-thunk thunkFunc()
-   return 'value'
-end
+@Test global function globalFunc() end
 ```
 
 ### Standard Annotations
