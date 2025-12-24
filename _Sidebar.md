@@ -13,6 +13,7 @@
 ### Fluid Guides
 
 * [Fluid Reference Manual](https://github.com/parasol-framework/parasol/wiki/Fluid-Reference-Manual)
+* [Defer Syntax](https://github.com/parasol-framework/parasol/wiki/Fluid-Defer-Syntax)
 * [Common API](https://github.com/parasol-framework/parasol/wiki/Fluid-Common-API)
 * [IO API](https://github.com/parasol-framework/parasol/wiki/Fluid-IO-API)
 * [GUI API](https://github.com/parasol-framework/parasol/wiki/Fluid-GUI-API)

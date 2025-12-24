@@ -1,12 +1,24 @@
+## Introduction
+
 Fluid is a [Lua-based](https://lua.org) scripting language built on top of [LuaJIT](https://luajit.org).  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.  We have heavily customised our Lua implementation for full integration with the Parasol Framework, as well as extending it with many new language features that are often requested by Lua developers.  This approach is known as a 'hard fork', meaning we do not maintain compatibility with Lua as a language.
 
-Fluid is fully interoperable with Parasol's C++ APIs thanks to our interfaces being self-describing as a requirement.  You can therefore read our online API documentation with confidence that the mechanics are identical whichever language is being used.
+Fluid is fully interoperable with Parasol's C++ APIs due to a requirement that all interfaces are fully described.  You can therefore read our online API documentation with confidence that the interfaces are universal, irrespective of language.
 
 This manual expands on the information in the existing [Lua Reference Manual](http://www.lua.org), and covers features that are exclusive to Fluid.  The official Lua 5.1 Reference Manual is required reading if you are unfamiliar with the language, and a working knowledge of Lua is assumed from this point onward.
 
+### Goals
+
+Fluid was designed with the following goals in mind:
+
+- **Laziness**: We want developers to be able to write code quickly and with minimal boilerplate.  For instance, our type-inference-by-default approach allows variables to type-cast without explicit declarations.  Features like safe navigation and short-hand operators are available to reduce verbosity.
+- **Simplicity**: The language should be easy to learn and understand, with a minimal set of core concepts.  Operator tokens and keywords have been carefully chosen to maximise readability and keep the parsing process simplified.
+- **Intuitiveness**: The syntax and semantics should be logical and consistent.  Lua features that weren't aligned with our changes have been removed.
+- **Interoperability**: It must work seamlessly with existing C++ APIs and libraries to leverage the power of the Parasol Framework.
+- **Performance**: Many of our changes to the LuaJIT base code have been made to maximise the efficiency of code produced by the compiler and JIT recorder.  Some language features like the introduction of arrays allow for faster processing of sequential data.  The new type system enables more optimised code paths to be generated in conjunction with the added type safety guarantees.  Some of Fluid's best features are under the hood and out of sight - but they can be felt in day to day usage and are clear in performance comparisons to other scripting languages.
+
 ## Table of Contents
 
-- [Further Reading](#further-reading)
+- [Resources](#resources)
 - [Usage](#usage)
   - [File Recognition](#file-recognition)
 - [Lua Extensions](#lua-extensions)
@@ -23,6 +35,13 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
   - [To-Be-Closed Variables](#to-be-closed-variables)
   - [Safe Navigation Operator](#safe-navigation-operator)
   - [Type Annotations](#type-annotations)
+- [Sticky Types (Type Inference)](#sticky-types-type-inference)
+  - [Implicit Type Fixing](#implicit-type-fixing)
+  - [Explicit Type Annotations](#explicit-type-annotations)
+  - [The `any` Type](#the-any-type)
+  - [Nil Semantics](#nil-semantics)
+  - [Function Parameters](#function-parameters)
+  - [Function Return Types](#function-return-types)
 - [Variable Scoping](#variable-scoping)
   - [Local Variables](#local-variables)
   - [Global Variables](#global-variables)
@@ -101,7 +120,7 @@ This manual expands on the information in the existing [Lua Reference Manual](ht
 - [Event Subsystem](#event-subsystem)
 - [Credits](#credits)
 
-### Further Reading
+## Resources
 
 For more information on the usage of available classes and modules, please refer to the Parasol API at [www.parasol.ws](https://www.parasol.ws).
 
@@ -154,7 +173,6 @@ The following Lua/LuaJIT features are unsupported or modified:
 - One-based indexing for tables, strings and arrays; replaced with zero-based indexing
 - Variables are local by default; use the `global` keyword for globals
 - Arrays are a distinct and performance enhanced type; avoid using tables for sequential data storage
-
 
 ### Bitwise Operations
 
@@ -463,10 +481,279 @@ end
 |`table`|Tables and dictionaries|
 |`func`|Callable values|
 |`thread`|Coroutines|
-|`cdata`|FFI data (if FFI is enabled)|
 |`obj`|Parasol objects (userdata)|
 
 Unknown type names raise diagnostics during parsing with the `UnknownTypeName` error code.
+
+---
+
+## Sticky Types (Type Inference)
+
+Fluid employs a lazy type inference system that commits local variables to a specific type upon their first meaningful assignment. This approach balances the convenience of dynamic typing with the safety and performance benefits of static type knowledge.
+
+Unlike traditional static type systems that require explicit annotations, sticky types work transparently:
+
+- Typeless variables are automatically fixed to the type of their first non-nil value.
+- The `nil` value acts as a placeholder that does not commit the type.
+- Explicit type annotations are optional, primarily useful for pre-declarations or guarding function parameters.
+- The `any` type annotation opts out of type fixing for variables that genuinely need variant behaviour.
+
+**Benefits:**
+
+1. **Error detection**: Type mismatches are reported as compile-time errors, catching bugs before execution
+2. **Code clarity**: Reading code becomes easier when variables maintain consistent types
+3. **Optimisation potential**: The JIT can generate more efficient code when variable types are known to be stable
+
+### Implicit Type Fixing
+
+When a local variable is assigned a non-nil value, its type becomes fixed to that value's type:
+
+```lua
+local count = 0      -- count is fixed to 'number'
+count = 10           -- Valid
+count = "ten"        -- Error: cannot assign 'string' to variable of type 'number'
+
+name = "Alice"       -- name is fixed to 'string'
+name = "Bob"         -- Valid
+name = 42            -- Error: cannot assign 'number' to variable of type 'string'
+
+global items = {}    -- items is fixed to 'table'
+items = { a = 1 }    -- Valid
+items = "list"       -- Error: cannot assign 'string' to variable of type 'table'
+```
+
+This behaviour is automatic and requires no additional syntax. The compiler infers the type from the first assignment
+and enforces consistency thereafter.
+
+### Explicit Type Annotations
+
+Type annotations can be added to local variable declarations using the `:type` syntax. This is useful for
+pre-declaring variables or documenting intent:
+
+```lua
+local limit: num          -- pre-declared as number, starts as nil
+limit = 100               -- Valid
+limit = "high"            -- Error: cannot assign 'string' to variable of type 'number'
+
+local message: str = ""   -- pre-declared as string with initial value
+message = "hello"         -- Valid
+message = nil             -- Clears the value (type remains 'str')
+message = 42              -- Error: cannot assign 'number' to variable of type 'string'
+```
+
+Explicit annotations also catch type mismatches in the initial value:
+
+```lua
+local count: num = "text" -- Error: cannot assign 'string' to variable of type 'number'
+```
+
+The supported type names are: `any`, `nil`, `bool` (or `boolean`), `num` (or `number`), `str` (or `string`), `table`,
+`array`, `func` (or `function`), `obj` (or `object`).
+
+### The `any` Type
+
+Use the `any` type annotation to preserve traditional dynamic typing for variables that genuinely need to hold
+different types:
+
+```lua
+variant: any = 0    -- Explicitly variant, all further assignments are valid
+variant = "now a string"
+variant = { key = true }
+variant = nil
+variant = load_json()
+```
+
+The `any` type is the escape hatch when you need flexibility. However it does come with disadvantages: 1. It disables the type safety benefits for that variable; 2. The JIT compiler has fewer optimisation opportunities when dealing with variant types.
+
+### Nil Semantics
+
+The `nil` value has special status in the type system, allowing variables to be cleared to their empty state regardless of their type.
+
+**Uninitialised variables**: Variables declared without an initial value start as nil with no type commitment. The
+type is fixed when the first non-nil value is assigned:
+
+```lua
+local result              -- result is nil (type uncommitted)
+result = nil              -- still uncommitted
+result = calculate()      -- result is now fixed to whatever calculate() returns
+result = "fallback"       -- Error if calculate() returned a non-string type
+```
+
+**Nil as a clear operation**: Once a variable has a fixed type, assigning nil clears the value but preserves the type
+constraint. The next non-nil assignment must still match the fixed type:
+
+```lua
+name = "Alice"     -- Assign a string to new variable 'name'
+name = nil         -- Clear the value
+name = "Bob"       -- Valid
+name = 42          -- Error: Cannot assign 'number' to variable of type 'string'
+```
+
+This design allows variables to represent "optional" or "nullable" values naturally without requiring a separate
+nullable type annotation, while still enforcing type consistency for non-nil values.
+
+### Function Parameters
+
+Function parameter type annotations serve as guards that validate incoming arguments. Unlike local variable type
+fixing (which is lazy), parameter annotations are checked at call-time:
+
+```lua
+function greet(Name: str, Times: num)
+   for i in {1...Times} do
+      print("Hello, " .. Name)
+   end
+end
+
+greet("World", 3)         -- OK
+greet(42, 3)              -- ERROR: expected 'string' for parameter 'Name'
+```
+
+Parameter annotations are particularly important for public APIs and library functions where input validation is
+critical. They provide documentation and runtime safety at the function boundary.
+
+**Mixing typed and untyped parameters:**
+
+```lua
+function process(Data, Count: num, Validate: bool)
+   -- Data accepts any type (no annotation)
+   -- Count must be a number
+   -- Validate must be a boolean
+end
+```
+
+Untyped parameters remain fully dynamic and accept any value, preserving flexibility where needed.
+
+### Function Return Types
+
+Fluid supports optional return type declarations on functions to enable compile-time validation of returned values.  Additionally, more optimal code can be generated through the narrowing of return types.  Return types are declared after the parameter list using a colon followed by the type (or a tuple of types for multiple returns).
+
+**Single return type:**
+
+```lua
+function calculate_area(Radius: num): num
+   return math.pi * Radius * Radius
+end
+
+function get_name(): str
+   return "Alice"
+end
+```
+
+**Multiple return types:**
+
+Functions that return multiple values can declare each type in angle brackets:
+
+```lua
+function divide(A: num, B: num):<num, num>
+   return math.floor(A / B), A % B  -- quotient and remainder
+end
+
+function parse_header(Line: str):<str, str, num>
+   -- Returns name, value, and position
+   return name, value, pos
+end
+```
+
+**Variadic return types:**
+
+When the last return value can repeat (e.g., returning variable numbers of values), use `...` after the last type:
+
+```lua
+function get_values():<num, ...>
+   return 1, 2, 3, 4, 5  -- First is num, rest are also num
+end
+```
+
+#### Return Type Inference
+
+When no explicit return type is declared, Fluid infers the return type from the function's `return` statements using a
+"first-wins" rule:
+
+1. The first `return` statement with a non-nil value establishes the expected type(s)
+2. Subsequent `return` statements must be consistent with the established types
+3. Returning `nil` is always permitted (it acts as "no value" and doesn't establish a type)
+
+```lua
+function find_user(Id: num)
+   user = database.lookup(Id)
+   if not user then return nil end  -- nil doesn't establish a type
+   return user                       -- First non-nil return: fixes type to whatever user is
+end
+
+function get_status(Code: num)
+   if Code < 0 then return nil end   -- nil is allowed
+   if Code is 0 then return "OK" end -- Establishes type as 'str'
+   return "Error"                     -- Must also be 'str'
+end
+```
+
+**Type mismatch errors:**
+
+```lua
+function broken()
+   if condition then
+      return "text"     -- Establishes type as 'str'
+   end
+   return 42            -- Error: inconsistent return type, expected 'str', got 'num'
+end
+```
+
+#### The `any` Return Type
+
+Use `any` to opt out of return type checking for functions that genuinely return different types:
+
+```lua
+function json_decode(Text: str):<any, num>
+   -- Returns decoded value (could be table, string, number, bool, or nil)
+   -- and the position after parsing
+   return decoded_value, pos
+end
+
+function dynamic_result(Mode: str): any
+   if Mode is "number" then return 42 end
+   if Mode is "string" then return "hello" end
+   return { key = "value" }
+end
+```
+
+#### Recursive Functions
+
+Recursive functions (functions that call themselves) require explicit return type declarations. This is because the
+type inference cannot determine the return type before analysing the function body, which contains the recursive call:
+
+```lua
+-- Error: recursive function 'factorial' must have explicit return type declaration
+function factorial(N: num)
+   if N <= 1 then return 1 end
+   return N * factorial(N - 1)
+end
+
+-- Correct: explicit return type declared
+function factorial(N: num): num
+   if N <= 1 then return 1 end
+   return N * factorial(N - 1)
+end
+```
+
+This requirement also applies to mutually recursive functions (function A calls function B, which calls function A).
+
+#### Return Type Benefits
+
+Declaring return types provides several advantages:
+
+1. **Documentation**: Return types serve as built-in documentation for function contracts
+2. **Error detection**: Type mismatches in return statements are caught at parse time
+3. **Call-site inference**: When a function has declared return types, variables assigned from calls can infer their types
+4. **Optimisation**: The compiler will generate faster code if the return types are narrower than `any`.
+
+```lua
+function get_count(): num
+   return 42
+end
+
+result = get_count()  -- 'result' is automatically inferred as 'num'
+result = "text"       -- Error: cannot assign 'str' to variable of type 'num'
+```
 
 ---
 
@@ -486,7 +773,7 @@ a, b, c                  -- Invalid: use 'local a, b, c' or an assignment instea
 
 function example()       -- Function is local
    total = 100           -- Creates local 'total' in function scope
-   counter += 1          -- Error: 'counter' from outer scope not visible here
+   counter += 1          -- Modifies 'counter' in the outer scope
 end
 ```
 
@@ -516,8 +803,7 @@ end
 
 **Global Functions:**
 
-Declaring a function with the `global` keyword makes it accessible from the parent scope.  This feature is normally
-used in module scripts to expose functions to the caller.
+Declaring a function with the `global` keyword allows the parent scope to access it.  This feature allows module scripts to expose functions and variables to the caller.
 
 **Global Declaration Rules:**
 
@@ -560,7 +846,6 @@ Notes:
 - Values are still consumed from the right-hand side for proper stack management
 - Can be used multiple times in the same statement
 - Cannot be read as a variable (e.g., `local x = _` is an error)
-- Works in local declarations, short declarations (`:=`), regular assignments, and for loops
 
 ### Pipe Operator
 
@@ -1852,7 +2137,7 @@ While type conversion is convenient, we recommend using the correct type wheneve
 When calling functions that copy results to a user-supplied buffer, pass an array interface.  The following example illustrates reading content from a file into an array buffer:
 
 ```lua
-buffer = array.new(file.size, 'byte')
+buffer = array<byte, file.size>
 err, result = file.acRead(buffer)
 print(tostring(buffer))
 ```
@@ -2506,14 +2791,37 @@ Arrays are typed containers that store elements of a single primitive type.  The
 
 Arrays are largely compatible with tables so that they may be used interchangeably in code.  In particular the `ipairs()`, `pairs()` and `values()` functions behave identically for both types.  Numeric indexes on tables and arrays function identically.
 
-### array.new()
+### Array Syntax
+
+Fluid provides concise syntax for creating typed arrays using the `array<type>` pattern:
 
 ```lua
-arr = array.new(Size, Type)
-arr = array.new(String)
+arr = array<type>                         -- Empty array of specified type
+arr = array<type, size>                   -- Pre-allocated array with size elements
+arr = array<type> { v1, v2, ... }         -- Array initialised with values
+arr = array<type, size> { v1, v2, ... }   -- Pre-allocated with initial values
 ```
 
-Creates a new array of the specified size and element type.  `Size` is the number of elements (must be non-negative, can be 0 for empty arrays).  `Type` is the element type (see table below).  Setting a `string` as the first argument creates a byte array from the string's contents
+**Examples:**
+
+```lua
+-- Create typed arrays with concise syntax
+numbers = array<int> { 1, 2, 3, 4, 5 }
+names = array<string, 100>  -- Pre-allocate 100 string slots
+points = array<table> { {x=0, y=0}, {x=1, y=1} }
+
+-- Chain methods directly on the result
+result = array<int> { 1, 2, 3 }:concat('%d', ', ')  -- Returns '1, 2, 3'
+
+-- Pre-allocated with initial values (size > values count)
+buffer = array<int, 10> { 1, 2, 3 }  -- {1, 2, 3, 0, 0, 0, 0, 0, 0, 0}
+
+-- Dynamic size expression with variables and functions
+n = 8
+arr = array<int, n> { 100, 200 }  -- {100, 200, 0, 0, 0, 0, 0, 0}
+```
+
+When both a size and initial values are provided, the array is first initialised with the values, then resized to the specified size. If the size is larger than the number of values, the remaining elements are zero-initialised (or `nil` for reference types like strings and tables). If the size is smaller than the number of values, the values take precedence and the size is effectively ignored.
 
 **Supported Element Types:**
 
@@ -2531,6 +2839,15 @@ Creates a new array of the specified size and element type.  `Size` is the numbe
 |`array`|varies|Array reference (use for creating multi-dimensional arrays)|
 |`any`|16|Any type from the above (note: convenience comes at a cost of efficiency)|
 |`pointer`|8|Memory pointer (unavailable for client use)|
+
+### array.new()
+
+```lua
+arr = array.new(Size, Type)
+arr = array.new(String)
+```
+
+The traditional `array <>` syntax is syntactic sugar that desugars to `array.new()` and `array.of()` calls.  We recommend against calling `array.new()` directly unless an edge case makes it necessary.  There is however, one unique feature in that passing a string to `array.new()` will create a byte array from the string's contents.
 
 **Examples:**
 
@@ -2551,24 +2868,16 @@ empty_arr = array.new(0, 'double')
 arr = array.of(Type, Value1, Value2, ...)
 ```
 
-Creates a new array populated with the given values. `Type` is the element type (see `array.new()` for supported types).
-The remaining arguments are the values to populate the array with.  At least one value must be provided.
+As for `array.new()`, calling `array.of()` is not recommended unless an edge case requires it.  Calling `array.of()` will populate a new array with the given values. `Type` is the element type.  The remaining arguments are the values to populate the array with.  At least one value must be provided.
 
 **Examples:**
 
 ```lua
--- Create a string array with domain names
-domains = array.of('string', 'google.com', 'parasol.ws', 'amazon.co.uk')
-
--- Create a double array
-values = array.of('double', 1.5, 2.7, 3.14159)
+-- Create a string array with two domain names
+domains = array.of('string', 'google.com', 'amazon.co.uk')
 
 -- Mixed types
 arr = array.of('any', 42, 'hello', true, nil, { x = 10 })
-
--- Access elements
-print(domains[0])  -- Prints 'google.com'
-print(#numbers)    -- Prints 5
 ```
 
 ### Array Indexes
@@ -2576,7 +2885,7 @@ print(#numbers)    -- Prints 5
 Array elements are accessed using zero-based indexing:
 
 ```lua
-arr = array.new(10, 'int')
+arr = array<int, 10>
 arr[0] = 100    -- Set first element
 arr[9] = 999    -- Set last element
 value = arr[5]  -- Read element at index 5
@@ -2593,7 +2902,7 @@ total = #arr    -- Returns 10
 Returns the element type of the array as a string.
 
 ```lua
-arr = array.new(10, 'float')
+arr = array<float, 10>
 print(arr:type())  -- Prints 'float'
 
 byte_arr = array.new('test')
@@ -2625,7 +2934,7 @@ External arrays (wrapping C/C++ memory) cannot grow and will raise an error.  Ty
 Removes and returns the last element(s) from the array.  `Count` indicates the number of elements to pop (defaults to 1).  Returns `nil` if the array is empty.
 
 ```lua
-arr = array.of('int', 1, 2, 3, 4, 5)
+arr = array<int> { 1, 2, 3, 4, 5 }
 a, b = arr:pop(2)  -- a = 5, b = 4, arr = {1, 2, 3}
 ```
 
@@ -2639,6 +2948,23 @@ Resets the array length to zero without deallocating storage. The capacity is pr
 
 For GC-tracked types (strings, tables), references are nullified to allow garbage collection.  Read-only arrays cannot be cleared.  Use `fill(0)` if the intention is to clear a newly allocated array.
 
+#### array.resize()
+
+`new_length = arr:resize(NewSize)`
+
+Resizes an array to the specified length, growing or shrinking as needed. Returns the new length of the array.
+
+When growing, new elements are zero-initialised for numeric types, or set to `nil` for reference types (strings, tables). When shrinking, excess elements are discarded and references are cleared for garbage collection.
+
+```lua
+arr = array<int> { 1, 2, 3 }
+array.resize(arr, 7)  -- arr = {1, 2, 3, 0, 0, 0, 0}
+array.resize(arr, 2)  -- arr = {1, 2}
+array.resize(arr, 0)  -- arr = {} (equivalent to clear)
+```
+
+External arrays (wrapping C/C++ memory) and cached string arrays cannot grow and will raise an error. Read-only arrays cannot be resized.
+
 #### array.fill()
 
 ```
@@ -2649,7 +2975,7 @@ arr:fill(Value, Range)
 Fills array elements with a value.  `Value` is the value to fill with.  `Start` is a starting index (default: 0).  `Count` is the number of elements to fill (default: all remaining).  `Range` is a range object specifying which elements to fill.
 
 ```lua
-arr = array.new(10, 'int')
+arr = array<int, 10>
 arr:fill(0) -- Fill entire array with zeros
 arr:fill(99, 3, 5) -- Fill elements 3-7 with value 99
 arr:fill(42, {2..6})   -- Fills indices 2, 3, 4, 5
@@ -2664,7 +2990,7 @@ Inserts one or more values at the specified index, shifting subsequent elements 
 
 ```lua
 -- Insert multiple values
-arr = array.of('int', 1, 5)
+arr = array<int> { 1, 5 }
 arr:insert(1, 2, 3, 4)  -- arr = {1, 2, 3, 4, 5}
 ```
 
@@ -2676,7 +3002,7 @@ Removes one or more elements at the specified `Index`, shifting subsequent eleme
 
 ```lua
 -- Remove multiple elements
-arr = array.of('int', 1, 2, 3, 4, 5)
+arr = array<int> { 1, 2, 3, 4, 5 }
 arr:remove(1, 3)  -- arr = {1, 5}, returns 2
 ```
 
@@ -2689,7 +3015,7 @@ A `Count` of 0 does nothing and returns the current length.  Negative `Count` va
 Reverses the array elements in place.
 
 ```lua
-arr = array.new(5, 'int')
+arr = array<int, 5>
 for i = 0, 4 do arr[i] = i end  -- {0, 1, 2, 3, 4}
 arr:reverse()                   -- {4, 3, 2, 1, 0}
 ```
@@ -2701,7 +3027,7 @@ arr:reverse()                   -- {4, 3, 2, 1, 0}
 Sorts the array elements in place.  If `Descending` is `true`, sort in descending order (default: `false` for ascending).
 
 ```lua
-arr = array.new(5, 'int')
+arr = array<int, 5>
 arr[0] = 30; arr[1] = 10; arr[2] = 50; arr[3] = 20; arr[4] = 40
 arr:sort()  -- {10, 20, 30, 40, 50}
 ```
@@ -2742,7 +3068,7 @@ index = arr:find(Value, Range)
 Searches for a `Value` in the array.  `Start` is a starting index for search (defaults to 0).  `End` is an ending index, exclusive (defaults to array length).  `Range` is a range object specifying the search bounds.  The index where the value was found is returned, or `nil` if not found.
 
 ```lua
-arr = array.new(10, 'int')
+arr = array<int, 10>
 for i = 0, 9 do arr[i] = i * 10 end
 
 -- Search starting from index 6
@@ -2762,16 +3088,16 @@ Copies data from a source into the array.  `Source` is an array, string or table
 
 ```lua
 -- Copy from another array
-src = array.new(10, 'int')
-dst = array.new(20, 'int')
+src = array<int, 10>
+dst = array<int, 20>
 dst:copy(src, 5, 0, 10)  -- Copy 10 elements from src[0] to dst[5]
 
 -- Copy from a string
-bytes = array.new(100, 'byte')
+bytes = array<byte, 100>
 bytes:copy('Hello', 0)
 
 -- Copy from a table
-arr = array.new(5, 'int')
+arr = array<int, 5>
 arr:copy({10, 20, 30, 40, 50})
 ```
 
@@ -2794,7 +3120,7 @@ print(arr:getString(6))      -- Prints 'World'
 Copy `String` content into a byte array.  `Start` is a starting index in the array (default: 0).  The number of bytes written is returned.
 
 ```lua
-arr = array.new(20, 'byte')
+arr = array<byte, 20>
 arr:setString('Hello', 0)
 arr:setString(' World', 5)
 print(arr:getString(0, 11))  -- Prints 'Hello World'
@@ -2807,7 +3133,7 @@ print(arr:getString(0, 11))  -- Prints 'Hello World'
 Creates a new array containing a subset of elements.  `Range` is a range object specifying which elements to extract.  A new array containing the selected elements is returned.
 
 ```lua
-arr = array.new(10, 'int')
+arr = array<int, 10>
 for i = 0, 9 do arr[i] = i * 10 end  -- {0, 10, 20, 30, 40, 50, 60, 70, 80, 90}
 sub = arr:slice({2..5})   -- {20, 30, 40}
 sub = arr:slice({5...2})  -- {50, 40, 30, 20} Reverse slice
@@ -2823,12 +3149,12 @@ Concatenates array elements into a string.  `Format` is a printf-style format st
 Note that for simple string concatenation (unformatted), use `array.join()` instead in order to maximise performance.
 
 ```lua
-arr = array.new(5, 'int')
+arr = array<int, 5>
 for i = 0, 4 do arr[i] = i * 10 end
 
 str = arr:concat('%d', ', ') -- Result: '0, 10, 20, 30, 40'
 
-farr = array.of('double', 1.5, 2.75, 3.125)
+farr = array<double> { 1.5, 2.75, 3.125 }
 str = farr:concat('%.2f', ' | ') -- Result: '1.50 | 2.75 | 3.13'
 ```
 
@@ -2844,15 +3170,15 @@ converted to their string representation automatically.
 
 ```lua
 -- String array joining
-parts = array.of('string', 'hello', 'world', '!')
+parts = array<string> { 'hello', 'world', '!' }
 str = parts:join(' ') -- Result: 'hello world !'
 
 -- Join with comma separator
-names = array.of('string', 'apple', 'banana', 'cherry')
+names = array<string> { 'apple', 'banana', 'cherry' }
 str = names:join(', ') -- Result: 'apple, banana, cherry'
 
 -- Integer array (automatic conversion)
-numbers = array.of('int', 1, 2, 3, 4, 5)
+numbers = array<int> { 1, 2, 3, 4, 5 }
 str = numbers:join('-') -- Result: '1-2-3-4-5'
 ```
 
@@ -2872,7 +3198,7 @@ Iterates over array elements, calling the `Callback` function for each element. 
 
 ```lua
 -- Basic iteration
-arr = array.of('int', 10, 20, 30)
+arr = array<int> { 10, 20, 30 }
 arr:each(function(v, i)
    print('Index ' .. i .. ': ' .. v)
 end)
@@ -2899,11 +3225,11 @@ Returns a new array with each element transformed by the given `Transform` funct
 
 ```lua
 -- Double all values
-arr = array.of('int', 1, 2, 3, 4, 5)
+arr = array<int> { 1, 2, 3, 4, 5 }
 doubled = arr:map(v => v * 2)
 
 -- String transformation
-names = array.of('string', 'hello', 'world')
+names = array<string> { 'hello', 'world' }
 upper = names:map(s => s:upper())
 
 -- Chaining map operations
@@ -2918,15 +3244,15 @@ Returns a new array containing only elements that satisfy the `Predicate` functi
 
 ```lua
 -- Filter even numbers
-arr = array.of('int', 1, 2, 3, 4, 5, 6)
+arr = array<int> { 1, 2, 3, 4, 5, 6 }
 evens = arr:filter(v => v % 2 is 0) -- evens = {2, 4, 6}
 
 -- Filter by index
-arr = array.of('int', 10, 20, 30, 40, 50)
+arr = array<int> { 10, 20, 30, 40, 50 }
 odd_indices = arr:filter((v, i) => i % 2 is 1) -- odd_indices = {20, 40}
 
 -- String filtering
-names = array.of('string', 'apple', 'banana', 'apricot', 'cherry')
+names = array<string> { 'apple', 'banana', 'apricot', 'cherry' }
 a_words = names:filter(s => s:startsWith('a')) -- a_words = {'apple', 'apricot'}
 
 -- Chained filtering
@@ -2941,18 +3267,18 @@ Folds all array elements into a single accumulated value. The reducer function i
 
 ```lua
 -- Sum all elements
-arr = array.of('int', 1, 2, 3, 4, 5)
+arr = array<int> { 1, 2, 3, 4, 5 }
 sum = arr:reduce(0, (acc, v) => acc + v) -- sum = 15
 
 -- Product of elements
 product = arr:reduce(1, (acc, v) => acc * v) -- product = 120
 
 -- String concatenation
-parts = array.of('string', 'a', 'b', 'c')
+parts = array<string> { 'a', 'b', 'c' }
 result = parts:reduce('', (acc, v) => acc .. v) -- result = 'abc'
 
 -- Build a table
-arr = array.of('int', 1, 2, 3)
+arr = array.<int> { 1, 2, 3 }
 squares = arr:reduce({}, function(acc, v, i)
    acc[i] = v * v
    return acc
@@ -2960,7 +3286,7 @@ end)
 -- squares = {[0]=1, [1]=4, [2]=9}
 
 -- Find maximum
-arr = array.of('int', 3, 1, 4, 1, 5, 9, 2, 6)
+arr = array<int> { 3, 1, 4, 1, 5, 9, 2, 6 }
 max = arr:reduce(arr:first(), (acc, v) => v > acc ? v :> acc) -- max = 9
 ```
 
@@ -2972,15 +3298,15 @@ Returns `true` if any element in the array satisfies the `Predicate` function. S
 
 ```lua
 -- Check if any element is even
-arr = array.of('int', 1, 3, 5, 6, 7)
+arr = array<int> { 1, 3, 5, 6, 7 }
 has_even = arr:any(v => v % 2 is 0) -- has_even = true (found 6)
 
 -- Check if any element is negative
-arr = array.of('int', 1, 2, 3, 4, 5)
+arr = array<int> { 1, 2, 3, 4, 5 }
 has_negative = arr:any(v => v < 0) -- has_negative = false
 
 -- String array
-names = array.of('string', 'apple', 'banana', 'cherry')
+names = array<string> { 'apple', 'banana', 'cherry' }
 has_long = names:any(s => #s > 6) -- has_long = true (banana, cherry)
 ```
 
@@ -2992,11 +3318,11 @@ Returns `true` if all elements in the array satisfy the `Predicate` function. Sh
 
 ```lua
 -- Check if all elements are positive
-arr = array.of('int', 1, 2, 3, 4, 5)
+arr = array<int> { 1, 2, 3, 4, 5 }
 all_positive = arr:all(v => v > 0) -- all_positive = true
 
 -- String validation
-names = array.of('string', 'abc', 'def', 'ghi')
+names = array<string> { 'abc', 'def', 'ghi' }
 all_short = names:all(s => #s is 3) -- all_short = true
 ```
 
@@ -3006,7 +3332,7 @@ The functional methods can be chained together to create data processing pipelin
 
 ```lua
 -- Filter, then map, then reduce
-arr = array.of('int', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+arr = array<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }
 result = arr:filter(v => v % 2 is 0)   -- {2, 4, 6, 8, 10}
             :map(v => v * 10)          -- {20, 40, 60, 80, 100}
             :reduce(0, (acc, v) => acc + v)  -- 300
