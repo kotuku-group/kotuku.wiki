@@ -427,24 +427,17 @@ name2 = user2?.name  -- Returns "Alice"
 city = user?.profile?.address?.city  -- Returns nil if any level is nil
 
 -- With default values using if-empty operator
-displayName = user?.name ? "Guest"  -- "Guest" if user or name is nil
+displayName = user?.name ?? "Guest"  -- "Guest" if user or name is nil
 
 -- Safe method calls
-result = obj?.calculate()  -- Returns nil if obj is nil
+result = obj?.calculate()  -- Returns nil if obj or calculate() is nil
 
 -- Multiple return values preserved
-a, b = obj?.getTwoValues()  -- Both a and b will be nil if obj is nil
+a, b = obj?.getTwoValues()  -- Both a and b will be nil if obj or getTwoValues() is nil
 
 -- Safe index access
 value = table?[key]  -- Returns nil if table is nil
 ```
-
-### Integration with Other Operators
-
-The safe navigation operator works seamlessly with:
-- **If-empty operator (`??`)**: `obj?.field ?? "default"`
-- **Chaining**: `obj?.a?.b?.c`
-- **Method calls**: Return values and multi-return preserved
 
 ## Type Annotations
 
@@ -464,7 +457,7 @@ end
 Untyped parameters omit the annotation:
 
 ```lua
-function mixed(Untyped, Typed:bool)
+function mixed(Untyped, Typed:bool): <any,bool>
    return Untyped, Typed
 end
 ```
@@ -1211,7 +1204,7 @@ The `thunk` keyword declares a function that, when called, is primed by capturin
 **Example - Lazy Database Query:**
 
 ```lua
-thunk fetch_user(id):table
+thunk fetch_user(id:num):table
    print("Fetching user " .. id)
    return database.query("SELECT * FROM users WHERE id = ?", id)
 end
@@ -1224,7 +1217,7 @@ print(user.email)       -- Uses cached result, no re-query
 **Example - Conditional Computation:**
 
 ```lua
-thunk expensive_report(year):str
+thunk expensive_report(year:num):str
    return generate_annual_report(year)  -- Only runs if report is actually used
 end
 
@@ -1251,11 +1244,11 @@ If one or more parameters are specified in the thunk signature then this feature
 
 **Key Characteristics:**
 
-- Parameters are captured at call time, not resolution time
-- The body executes once on first access; the result is cached
-- `type()` returns the declared type without executing the body
-- Use `resolve()` for explicit evaluation
-- Thunks resolve automatically when used in operations, comparisons, or passed to API functions
+- Parameters are captured at call time, not resolution time.
+- The body executes once on first access; the result is cached.
+- `type()` returns the declared type without executing the body.
+- Use `resolve()` for explicit evaluation.
+- Thunks resolve automatically when used in operations, comparisons, or passed to API functions.
 
 ---
 
@@ -2179,13 +2172,13 @@ err = file.init()
 
 The first result from `new()` is the created object's interface and the second result is an `ERR` code if creation fails.  Take note that an object must always be initialised before any real interaction occurs (anything beyond setting field values).
 
-The above example can be simplified by providing a field list immediately after the class name:
+The above example can be simplified by defining key-values immediately after the class name:
 
 `file = obj.new('File', { path='readme.md', flags='!READ' } )`
 
-In this case the `path` and `flags` values will be set on our new object and then initialised automatically (it is assumed _all_ field settings are being defined up-front).  The field values may be of any type and Fluid will use best efforts to convert them to the correct field type.
+In this case the `path` and `flags` values will be set on the new object and then initialised automatically (it is assumed _all_ field settings are being defined up-front).  The field values may be of any type and Fluid will use best efforts to convert them to the correct field type.
 
-In the event of an error, `new()` will throw an exception.  It *never* returns nil.  We advise guarding against problems with `pcall()` or `catch()`, particularly if using classes like `File` where error management is good practice.
+In the event of an error, `new()` will throw an exception.  It _never_ returns nil.  We advise guarding against problems with `pcall()` or `catch()`, particularly if using classes like `File` where error management is good practice.
 
 #### object.init()
 
@@ -2197,31 +2190,31 @@ Parasol enforces OO relationships so that an object will always have a parent, a
 
 Sometimes a new object will need to be declared as the child of an existing object.  Imagine for instance, that we have a window open and we want to draw a rectangle to it.  This can be achieved with something like:
 
-```
+```lua
 viewport = glWindow:clientViewport({ aspectRatio = ARF_MEET })
 viewport.new('VectorRectangle', { x=0, y=0, width='100%', height='100%', fill='rgb(255,0,0)' })
 ```
 
-Notice that the call to `viewport.new()` looks suspiciously like an `obj.new()` call.  Functionally they are identical, but the key difference is that the rectangle is now going to be a child of the viewport instead of our script.  When the rectangle is initialised, it will determine that it is owned by the viewport and will appear in that context when displayed.
+Notice that the call to `viewport.new()` looks suspiciously like an `obj.new()` call.  Functionally the creation process is identical, but the rectangle is now going to be a child of the `viewport` instead of our script.  When the rectangle is initialised, it will determine that it is owned by the viewport and will appear in that context when displayed.
 
 It is the case that _all_ objects support the `new()` method for the purpose of supporting these complex hierarchies.
 
-Be aware that object relationships have absolute priority over other factors in determining their lifetime.  In the above example, if the viewport is destroyed (e.g. the user closes the window) then the rectangle will be destroyed with it because its state is linked to the parent.  If an object is loosely coupled to a script due to such circumstances, you can call the `exists()` method at any time on the object's interface to confirm it is not destroyed.
+Be aware that object relationships have absolute priority over other factors in determining their lifetime.  In the above example, if the viewport is destroyed (e.g. the user closes the window) then the rectangle will be destroyed with it because its state is linked to the parent.  Objects created as children are weakly referenced.
 
 #### object.children()
 
-You can get a list of the children that have been attached to an object by calling the `children()` method.  It returns an array of UID's that can be converted to interfaces with `obj.find()`.  The `children()` method also supports a class filter in the first parameter, e.g. `thing.children('VectorRectangle')` would return a list of all rectangles.
+Obtain a list of the children that have been attached to an object by calling the `children()` method.  It returns an `array` of UID's that can be converted to interfaces with `obj.find()`.  The `children()` method also supports a class filter in the first parameter, e.g. `thing.children('VectorRectangle')` would return a list of all rectangles.
 
 ### Accessing Objects
 
-It is possible to access the interface of an existing object by searching for its name (if given one on initialisation) or UID:
+Access the interface of an existing object by searching for its name or UID:
 
 ```lua
 window = obj.find('my_window')
 winsurface = obj.find(window.surface)
 ```
 
-If failure occurs, `nil` is returned by the `find()` method.  If multiple objects exist with the same name, the most recently created object is returned first.
+If the object is not found, `nil` is returned.  If multiple objects exist with the same name, the most recently created object is returned first.
 
 #### obj:lock()
 
@@ -2233,6 +2226,22 @@ obj:lock(function()
 end)
 ````
 
+#### object.exists()
+
+If an object is loosely coupled to a script (a weak reference), the `exists()` method can be called at any time to confirm it is not destroyed.  The result is a boolean value.
+
+#### object.detach()
+
+It is not uncommon that a script may need to create an object that outlives its scope.  Calling `detach()` will unlink the object from the script and the garbage collector, demoting it to a weak reference.  Once detached, the object can only be removed if its parent object is destroyed, or the `free()` method is called.
+
+Note: If an object has been created as the child of another, e.g. `viewport.new('VectorRectangle', { ... })` then the object is already weakly referenced and detach() will do nothing.
+
+#### object.free()
+
+Call `free()` to terminate an object resource immediately without removing the interface.  If the object is weakly referenced then `free()` is the most practical means of removal.
+
+Calling `free()` is discouraged in general usage - a safer pattern is to set object references to `nil` and either wait for garbage collection or call `collectgarbage()`.
+
 ### Garbage Collection
 
 The garbage collector will automatically terminate an object once all references to that object are released or the script is terminated.  If an object has a single reference, you can manually terminate it by setting the reference to `nil`, for example:
@@ -2242,16 +2251,6 @@ file = obj.new('File')
 ...
 file = nil
 ```
-
-#### object.detach()
-
-Sometimes you may need to create an object that remains after the script has executed and is not removed by falling out of scope.  Calling `detach()` will unlink the object from the garbage collector.
-
-#### object.free()
-
-Call `free()` to terminate an object resource immediately without removing the interface.  If the object is detached then `free()` is the most practical means of removal.
-
-Calling `free()` is not recommended in general usage - it is preferable to set object references to `nil` and either wait for garbage collection or call `collectgarbage()`.
 
 ### Action and Method Calls
 
