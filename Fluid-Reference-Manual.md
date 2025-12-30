@@ -29,6 +29,7 @@ Fluid was designed with the following goals in mind:
   - [Script Parameters](#script-parameters)
   - [Compound Assignment Operators](#compound-assignment-operators)
   - [Concatenation Assignment](#concatenation-assignment)
+  - [String Interpolation](#string-interpolation)
   - [Postfix Increment](#postfix-increment)
   - [Arrow Functions](#arrow-functions)
   - [Continue Statement](#continue-statement)
@@ -297,6 +298,74 @@ s ..= tostring(1) -- s is 'abc1'
 ```
 
 Semantics mirror `s = s .. rhs`. The left-hand side is evaluated once and the RHS uses only its first return value.
+
+### String Interpolation
+
+Fluid supports Python-style f-strings for embedding expressions directly within string literals. F-strings are prefixed with `f` and use curly braces `{}` to delimit expressions.
+
+**Basic Syntax:**
+
+```lua
+name = "World"
+greeting = f"Hello {name}"    -- "Hello World"
+
+a = 10
+b = 20
+result = f'{a} + {b} = {a + b}'  -- '10 + 20 = 30'
+```
+
+Both single and double quotes are supported.
+
+**Expression Support:**
+
+Any valid Fluid expression can be used inside the braces:
+
+```lua
+-- Arithmetic
+f"Result: {1 + 2 * 3}"           -- "Result: 7"
+
+-- Function calls
+f"Upper: {string.upper('hello')}"  -- "Upper: HELLO"
+
+-- Table field access
+user = {name = "Alice", age = 30}
+f"{user.name} is {user.age}"     -- "Alice is 30"
+
+-- Method calls
+f"Name: {obj:getName()}"
+
+-- Nested tables in expressions
+f"Point: {point.x}, {point.y}"
+
+-- Nil handling with ??
+f"Your name is {user.name ?? 'unknown'}"
+```
+
+It is strongly recommended that nil handling is always employed with the `??` operator if the data originates from outside the script.
+
+**Automatic Type Conversion:**
+
+All interpolated expressions are automatically wrapped in `tostring()`, ensuring proper conversion of any value type:
+
+```lua
+f"{nil}"      -- "nil"
+f"{true}"     -- "true"
+f"{42}"       -- "42"
+f"{3.14}"     -- "3.14"
+```
+
+**Escaping Braces:**
+
+To include literal braces in the output, double them:
+
+```lua
+f"Use {{braces}} for interpolation"  -- "Use {braces} for interpolation"
+```
+
+**Restrictions:**
+
+- Long string syntax is not supported: `f[[...]]` is invalid
+- Empty expressions `{}` or whitespace-only expressions `{   }` are syntax errors
 
 ### Postfix Increment
 
