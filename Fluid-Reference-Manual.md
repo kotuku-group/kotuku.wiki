@@ -34,6 +34,7 @@ Fluid was designed with the following goals in mind:
   - [Arrow Functions](#arrow-functions)
   - [Continue Statement](#continue-statement)
   - [To-Be-Closed Variables](#to-be-closed-variables)
+  - [Constant Variables](#constant-variables)
   - [Safe Navigation Operator](#safe-navigation-operator)
   - [Type Annotations](#type-annotations)
 - [Sticky Types (Type Inference)](#sticky-types-type-inference)
@@ -52,6 +53,9 @@ Fluid was designed with the following goals in mind:
   - [Pipe Operator](#pipe-operator)
     - [Pipe Iteration with Ranges](#pipe-iteration-with-ranges)
   - [Result Filter Operator](#result-filter-operator)
+- [Exception Handling](#exception-handling)
+  - [Try-Except Statement](#try-except-statement)
+  - [Raising Exceptions](#raising-exceptions)
 - [Deference](#deference)
   - [Defer Statement](#defer-statement)
   - [Deferred Expressions](#deferred-expressions)
@@ -74,7 +78,6 @@ Fluid was designed with the following goals in mind:
 - [Script Management](#script-management)
   - [include](#include)
   - [require](#require)
-  - [Exception Handling](#exception-handling)
 - [Module Interface](#module-interface)
   - [Type Conversion](#type-conversion)
   - [Buffer Handling](#buffer-handling)
@@ -463,6 +466,81 @@ ok, err = pcall(function()
 end)
 ```
 
+### Constant Variables
+
+The `<const>` attribute marks local or global variables as constant, preventing reassignment after initialisation. This provides compile-time enforcement of immutability for variable bindings.
+
+**Syntax:**
+
+```lua
+local max_size <const> = 100
+local prefix <const>:str = "test_"
+global DEBUG_MODE <const> = true
+```
+
+The `<const>` attribute can appear before or after a type annotation:
+
+```lua
+local value <const>:num = 42    -- Attribute before type
+local value:num <const> = 42    -- Type before attribute (also valid)
+```
+
+**Initialiser requirement:**
+
+Const variables must be initialised at declaration. Declaring a const without an initialiser is a compile-time error:
+
+```lua
+local x <const>           -- Error: const local 'x' requires an initialiser
+global glY <const>          -- Error: const global 'glY' requires an initialiser
+```
+
+**Reassignment prevention:**
+
+Attempting to reassign a const variable produces a compile-time error:
+
+```lua
+local x <const> = 1
+x = 2                     -- Error: cannot assign to const local 'x'
+
+global CONFIG <const> = {}
+CONFIG = {}               -- Error: cannot assign to const global 'CONFIG'
+```
+
+**Table contents are mutable:**
+
+The `<const>` attribute protects the variable binding, not the contents of the value. Table and object contents can still be modified:
+
+```lua
+local data <const> = { x = 1, y = 2 }
+data.x = 999              -- Valid: modifying table contents
+data.z = 3                -- Valid: adding new fields
+data = {}                 -- Error: cannot reassign the binding
+```
+
+**Multiple declarations:**
+
+In multiple variable declarations, each variable can independently have the `<const>` attribute:
+
+```lua
+local a <const>, b, c <const> = 1, 2, 3
+-- a and c are const, b is mutable
+b = 20                    -- Valid
+a = 10                    -- Error: cannot assign to const local 'a'
+```
+
+**Scope behaviour:**
+
+Const variables follow normal scoping rules. A const in an outer scope can be shadowed by a new variable in an inner scope:
+
+```lua
+local x <const> = 1
+do
+   local x = 2            -- Valid: shadows outer const
+   x = 3                  -- Valid: inner x is not const
+end
+-- Outer x is still 1 and still const
+```
+
 ## Safe Navigation Operator
 
 The safe navigation operator (`?.`) provides null-safe access to object fields, methods, and indexes.
@@ -579,9 +657,9 @@ name = "Alice"       -- name is fixed to 'string'
 name = "Bob"         -- Valid
 name = 42            -- Error: cannot assign 'number' to variable of type 'string'
 
-global items = {}    -- items is fixed to 'table'
-items = { a = 1 }    -- Valid
-items = "list"       -- Error: cannot assign 'string' to variable of type 'table'
+global glItems = {}    -- glItems is fixed to 'table'
+glItems = { a = 1 }    -- Valid
+glItems = "list"       -- Error: cannot assign 'string' to variable of type 'table'
 ```
 
 This behaviour is automatic and requires no additional syntax. The compiler infers the type from the first assignment
@@ -855,13 +933,15 @@ global DEBUG_MODE = true
 global APP_VERSION
 
 global function configure()     -- Global function is accessible in the parent context
-   APP_VERSION = "1.0"          -- Assigns to the global
+   APP_VERSION <const> = "1.0"  -- Assigns to the global and makes it immutable
    global LATE_CREATION = true  -- Valid, but won't exist until this function runs
    global DEBUG_MODE = false    -- Modifies the original global without shadowing it
    local DEBUG_MODE = true      -- Valid; this local shadows the global within this scope
    print(DEBUG_MODE)            -- Prints local 'true'
 end
 ```
+
+It is recommended that global variables follow our naming conventions, which are UPPER_CASE for constants and `glCamelCase` for mutable globals.  Exceptions may apply - but sticking to conventions helps with code readability.
 
 **Global Functions:**
 
@@ -1108,6 +1188,245 @@ local b, c = [_**_]get_stats()
 - The mask must be followed by a function call; `[_*]variable` is a syntax error
 - Maximum mask length is 64 positions
 
+---
+## Exception Handling
+
+Calls to the Parasol API do not raise exceptions by default, instead opting to return `ERR` codes that can be managed by the client (or ignored).  Promoting `ERR` codes to exceptions can be useful at times, so some functionality is provided to enable this feature as seen in the functions described below.
+
+### Try-Except Statement
+
+Fluid provides structured exception handling through the `try-except` syntax, and is the recommended methodology for exception management.
+
+**Features:**
+
+* Lazy syntax is permitted.
+* Try blocks can be nested, with each level catching its own exceptions.
+* Multiple except handlers with their own filters for both system and user error codes.
+* Support for control flow statements (`return`, `break`, `continue`) within try blocks.
+
+```lua
+try
+   risky_operation()
+[ except [e] [ when Exception Codes, ... ] ]
+   print("Error: " .. e.message)
+[ except... ]
+end
+```
+
+The exception parameter `e` (or any name of your choosing) is a table containing information about the error:
+
+|Field|Description|
+|-|-|
+|`code`|The `ERR` code, e.g. `ERR_Failed`.  `ERR_Exception` is the default for Lua errors.|
+|`message`|Human-readable error description.|
+|`line`|Line number where the error occurred.|
+
+**Lazy Exception Syntax:**
+
+Suppressing exceptions is permitted with the simplest form of syntax:
+
+```lua
+try
+   potentially_failing_operation()
+end
+```
+
+Simple catch-alls are also possible:
+
+```lua
+try
+   risky_operation()
+except
+   print("An error occurred")
+end
+```
+
+**Re-throwing Exceptions:**
+
+Call `error()` or `raise()` within an except block to propagate the exception to an outer handler:
+
+```lua
+try
+   try
+      error("Original error")
+   except e
+      -- Log and re-throw
+      msg(e.message)
+      error("Re-throwing: " .. e.message)
+   end
+except e
+   -- Catches the re-thrown exception
+   print("Caught re-thrown error")
+end
+```
+
+**Filtered Exception Handling:**
+
+Use the `when` clause to catch specific `ERR` codes.  Multiple codes are permitted per `when` clause, up to a limit of 4 per handler.  An unfiltered handler is recommended to catch unexpected errors at the end.
+
+```lua
+try
+   raise(ERR_Args)
+except e when ERR_Args
+   print("Invalid arguments")
+except e when ERR_Read, ERR_Write, ERR_Seek
+   print("Operation failed")
+except e
+   print("Unexpected error: " .. e.message)
+end
+```
+
+Error codes are just constant integers, so custom codes can also be created and thrown through use of the `raise()` function.  To prevent namespace pollution, use codes in the range 8000 to 12000 for client code.
+
+**Filter Ordering Rules:**
+
+- Filtered handlers must appear before the catch-all handler
+- The catch-all handler (no `when` clause) must be last if present
+- Multiple filtered handlers are checked in order; the first match wins
+- If no filter matches and no catch-all exists, the exception propagates
+
+```lua
+-- Valid: filters before catch-all
+try
+   raise(ERR_Failed)
+except e when ERR_Args
+   -- First filter
+except e when ERR_Failed
+   -- Second filter (matches)
+except e
+   -- Catch-all (must be last)
+end
+
+-- Invalid: catch-all before filter (parse error)
+-- try ... except e ... except e when ERR_Failed ... end
+```
+
+**Control Flow in Try Blocks:**
+
+`return`, `break`, and `continue` work correctly within try blocks:
+
+```lua
+function find_value()
+   try
+      result = search()
+      return result  -- Returns from function normally
+   except e
+      return nil     -- Returns nil on error
+   end
+end
+
+for i in {0..10} do
+   try
+      if i is 5 then break end      -- Exits loop
+      if i % 2 is 0 then continue end  -- Skips to next iteration
+      process(i)
+   except e
+      -- Handle error and continue loop
+   end
+end
+```
+
+**ERR Code vs Lua Exceptions:**
+
+- Lua errors (from `error()` or runtime errors) have `code` set to `ERR_Exception`
+- ERR code exceptions (from `raise()`) have the specific `ERR` code
+
+```lua
+try
+   error("Lua error")
+except e
+   assert(e.code is ERR_Exception)
+end
+
+try
+   raise(ERR_Failed)
+except e
+   assert(e.code is ERR_Failed)
+end
+```
+
+### Raising Exceptions
+
+Exceptions can be raised at runtime by using the following features:
+
+#### assert()
+
+`assert()` is used to validate conditions and raise exceptions when the condition is false.  It accepts two parameters - the first being the condition to evaluate, and the second an optional error message to include in the exception.  Example:
+
+```lua
+assert(x > 0, 'x must be greater than zero')
+```
+
+The message parameter is not evaluated if the condition was true. This allows expensive computations (e.g. long string concatenation) to be written without incurring overhead during normal runtime operations.
+
+#### check()
+
+`check()` is the equivalent of an `assert()` for `ERR` codes.  Any non-safe error code passed to this function will raise an exception that includes a readable message matching the `ERR` code.
+
+Incoming parameters are returned without modification, allowing check() to operate seamlessly in function call chains.  Example:
+
+```lua
+err, bytes_read = check(file.acRead(file, buffer))
+```
+
+The following `ERR` codes will not raise an exception: `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`
+
+#### raise()
+
+`raise()` will raise an exception immediately from an `ERR` code; for example `raise(ERR_Failed)`.  Unlike `check()`, all codes have coverage, including minor codes.  The error code will also be propagated to the Script object's `Error` field for reporting back to the C/C++ client program.
+
+#### error()
+
+`error()` is the standard function for raising customised exceptions with the generic error code `ERR_Exception`.  It should be used when raising an exception with a custom error message, e.g. `error('I have failed.')`.
+
+#### catch()
+
+_Deprecated, use try-except_
+
+Use `catch()` to switch on exception handling for functions that return `ERR` codes, as well as regular exceptions that would otherwise be caught by `pcall()`.  Affected code includes: `obj.new()`; any module function that returns an `ERR` type; and any method or action call.
+
+`catch()` is typically called with two parameters - the first being a custom function that will be executed, and the second a function handler that will be activated if an exception is raised.  The handler will receive an Exception parameter that contains fields that describe what happened.  The fields are `code` for the `ERR` code (if any); `message` describes the exception; `line` is the line number that raised the fault.
+
+```
+err, result = catch(function()
+    -- Code to execute
+    return 'success'
+end,
+function(Exception)
+    print('Code: ' .. (Exception.code ?? 'LUA') .. ', Message: ' .. Exception.message)
+end)
+```
+
+Sometimes it can be convenient to catch only specific error codes of interest, which can be achieved by listing them just prior to the handler reference:
+
+```
+err, result = catch(function()
+    -- Code to execute
+    return 'success'
+end,
+{ ERR_Failed, ERR_Terminate }, -- Errors to catch
+fuction(Exception)
+end)
+```
+
+Calling `catch()` without an exception handler will handle the exception silently and return the Exception table for further inspection, or `nil` if the calls was successful:
+
+```
+exception, result = catch(function()
+    -- Code to execute
+    return 'success'
+end)
+
+if exception then
+    print('Code: ' .. tostring(exception.code) .. ', Message: ' .. exception.message)
+end
+```
+
+In all other cases the `ERR` code is returned by default.
+
+**Import Notes:**
+- For catching `ERR` codes predictably, the scope of the catch does not extend to any sub-routines that are called.  This rule does not affect regular exceptions.
+- The following `ERR` codes are _not_ treated as exceptions: `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`.
 
 ---
 
@@ -2073,88 +2392,6 @@ If the executed script ends with a `return` statement, the value(s) will be retu
 Use `exec()` to parse a Fluid statement and execute it.  Can raise an exception if the statement is unparseable or fails during execution.  Example:
 
 `exec('print("Hello World")')`
-
----
-### Exception Handling
-
-Calls to the Parasol API do not raise exceptions by default, instead opting to return `ERR` codes that can be managed by the client (or ignored).  Promoting `ERR` codes to exceptions can be a useful at times, so some functionality is provided to enable this feature as seen in the functions described below.
-
-#### assert()
-
-`assert()` is used to validate conditions and raise exceptions when the condition is false.  It accepts two parameters - the first being the condition to evaluate, and the second an optional error message to include in the exception.  Example:
-
-```lua
-assert(x > 0, 'x must be greater than zero')
-```
-
-The message parameter is automatically treated as a deferred expression, so any expensive computation will be avoided if the assertion passes.
-
-#### check()
-
-`check()` is the equivalent of an `assert()` for `ERR` codes.  Any non-safe error code passed to this function will raise an exception that includes a readable message matching the `ERR` code.
-
-Incoming parameters are returned without modification, allowing check() to operate seamlessly in function call chains.  Example:
-
-```lua
-err, bytes_read = check(file.acRead(file, buffer))
-```
-
-The following `ERR` codes will not raise an exception: `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`
-
-#### raise()
-
-`raise()` will raise an exception immediately from an `ERR` code; for example `raise(ERR_Failed)`.  Unlike `check()`, all codes have coverage, including minor codes.  The error code will also be propagated to the Script object's `Error` field if called from a C/C++ program.
-
-### error()
-
-`error()` is the standard function for raising exceptions.  It should be used when raising an exception with a custom error message, e.g. `error('I have failed.')`.
-
-#### catch()
-
-Use `catch()` to switch on exception handling for functions that return `ERR` codes, as well as regular exceptions that would otherwise be caught by `pcall()`.  Affected code includes: `obj.new()`; any module function that returns an `ERR` type; and any method or action call.
-
-`catch()` is typically called with two parameters - the first being a custom function that will be executed, and the second a function handler that will be activated if an exception is raised.  The handler will receive an Exception parameter that contains fields that describe what happened.  The fields are `code` for the `ERR` code (if any); `message` describes the exception; `line` is the line number that raised the fault.
-
-```
-err, result = catch(function()
-    -- Code to execute
-    return 'success'
-end,
-function(Exception)
-    print('Code: ' .. (Exception.code ?? 'LUA') .. ', Message: ' .. Exception.message)
-end)
-```
-
-Sometimes it can be convenient to catch only specific error codes of interest, which can be achieved by listing them just prior to the handler reference:
-
-```
-err, result = catch(function()
-    -- Code to execute
-    return 'success'
-end,
-{ ERR_Failed, ERR_Terminate }, -- Errors to catch
-fuction(Exception)
-end)
-```
-
-Calling `catch()` without an exception handler will handle the exception silently and return the Exception table for further inspection, or `nil` if the calls was successful:
-
-```
-exception, result = catch(function()
-    -- Code to execute
-    return 'success'
-end)
-
-if exception then
-    print('Code: ' .. tostring(exception.code) .. ', Message: ' .. exception.message)
-end
-```
-
-In all other cases the `ERR` code is returned by default.
-
-**Import Notes:**
-- For catching `ERR` codes predictably, the scope of the catch does not extend to any sub-routines that are called.  This rule does not affect regular exceptions.
-- The following `ERR` codes are _not_ treated as exceptions: `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`.
 
 ---
 
