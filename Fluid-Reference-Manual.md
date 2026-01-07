@@ -40,7 +40,7 @@ Fluid was designed with the following goals in mind:
 - [Sticky Types (Type Inference)](#sticky-types-type-inference)
   - [Implicit Type Fixing](#implicit-type-fixing)
   - [Explicit Type Annotations](#explicit-type-annotations)
-  - [The `any` Type](#the-any-type)
+  - [The Any Type](#the-any-type)
   - [Nil Semantics](#nil-semantics)
   - [Function Parameters](#function-parameters)
   - [Function Return Types](#function-return-types)
@@ -173,6 +173,7 @@ The following Lua/LuaJIT features are unsupported or modified:
 - `select()`; replaced with result masks `[_*]`
 - `loadstring()`; replaced with `load()`
 - `dofile()`; replaced with `loadFile()`
+- `pcall()`; replaced with `try … except`
 - `getfenv()`, `setfenv()`, `gcinfo()`, `table.maxn()`, `unpack()`
 - One-based indexing for tables, strings and arrays; replaced with zero-based indexing
 - Variables are local by default; use the `global` keyword for globals
@@ -690,10 +691,9 @@ local count: num = "text" -- Error: cannot assign 'string' to variable of type '
 The supported type names are: `any`, `nil`, `bool` (or `boolean`), `num` (or `number`), `str` (or `string`), `table`,
 `array`, `func` (or `function`), `obj` (or `object`).
 
-### The `any` Type
+### The Any Type
 
-Use the `any` type annotation to preserve traditional dynamic typing for variables that genuinely need to hold
-different types:
+Use the `any` type annotation to preserve traditional dynamic typing for variables that genuinely need to hold different types:
 
 ```lua
 variant: any = 0    -- Explicitly variant, all further assignments are valid
@@ -1219,10 +1219,11 @@ try
 [ except [e] [ when Exception, ... ] ]
    print("Error: " .. e.message)
 [ except... ]
+[ success ]
 end
 ```
 
-The exception parameter `e` (or any name of your choosing) is a table containing information about the error:
+The `except` blocks catch exceptions raised within the preceding `try` block.  Multiple `except` handlers are permitted, each with their own optional filter using the `when` clause.  An unfiltered handler is recommended at the end to catch unexpected errors.  The exception parameter `e` (or any name of your choosing) is a table containing information about the error:
 
 |Field|Description|
 |-|-|
@@ -1231,6 +1232,10 @@ The exception parameter `e` (or any name of your choosing) is a table containing
 |`line`|Line number where the error occurred.|
 |`trace`|Native array of stack frames (only with `try<trace>` enabled).|
 |`stackTrace`|Formatted traceback string (only with `try<trace>` enabled).|
+
+The `success` block is optional and runs if no exception occurred in the `try` block.  It runs only when all resources in the `try` block have been cleaned up.
+
+There is no support for `finally` blocks; the standard pattern is to use `defer` statements or `__close` within the `try` block for cleanup actions instead.
 
 **Exception Handling:**
 
@@ -1246,6 +1251,8 @@ try
    error("Lua error")
 except e
    assert(e.code is ERR_Exception)
+success
+   print("No error occurred")
 end
 
 try
@@ -1296,7 +1303,7 @@ end
 
 **Filtered Exception Handling:**
 
-Use the `when` clause to catch specific `ERR` codes.  Multiple codes are permitted per `when` clause, up to a limit of 4 per handler.  An unfiltered handler is recommended to catch unexpected errors at the end.
+Use the `when` clause to catch specific `ERR` codes.  Multiple codes are permitted per `when` clause, up to a limit of 4 per handler.
 
 ```lua
 try
@@ -1365,7 +1372,7 @@ By default, stack trace information is not captured for performance reasons. Use
 
 ```lua
 try<trace>
-   risky_operation()   
+   risky_operation()
 
    try
       error("Inner error")  -- No trace captured, missing <trace> from prior try statement
