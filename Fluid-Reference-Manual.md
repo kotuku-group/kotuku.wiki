@@ -173,7 +173,7 @@ The following Lua/LuaJIT features are unsupported or modified:
 - `select()`; replaced with result masks `[_*]`
 - `loadstring()`; replaced with `load()`
 - `dofile()`; replaced with `loadFile()`
-- `pcall()`; replaced with `try … except`
+- `pcall()` and `xpcall()`; replaced with `try … except`
 - `getfenv()`, `setfenv()`, `gcinfo()`, `table.maxn()`, `unpack()`
 - One-based indexing for tables, strings and arrays; replaced with zero-based indexing
 - Variables are local by default; use the `global` keyword for globals
@@ -450,7 +450,7 @@ The `__close` metamethod receives two arguments: the object being closed and an 
 
 **Error propagation:**
 
-When an error is thrown and caught by `pcall`/`xpcall`, the `__close` handler receives the error as its second argument, enabling proper error-aware cleanup.
+When an error is thrown and caught by `try`, the `__close` handler receives the error as its second argument, enabling proper error-aware cleanup.
 
 **Primitive values:**
 
@@ -461,10 +461,10 @@ Values without metatables (`nil`, `false`, strings, numbers) are safely ignored.
 For cleanup that needs to know about errors, check the second argument:
 
 ```lua
-ok, err = pcall(function()
+try
    file <close> = open_file()
    risky_operation()  -- If this throws, file.__close still runs
-end)
+end
 ```
 
 ### Constant Variables
@@ -1433,55 +1433,6 @@ The following `ERR` codes will not raise an exception: `Okay`, `False`, `Limited
 #### error()
 
 `error()` is the standard function for raising customised exceptions with the generic error code `ERR_Exception`.  It should be used when raising an exception with a custom error message, e.g. `error('I have failed.')`.
-
-#### catch()
-
-_Deprecated, use try-except_
-
-Use `catch()` to switch on exception handling for functions that return `ERR` codes, as well as regular exceptions that would otherwise be caught by `pcall()`.  Affected code includes: `obj.new()`; any module function that returns an `ERR` type; and any method or action call.
-
-`catch()` is typically called with two parameters - the first being a custom function that will be executed, and the second a function handler that will be activated if an exception is raised.  The handler will receive an Exception parameter that contains fields that describe what happened.  The fields are `code` for the `ERR` code (if any); `message` describes the exception; `line` is the line number that raised the fault.
-
-```
-err, result = catch(function()
-    -- Code to execute
-    return 'success'
-end,
-function(Exception)
-    print('Code: ' .. (Exception.code ?? 'LUA') .. ', Message: ' .. Exception.message)
-end)
-```
-
-Sometimes it can be convenient to catch only specific error codes of interest, which can be achieved by listing them just prior to the handler reference:
-
-```
-err, result = catch(function()
-    -- Code to execute
-    return 'success'
-end,
-{ ERR_Failed, ERR_Terminate }, -- Errors to catch
-fuction(Exception)
-end)
-```
-
-Calling `catch()` without an exception handler will handle the exception silently and return the Exception table for further inspection, or `nil` if the calls was successful:
-
-```
-exception, result = catch(function()
-    -- Code to execute
-    return 'success'
-end)
-
-if exception then
-    print('Code: ' .. tostring(exception.code) .. ', Message: ' .. exception.message)
-end
-```
-
-In all other cases the `ERR` code is returned by default.
-
-**Import Notes:**
-- For catching `ERR` codes predictably, the scope of the catch does not extend to any sub-routines that are called.  This rule does not affect regular exceptions.
-- The following `ERR` codes are _not_ treated as exceptions: `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`.
 
 ---
 
@@ -2539,7 +2490,7 @@ The above example can be simplified by defining key-values immediately after the
 
 In this case the `path` and `flags` values will be set on the new object and then initialised automatically (it is assumed _all_ field settings are being defined up-front).  The field values may be of any type and Fluid will use best efforts to convert them to the correct field type.
 
-In the event of an error, `new()` will throw an exception.  It _never_ returns nil.  We advise guarding against problems with `pcall()` or `catch()`, particularly if using classes like `File` where error management is good practice.
+In the event of an error, `new()` will throw an exception.  It _never_ returns nil.  We advise guarding your calls with `try`, particularly if using classes like `File` where error management is good practice.
 
 #### object.init()
 
@@ -2982,7 +2933,7 @@ digits = regex.new('\\d+')
 email = regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}', regex.ICASE)
 ```
 
-If the provided pattern is invalid, an error will be raised.  For this reason it is advisable to use `catch()` when creating regex objects that use untested patterns, e.g. from user input.
+If the provided pattern is invalid, an error will be raised.  For this reason it is advisable to use `try` when creating regex objects that use untested patterns, e.g. from user input.
 
 ### Flag Constants
 
@@ -3113,15 +3064,14 @@ print('Pattern: ' .. myregex.pattern)
 print('Flags: ' .. myregex.flags)
 ```
 
-**Note**: Invalid regex patterns will raise an error during construction. Use `catch()` or `pcall()` to handle potential compilation errors:
+**Note**: Invalid regex patterns will raise an error during construction. Use `try` to handle potential compilation errors:
 
 ```lua
 local myregex
-err = catch(function()
+try
    myregex = regex.new('[invalid')
-end)
-if err then
-   print('Regex compilation failed: ' .. err.message)
+except ex
+   print('Regex compilation failed: ' .. ex.message)
 end
 ```
 
