@@ -93,6 +93,7 @@ Fluid was designed with the following goals in mind:
 - [Action & Method Subscriptions](#action--method-subscriptions)
 - [Processing Interface](#processing-interface)
   - [Signals](#signals)
+  - [Garbage Collector](#garbage-collector)
 - [Math Interface](#math-interface)
 - [Strings Interface](#strings-interface)
 - [Thread Interface](#thread-interface)
@@ -121,6 +122,7 @@ Fluid was designed with the following goals in mind:
   - [Compile-Time Pre-Processor](#compile-time-pre-processor)
   - [Standard Annotations](#standard-annotations)
   - [Test Framework Annotations](#test-framework-annotations)
+  - [debug.fileSources Interface](#debugfilesources-interface)
   - [debug.anno Interface](#debuganno-interface)
 - [Event Subsystem](#event-subsystem)
 - [Credits](#credits)
@@ -2767,17 +2769,17 @@ end
 
 Notice that we called `processing.new()` to create a dedicated interface for signal management.  The two objects that will be signalled are passed in via the `signals` field.  When the thread completes, it calls `acSignal()` on the objects to change their signal state.  It is necessary for both objects to change state in order to wake the main thread.
 
-### signal()
+#### signal()
 
 If no signal objects are listed in a call to `processing.new()`, it is possible to manually call the `signal()` method to wake the sleeping thread instead.  This simple technique is sometimes used in passive event systems, e.g. the user clicking a mouse button could result in a `signal()` call that wakes the main thread.
 
-### flush()
+#### flush()
 
 The `flush()` method will clear pending signals associated with the script and processing object.
 
 Using `flush()` is rarely necessary expect in special circumstances.  For instance if a prior call to `sleep()` resulted in a timeout, clearing pending signals guarantees a fresh start.
 
-### task()
+#### task()
 
 The `task()` function returns a Fluid object that references the current task:
 
@@ -2792,7 +2794,7 @@ if task then
 end
 ```
 
-### delayedCall()
+#### delayedCall()
 
 Use `delayedCall()` to call a function on the next message processing cycle inside `processing.sleep()`.  This is useful in situations where calling a function is necessary, but to do so immediately would cause logistical issues with the order of execution.
 
@@ -2800,6 +2802,85 @@ Use `delayedCall()` to call a function on the next message processing cycle insi
 processing.delayedCall(function
    print('This message is appearing after being delayed.')
 end)
+```
+
+### Garbage Collector
+
+#### processing.collect()
+
+`processing.collect([Mode], [Options])`
+
+Controls the garbage collector. The optional `Mode` parameter specifies the collection mode:
+
+|Mode|Description|
+|-|-|
+|`full`|Performs a full garbage collection cycle (default).|
+|`step`|Performs an incremental collection step.|
+
+The optional `Options` table supports the following fields:
+
+|Field|Type|Description|
+|-|-|-|
+|`stepSize`|integer|Step size for incremental collection (only used with `"step"` mode).|
+
+Returns an integer result from the underlying GC operation. The meaning varies by mode:
+- For `"step"` mode: returns `1` if collection is not finished, `0` if finished
+- For other modes: returns `0` on success
+
+**Examples:**
+
+```lua
+-- Full collection (default)
+processing.collect()
+processing.collect("full")
+
+-- Incremental step collection
+result = processing.collect("step", { stepSize = 100 })
+```
+
+#### processing.startCollector()
+
+Starts the automatic garbage collector if it is not already running.  The garbage collector runs in the background and will periodically reclaim memory used by unreferenced objects.
+
+#### processing.stopCollector()
+
+Stops the automatic garbage collector. When called, it will cease to reclaim memory until `startCollector()` is called again.
+
+#### processing.gcStats()
+
+`stats = processing.gcStats()`
+
+Returns a table containing garbage collector statistics. This is useful for monitoring memory usage and GC behaviour.
+
+|Field|Type|Description|
+|-|-|-|
+|`memoryKB`|integer|Memory usage in kilobytes.|
+|`memoryBytes`|integer|Remainder bytes (total bytes = memoryKB × 1024 + memoryBytes).|
+|`memoryMB`|number|Total memory usage in megabytes (convenience field).|
+|`isRunning`|boolean|`true` if the garbage collector is currently running.|
+|`pause`|integer|Current pause multiplier (controls GC frequency, default 200).|
+|`stepMul`|integer|Current step multiplier (controls GC speed, default 200).|
+
+**Example:**
+
+```lua
+stats = processing.gcStats()
+print(f"Memory: {stats.memoryMB} MB")
+print(f"GC Running: {stats.isRunning}")
+print(f"Pause: {stats.pause}, StepMul: {stats.stepMul}")
+
+-- Monitor memory before and after allocation
+before = processing.gcStats().memoryMB
+t = {}
+for i in {0..10000} do t[i] = string.rep("x", 100) end
+after = processing.gcStats().memoryMB
+print(f"Allocated: {after - before} MB")
+
+-- Clean up and verify
+t = nil
+processing.collect()
+final = processing.gcStats().memoryMB
+print(f"After collection: {final} MB")
 ```
 
 ---
@@ -3974,6 +4055,70 @@ function testFutureFeature()
    -- Will be skipped
 end
 ```
+
+### debug.fileSources Interface
+
+The `debug.fileSources()` function provides access to the file source tracking system, which maintains metadata about all source files involved in the current script execution. This is particularly useful for debugging, tooling, and understanding import hierarchies.
+
+#### debug.fileSources()
+
+`array = debug.fileSources()`
+
+Returns an array of all registered file sources for the current script execution.  Each entry in the returned array contains the following fields:
+
+|Field|Type|Description|
+|-|-|-|
+|`index`|number|File index (0 = main file, 255 = overflow fallback)|
+|`path`|string|Full resolved path to the source file|
+|`filename`|string|Short filename for error display|
+|`namespace`|string|Declared namespace (empty string if none)|
+|`firstLine`|number|First line number in unified line space|
+|`sourceLines`|number|Total number of lines in the source file|
+|`parentIndex`|number|Index of the file that imported this one (0 for main)|
+|`importLine`|number|Line number in parent where import occurred (0 for main)|
+|`isOverflow`|boolean|True if this is the overflow fallback entry (index 255)|
+
+**Example - List All File Sources:**
+
+```lua
+sources = debug.fileSources()
+
+print("File sources:")
+for i = 0, #sources - 1 do
+   src = sources[i]
+   print(f"  [{src.index}] {src.filename}")
+   print(f"      path: {src.path}")
+   if src.namespace != "" then
+      print(f"      namespace: {src.namespace}")
+   end
+   if src.parentIndex != 0 or src.importLine != 0 then
+      print(f"      imported from [{src.parentIndex}] at line {src.importLine}")
+   end
+end
+```
+
+**Example - Correlate with debug.getInfo():**
+
+The `debug.getInfo()` function returns a `fileIndex` field when the 'S' option is used. This index can be used to look up the corresponding file source:
+
+```lua
+sources = debug.fileSources()
+info = debug.getInfo(1, "S")  -- Get info about current function
+
+if info.fileIndex then
+   local src = sources[info.fileIndex]
+   print(f"Current function is in: {src.filename}")
+   print(f"Full path: {src.path}")
+end
+```
+
+**Notes:**
+
+- The main script file is always at index 0
+- Imported files are assigned indices 1-254 in the order they are first encountered
+- Index 255 is reserved as an overflow fallback when the file limit is exceeded
+- File sources are deduplicated; importing the same file multiple times returns the same index
+- The `fileIndex` field in `debug.getInfo()` results corresponds to indices in this array
 
 ### debug.anno Interface
 
