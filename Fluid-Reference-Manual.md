@@ -3319,6 +3319,7 @@ When both a size and initial values are provided, the array is first initialised
 |`float`|4|32-bit floating point|
 |`double`|8|64-bit floating point|
 |`string`|8|String reference|
+|`object`|varies|Object reference|
 |`struct`|varies|Structure reference|
 |`table`|varies|Table reference|
 |`array`|varies|Array reference (use for creating multi-dimensional arrays)|
@@ -3404,7 +3405,7 @@ Returns a copy of the array in table format.
 
 ### Array Manipulation Methods
 
-#### array.push()
+### array.push()
 
 `length = arr:push(Value, ...)`
 
@@ -3412,7 +3413,7 @@ Appends one or more elements to the end of the array, growing capacity as needed
 
 External arrays (wrapping C/C++ memory) cannot grow and will raise an error.  Type validation is performed; pushing incompatible types raises an error.  Calling `push()` with no arguments returns the current length without modification.
 
-#### array.pop()
+### array.pop()
 
 `value = arr:pop([Count])`
 
@@ -3425,7 +3426,7 @@ a, b = arr:pop(2)  -- a = 5, b = 4, arr = {1, 2, 3}
 
 Pop returns `nil` if used on an empty array.  When popping GC-tracked types (strings, tables), the reference is cleared to allow garbage collection.  Read-only arrays cannot be popped.
 
-#### array.clear()
+### array.clear()
 
 `arr:clear()`
 
@@ -3433,7 +3434,7 @@ Resets the array length to zero without deallocating storage. The capacity is pr
 
 For GC-tracked types (strings, tables), references are nullified to allow garbage collection.  Read-only arrays cannot be cleared.  Use `fill(0)` if the intention is to clear a newly allocated array.
 
-#### array.resize()
+### array.resize()
 
 `new_length = arr:resize(NewSize)`
 
@@ -3450,7 +3451,7 @@ array.resize(arr, 0)  -- arr = {} (equivalent to clear)
 
 External arrays (wrapping C/C++ memory) and cached string arrays cannot grow and will raise an error. Read-only arrays cannot be resized.
 
-#### array.fill()
+### array.fill()
 
 ```
 arr:fill(Value, [Start], [Count])
@@ -3466,7 +3467,7 @@ arr:fill(99, 3, 5) -- Fill elements 3-7 with value 99
 arr:fill(42, {2..6})   -- Fills indices 2, 3, 4, 5
 ```
 
-#### array.insert()
+### array.insert()
 
 `newLength = arr:insert(Index, Value, ...)`
 
@@ -3479,7 +3480,7 @@ arr = array<int> { 1, 5 }
 arr:insert(1, 2, 3, 4)  -- arr = {1, 2, 3, 4, 5}
 ```
 
-#### array.remove()
+### array.remove()
 
 `newLength = arr:remove(Index [, Count])`
 
@@ -3493,7 +3494,7 @@ arr:remove(1, 3)  -- arr = {1, 5}, returns 2
 
 A `Count` of 0 does nothing and returns the current length.  Negative `Count` values raise an error.
 
-#### array.reverse()
+### array.reverse()
 
 `arr:reverse()`
 
@@ -3519,13 +3520,13 @@ arr:sort()  -- {10, 20, 30, 40, 50}
 
 ### Array Navigation Methods
 
-#### array.contains()
+### array.contains()
 
 `bool = arr:contains(Value)`
 
 Returns `true` if the specified value exists in the array, `false` otherwise. This is a convenience wrapper around `find()` that returns a boolean instead of an index.  String comparisons are case-sensitive.
 
-#### array.first()
+### array.first()
 
 `value = arr:first()`
 
@@ -3534,7 +3535,7 @@ index-out-of-bounds errors.
 
 This method is equivalent to `arr[0]` but returns `nil` for empty arrays instead of raising an error.
 
-#### array.last()
+### array.last()
 
 `value = arr:last()`
 
@@ -3543,7 +3544,7 @@ index-out-of-bounds errors.
 
 This method is equivalent to `arr[#arr - 1]` but returns `nil` for empty arrays instead of raising an error.
 
-#### array.find()
+### array.find()
 
 ```
 index = arr:find(Value, [Start], [End])
@@ -3565,7 +3566,7 @@ idx = arr:find(30, {0..5})   -- Returns 3
 
 ### Array Data Extraction Methods
 
-#### array.copy()
+### array.copy()
 
 `arr:copy(Source, [DestIndex], [SrcIndex], [Count])`
 
@@ -3586,7 +3587,7 @@ arr = array<int, 5>
 arr:copy({10, 20, 30, 40, 50})
 ```
 
-#### array.getString()
+### array.getString()
 
 `str = arr:getString([Start], [Length])`
 
@@ -3598,7 +3599,7 @@ print(arr:getString(0, 5))   -- Prints 'Hello'
 print(arr:getString(6))      -- Prints 'World'
 ```
 
-#### array.setString()
+### array.setString()
 
 `count = arr:setString(String, [Start])`
 
@@ -3611,7 +3612,7 @@ arr:setString(' World', 5)
 print(arr:getString(0, 11))  -- Prints 'Hello World'
 ```
 
-#### array.slice()
+### array.slice()
 
 `new_arr = arr:slice(Range)`
 
@@ -3625,7 +3626,7 @@ sub = arr:slice({5...2})  -- {50, 40, 30, 20} Reverse slice
 sub = arr:slice({-3..-1}) -- {70, 80, 90}  Negative indices (from end)
 ```
 
-#### array.concat()
+### array.concat()
 
 `str = arr:concat(Format, [Separator])`
 
@@ -3643,7 +3644,7 @@ farr = array<double> { 1.5, 2.75, 3.125 }
 str = farr:concat('%.2f', ' | ') -- Result: '1.50 | 2.75 | 3.13'
 ```
 
-#### array.join()
+### array.join()
 
 `str = arr:join([Separator])`
 
@@ -3667,7 +3668,7 @@ numbers = array<int> { 1, 2, 3, 4, 5 }
 str = numbers:join('-') -- Result: '1-2-3-4-5'
 ```
 
-#### array.clone()
+### array.clone()
 
 `copy = arr:clone()`
 
@@ -3675,7 +3676,7 @@ Creates a copy of the array. For primitive types (int, float, etc.), this is a d
 
 ### Array Functional Methods
 
-#### array.each()
+### array.each()
 
 `arr:each(Callback)`
 
