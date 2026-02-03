@@ -92,8 +92,8 @@ This matches pattern A, or pattern B, or pattern C. The first successful match i
 ### Example
 
 ```lua
-local pattern = regex.new('abc|abcdef')
-local match = pattern.match('abcdef')
+pattern = regex.new('abc|abcdef')
+match = pattern.match('abcdef')
 -- match[1] = "abc" (not "abcdef")
 ```
 
@@ -102,7 +102,7 @@ Even though `"abcdef"` would match the second alternative completely, the patter
 Multiple alternatives can be combined:
 
 ```lua
-local pattern = regex.new('cat|dog|bird|fish')
+pattern = regex.new('cat|dog|bird|fish')
 ```
 
 ---
@@ -140,9 +140,9 @@ A character class is enclosed in square brackets `[...]` and matches any single 
 Ranges define a span of consecutive Unicode code points:
 
 ```lua
-local pattern = regex.new('[A-Z]')     -- Matches any uppercase letter A-Z
-local pattern = regex.new('[0-9]')     -- Matches any digit
-local pattern = regex.new('[a-zA-Z]')  -- Matches any letter
+pattern = regex.new('[A-Z]')     -- Matches any uppercase letter A-Z
+pattern = regex.new('[0-9]')     -- Matches any digit
+pattern = regex.new('[a-zA-Z]')  -- Matches any letter
 ```
 
 If the range is invalid (e.g., `[b-a]` where the starting code point is greater than the ending code point), an `error_range` exception is thrown.
@@ -152,7 +152,7 @@ If the range is invalid (e.g., `[b-a]` where the starting code point is greater 
 When case-insensitive matching is enabled (with the `icase` flag), character classes expand to include case-folded variations:
 
 ```lua
-local pattern = regex.new('[E-F]', regex.ICASE)
+pattern = regex.new('[E-F]', regex.ICASE)
 -- Matches 'E', 'F', 'e', 'f', and any Unicode case variants
 ```
 
@@ -176,7 +176,7 @@ Predefined character classes provide convenient shortcuts for common character s
 All predefined character classes can be used inside character classes:
 
 ```lua
-local pattern = regex.new('[\\d!\"#$%&\'()]')  -- Matches digits or punctuation
+pattern = regex.new('[\\d!\"#$%&\'()]')  -- Matches digits or punctuation
 ```
 
 **Note**: The `\s` whitespace class automatically expands when new code points are added to Unicode category Zs.
@@ -197,12 +197,12 @@ The intersection operator `&&` matches characters that belong to both sets:
 
 ```lua
 -- Match lowercase Latin letters only
-local pattern = regex.new('[\\p{sc=Latin}&&\\p{Ll}]')
+pattern = regex.new('[\\p{sc=Latin}&&\\p{Ll}]')
 -- Matches: a, b, c, ..., z, ñ, ø, etc. (lowercase Latin)
 -- Does NOT match: A, B, C, ... (not lowercase)
 
 -- Match ASCII letters only (not extended Latin)
-local pattern = regex.new('[\\p{sc=Latin}&&[A-Za-z]]')
+pattern = regex.new('[\\p{sc=Latin}&&[A-Za-z]]')
 ```
 
 #### Subtraction with `--`
@@ -217,12 +217,12 @@ The subtraction operator `--` matches characters in the first set but not in the
 
 ```lua
 -- Match Latin letters that are NOT lowercase
-local pattern = regex.new('[\\p{sc=Latin}--\\p{Ll}]')
+pattern = regex.new('[\\p{sc=Latin}--\\p{Ll}]')
 -- Matches: A, B, C, ..., Z (uppercase, titlecase, etc.)
 -- Does NOT match: a, b, c, ... (lowercase excluded)
 
 -- Match letters except vowels
-local pattern = regex.new('[A-Za-z--[AEIOUaeiou]]')
+pattern = regex.new('[A-Za-z--[AEIOUaeiou]]')
 -- Matches: consonants only
 ```
 
@@ -243,7 +243,7 @@ This matches either:
 **Longest Match Priority**: When strings are included in a character class, the longest matching string is always selected first:
 
 ```lua
-local pattern = regex.new('[a-z\\q{ch|chocolate}]')
+pattern = regex.new('[a-z\\q{ch|chocolate}]')
 -- When matching "chocolate", matches the full word "chocolate"
 -- Not "ch" followed by "ocolate"
 ```
@@ -254,10 +254,10 @@ The sequence `[a-z\q{ch|th|ph}]` is functionally equivalent to `(?:ch|th|ph|[a-z
 
 ```lua
 -- Match common digraphs or single letters
-local pattern = regex.new('[a-z\\q{ch|sh|th|ph}]+')
+pattern = regex.new('[a-z\\q{ch|sh|th|ph}]+')
 
 -- Match emoji sequences or letters
-local pattern = regex.new('[A-Z\\q{:-)|:-(|:-D}]')
+pattern = regex.new('[A-Z\\q{:-)|:-(|:-D}]')
 ```
 
 String sequences can be used with all set operators (union, intersection, subtraction).
@@ -268,10 +268,10 @@ Character classes can be nested as operands for set operations:
 
 ```lua
 -- Valid: nested classes with operators
-local pattern = regex.new('[\\p{sc=Latin}--[a-z]]')
+pattern = regex.new('[\\p{sc=Latin}--[a-z]]')
 
 -- Valid: nested union and subtraction
-local pattern = regex.new('[A[B--C]D]')
+pattern = regex.new('[A[B--C]D]')
 ```
 
 **Operator Restriction**: Only one type of operator can be used per level of nesting:
@@ -301,10 +301,10 @@ The following characters must be escaped with `\` when used literally in charact
 
 ```lua
 -- Correct
-local pattern = regex.new('[\\(\\)\\[\\]\\{\\}]')
+pattern = regex.new('[\\(\\)\\[\\]\\{\\}]')
 
 -- Incorrect (throws error_noescape)
-local pattern = regex.new('[(]')
+pattern = regex.new('[(]')
 ```
 
 #### Reserved Double Punctuators
@@ -339,16 +339,16 @@ Quantifiers specify how many times a pattern element must match. Each quantifier
 **Greedy quantifiers** (default) match as many characters as possible while still allowing the overall pattern to succeed:
 
 ```lua
-local pattern = regex.new('a.*b')
-local match = pattern.match('axxxbxxxb')
+pattern = regex.new('a.*b')
+match = pattern.match('axxxbxxxb')
 -- match[1] = "axxxbxxxb" (matches up to the last 'b')
 ```
 
 **Non-greedy quantifiers** (with `?` suffix) match as few characters as possible while still allowing the overall pattern to succeed:
 
 ```lua
-local pattern = regex.new('a.*?b')
-local match = pattern.match('axxxbxxxb')
+pattern = regex.new('a.*?b')
+match = pattern.match('axxxbxxxb')
 -- match[1] = "axxxb" (stops at the first 'b')
 ```
 
@@ -364,22 +364,22 @@ local match = pattern.match('axxxbxxxb')
 
 ```lua
 -- Match one or more digits
-local pattern = regex.new('\\d+')
+pattern = regex.new('\\d+')
 
 -- Match optional sign followed by digits
-local pattern = regex.new('[+-]?\\d+')
+pattern = regex.new('[+-]?\\d+')
 
 -- Match exactly 3 letters
-local pattern = regex.new('[A-Za-z]{3}')
+pattern = regex.new('[A-Za-z]{3}')
 
 -- Match 2 to 4 word characters (greedy)
-local pattern = regex.new('\\w{2,4}')
+pattern = regex.new('\\w{2,4}')
 
 -- Match 2 to 4 word characters (non-greedy)
-local pattern = regex.new('\\w{2,4}?')
+pattern = regex.new('\\w{2,4}?')
 
 -- Match at least 5 digits
-local pattern = regex.new('\\d{5,}')
+pattern = regex.new('\\d{5,}')
 ```
 
 ### Quantifiers and Captured Groups
@@ -387,8 +387,8 @@ local pattern = regex.new('\\d{5,}')
 When a capturing group is quantified, the captured value is updated on each iteration. Only the last iteration's match is preserved:
 
 ```lua
-local pattern = regex.new('(?:(a)|(b))+')
-local match = pattern.match('ab')
+pattern = regex.new('(?:(a)|(b))+')
+match = pattern.match('ab')
 -- match[1] = "ab" (full match)
 -- match[2] = "" (empty, last iteration captured 'b', not 'a')
 -- match[3] = "b" (last iteration captured 'b')
@@ -405,8 +405,8 @@ Parentheses create groups for capturing matches and controlling operator precede
 Capturing groups are created with `(...)` and are numbered starting from 1:
 
 ```lua
-local pattern = regex.new('(\\d{3})-(\\d{3})-(\\d{4})')
-local match = pattern.match('555-123-4567')
+pattern = regex.new('(\\d{3})-(\\d{3})-(\\d{4})')
+match = pattern.match('555-123-4567')
 -- match[1] = "555-123-4567" (full match, always at index 1)
 -- match[2] = "555" (first capturing group)
 -- match[3] = "123" (second capturing group)
@@ -416,7 +416,7 @@ local match = pattern.match('555-123-4567')
 **Group Numbering**: Groups are numbered by the position of their opening `(` parenthesis from left to right:
 
 ```lua
-local pattern = regex.new('((a)(b))c')
+pattern = regex.new('((a)(b))c')
 -- Group 1: ((a)(b))
 -- Group 2: (a)
 -- Group 3: (b)
@@ -427,7 +427,7 @@ local pattern = regex.new('((a)(b))c')
 Non-capturing groups `(?:...)` group expressions without creating a capture:
 
 ```lua
-local pattern = regex.new('(?:tak(?:e|ing))')
+pattern = regex.new('(?:tak(?:e|ing))')
 -- Matches "take" or "taking" without capturing
 ```
 
@@ -447,8 +447,8 @@ Named groups associate a name with a captured substring:
 **Example**:
 
 ```lua
-local pattern = regex.new('(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})')
-local match = pattern.match('2025-10-14')
+pattern = regex.new('(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})')
+match = pattern.match('2025-10-14')
 -- match[1] = "2025-10-14"
 -- match[2] = "2025" (group 1, also accessible as 'year')
 -- match[3] = "10" (group 2, also accessible as 'month')
@@ -462,7 +462,7 @@ Named groups are also assigned a number and can be accessed by both name and num
 Named groups can be reused if they appear in different alternatives:
 
 ```lua
-local pattern = regex.new('(?<year>\\d{4})-\\d{1,2}|\\d{1,2}-(?<year>\\d{4})')
+pattern = regex.new('(?<year>\\d{4})-\\d{1,2}|\\d{1,2}-(?<year>\\d{4})')
 -- Matches "2025-10" or "10-2025"
 -- 'year' captures the 4-digit year from either position
 ```
@@ -474,7 +474,7 @@ This feature was introduced in ES2025.
 A backreference `\N` (where N is a positive integer starting from 1) matches the same text that was captured by group N:
 
 ```lua
-local pattern = regex.new('(TO|to)..\\1')
+pattern = regex.new('(TO|to)..\\1')
 -- Matches "TOMATO" or "tomato" but not "Tomato"
 -- \1 refers to captured text from group 1
 ```
@@ -482,7 +482,7 @@ local pattern = regex.new('(TO|to)..\\1')
 **Example**:
 
 ```lua
-local pattern = regex.new('(["\']).*?\\1')
+pattern = regex.new('(["\']).*?\\1')
 -- Matches string in quotes: "hello" or 'hello'
 -- But not mixed quotes: "hello'
 ```
@@ -492,7 +492,7 @@ local pattern = regex.new('(["\']).*?\\1')
 A backreference `\k<name>` matches the text captured by a named group:
 
 ```lua
-local pattern = regex.new('(?<quote>["\']).*?\\k<quote>')
+pattern = regex.new('(?<quote>["\']).*?\\k<quote>')
 -- Same as above, but using named group
 ```
 
@@ -500,18 +500,18 @@ local pattern = regex.new('(?<quote>["\']).*?\\k<quote>')
 
 1. **Forward References**: Backreferences can appear before their corresponding group:
    ```lua
-   local pattern = regex.new('\\1(abc)')  -- Valid in ECMAScript
+   pattern = regex.new('\\1(abc)')  -- Valid in ECMAScript
    ```
 
 2. **Undefined Matches**: A backreference to a group that hasn't captured anything matches the empty string:
    ```lua
-   local pattern = regex.new('(a)?b\\1')
+   pattern = regex.new('(a)?b\\1')
    -- Matches "b" (group 1 didn't capture, so \1 matches empty string)
    ```
 
 3. **Invalid Groups**: If a backreference refers to a non-existent group number, an `error_backref` exception is thrown:
    ```lua
-   local pattern = regex.new('\\5')  -- Error: no group 5 exists
+   pattern = regex.new('\\5')  -- Error: no group 5 exists
    ```
 
 ### Group Capture Clearing
@@ -519,8 +519,8 @@ local pattern = regex.new('(?<quote>["\']).*?\\k<quote>')
 When a capturing group is inside a quantified expression, captures are cleared on each iteration:
 
 ```lua
-local pattern = regex.new('(?:(a)|(b))+')
-local match = pattern.match('ab')
+pattern = regex.new('(?:(a)|(b))+')
+match = pattern.match('ab')
 -- Only the last iteration's captures are retained
 -- match[2] = "" (group 1's last iteration matched nothing)
 -- match[3] = "b" (group 2's last iteration matched "b")
@@ -555,16 +555,16 @@ Bounded flag modifiers enable or disable flags only within a specific group:
 
 ```lua
 -- Case-insensitive only for middle section
-local pattern = regex.new('hello(?i:world)THERE')
+pattern = regex.new('hello(?i:world)THERE')
 -- Matches: "helloworldTHERE", "helloWORLDTHERE", "helloWoRlDTHERE"
 -- Does NOT match: "HELLOworldthere" (case-sensitive outside group)
 
 -- Combine multiple flags
-local pattern = regex.new('(?ims:.*)')
+pattern = regex.new('(?ims:.*)')
 -- Case-insensitive + multiline + dotall for entire group
 
 -- Disable flags
-local pattern = regex.new('(?i)hello(?-i:world)')
+pattern = regex.new('(?i)hello(?-i:world)')
 -- "hello" is case-insensitive, "world" is case-sensitive
 ```
 
@@ -598,10 +598,10 @@ Assertions test conditions at the current position without consuming characters 
 
 ```lua
 -- Match lines starting with "#"
-local pattern = regex.new('^#.*', regex.MULTILINE)
+pattern = regex.new('^#.*', regex.MULTILINE)
 
 -- Match lines ending with ";"
-local pattern = regex.new('.*;$', regex.MULTILINE)
+pattern = regex.new('.*;$', regex.MULTILINE)
 ```
 
 ### Word Boundaries
@@ -615,12 +615,12 @@ local pattern = regex.new('.*;$', regex.MULTILINE)
 
 ```lua
 -- Match "cat" as a whole word
-local pattern = regex.new('\\bcat\\b')
+pattern = regex.new('\\bcat\\b')
 -- Matches: "cat in hat"
 -- Does NOT match: "concatenate"
 
 -- Match "cat" not as a whole word
-local pattern = regex.new('\\Bcat\\B')
+pattern = regex.new('\\Bcat\\B')
 -- Matches: "concatenate"
 -- Does NOT match: "cat in hat"
 ```
@@ -640,17 +640,17 @@ Lookahead assertions check if a pattern matches ahead without consuming characte
 
 ```lua
 -- Match "a" only if followed by "bc" or "def"
-local pattern = regex.new('a(?=bc|def)')
+pattern = regex.new('a(?=bc|def)')
 -- Matches: "abc" (captures "a"), "adef" (captures "a")
 -- Does NOT match: "axyz"
 
 -- Match "a" only if NOT followed by "bc" or "def"
-local pattern = regex.new('a(?!bc|def)')
+pattern = regex.new('a(?!bc|def)')
 -- Matches: "axyz" (captures "a")
 -- Does NOT match: "abc", "adef"
 
 -- Find & symbols that are not HTML entities
-local pattern = regex.new('&(?!amp;|lt;|gt;|#)')
+pattern = regex.new('&(?!amp;|lt;|gt;|#)')
 -- Matches bare "&" but not "&amp;", "&lt;", etc.
 ```
 
@@ -667,12 +667,12 @@ Lookbehind assertions check if a pattern matches behind without consuming charac
 
 ```lua
 -- Match "a" only if preceded by "bc" or "de"
-local pattern = regex.new('(?<=bc|de)a')
+pattern = regex.new('(?<=bc|de)a')
 -- Matches: "bca" (captures "a"), "dea" (captures "a")
 -- Does NOT match: "xa"
 
 -- Match "a" only if NOT preceded by "bc" or "de"
-local pattern = regex.new('(?<!bc|de)a')
+pattern = regex.new('(?<!bc|de)a')
 -- Matches: "xa" (captures "a")
 -- Does NOT match: "bca", "dea"
 ```
@@ -683,10 +683,10 @@ Assertions can be combined for complex matching:
 
 ```lua
 -- Match words between 3-6 letters containing at least one vowel
-local pattern = regex.new('\\b(?=\\w*[aeiou])\\w{3,6}\\b', regex.ICASE)
+pattern = regex.new('\\b(?=\\w*[aeiou])\\w{3,6}\\b', regex.ICASE)
 
 -- Match integer strings that are not part of larger numbers
-local pattern = regex.new('(?<!\\d)\\d+(?!\\d)')
+pattern = regex.new('(?<!\\d)\\d+(?!\\d)')
 ```
 
 ---
@@ -712,13 +712,13 @@ Match characters from specific writing systems:
 
 ```lua
 -- Match Latin characters
-local pattern = regex.new('\\p{sc=Latin}+')
+pattern = regex.new('\\p{sc=Latin}+')
 
 -- Match Greek characters
-local pattern = regex.new('\\p{Script=Greek}+')
+pattern = regex.new('\\p{Script=Greek}+')
 
 -- Match characters used in Latin or Common scripts
-local pattern = regex.new('\\p{scx=Latin}+')
+pattern = regex.new('\\p{scx=Latin}+')
 ```
 
 Common scripts: `Latin`, `Greek`, `Cyrillic`, `Han`, `Arabic`, `Hebrew`, `Hiragana`, `Katakana`, etc.
@@ -744,13 +744,13 @@ Match characters by their general category:
 
 ```lua
 -- Match any letter in any script
-local pattern = regex.new('\\p{L}+')
+pattern = regex.new('\\p{L}+')
 
 -- Match digits in any script
-local pattern = regex.new('\\p{Nd}+')
+pattern = regex.new('\\p{Nd}+')
 
 -- Match all punctuation
-local pattern = regex.new('\\p{P}+')
+pattern = regex.new('\\p{P}+')
 ```
 
 #### Binary Properties
@@ -759,13 +759,13 @@ Binary properties have true/false values:
 
 ```lua
 -- Match whitespace characters
-local pattern = regex.new('\\p{White_Space}+')
+pattern = regex.new('\\p{White_Space}+')
 
 -- Match emoji
-local pattern = regex.new('\\p{Emoji}')
+pattern = regex.new('\\p{Emoji}')
 
 -- Match characters used in identifiers
-local pattern = regex.new('\\p{ID_Start}\\p{ID_Continue}*')
+pattern = regex.new('\\p{ID_Start}\\p{ID_Continue}*')
 ```
 
 ### Unicode Property Syntax
@@ -794,13 +794,13 @@ Some Unicode properties match sequences of multiple characters (string propertie
 
 ```lua
 -- Valid: string property in positive class
-local pattern = regex.new('[\\p{RGI_Emoji}]')
+pattern = regex.new('[\\p{RGI_Emoji}]')
 
 -- INVALID: string property with negation
-local pattern = regex.new('[^\\p{RGI_Emoji}]')  -- Throws error_complement
+pattern = regex.new('[^\\p{RGI_Emoji}]')  -- Throws error_complement
 
 -- INVALID: string property with \P{...}
-local pattern = regex.new('\\P{RGI_Emoji}')     -- Throws error_complement
+pattern = regex.new('\\P{RGI_Emoji}')     -- Throws error_complement
 ```
 
 ### Unicode Case Folding
@@ -808,14 +808,14 @@ local pattern = regex.new('\\P{RGI_Emoji}')     -- Throws error_complement
 When case-insensitive matching is enabled with the `icase` flag, Unicode case folding rules apply:
 
 ```lua
-local pattern = regex.new('café', regex.ICASE)
+pattern = regex.new('café', regex.ICASE)
 -- Matches: "café", "CAFÉ", "Café", "cAfÉ", etc.
 ```
 
 Case folding follows Unicode rules, which may match more characters than simple ASCII uppercasing/lowercasing:
 
 ```lua
-local pattern = regex.new('ß', regex.ICASE)
+pattern = regex.new('ß', regex.ICASE)
 -- Matches: "ß" and "SS" (German sharp S case-folds to SS)
 ```
 
@@ -825,10 +825,10 @@ Character classes operate on Unicode code points:
 
 ```lua
 -- Match all characters in Basic Multilingual Plane
-local pattern = regex.new('[\\u0000-\\uFFFF]+')
+pattern = regex.new('[\\u0000-\\uFFFF]+')
 
 -- Match emoji range (partial)
-local pattern = regex.new('[\\u{1F600}-\\u{1F64F}]+')
+pattern = regex.new('[\\u{1F600}-\\u{1F64F}]+')
 ```
 
 ### Invalid UTF-8 Handling
@@ -853,7 +853,7 @@ Compilation flags affect how a regex pattern is compiled and interpreted. These 
 |:-----|:-------|
 | `ICASE` | Case-insensitive matching. Matches characters regardless of case using Unicode case-folding rules. |
 | `MULTILINE` | Multiline mode. The `^` and `$` anchors match at line boundaries (after/before line terminators) in addition to string boundaries. |
-| `DOTALL` | Dotall (singleline) mode. The `.` metacharacter matches line terminators (U+000A, U+000D, U+2028, U+2029) in addition to all other characters. |
+| `DOT_ALL` | Dotall (singleline) mode. The `.` metacharacter matches line terminators (U+000A, U+000D, U+2028, U+2029) in addition to all other characters. |
 
 ### Flag Usage
 
@@ -861,15 +861,15 @@ The exact syntax for specifying flags depends on the language binding:
 
 **Fluid**:
 ```lua
-local pattern = regex.new('hello', regex.ICASE)
-local pattern = regex.new('.*', regex.DOTALL)
-local pattern = regex.new('^line', regex.MULTILINE + regex.ICASE)
+pattern = regex.new('hello', regex.ICASE)
+pattern = regex.new('.*', regex.DOT_ALL)
+pattern = regex.new('^line', regex.MULTILINE | regex.ICASE)
 ```
 
 **C++**:
 ```cpp
 auto pattern = pf::regex("hello", pf::regex::ICASE);
-auto pattern = pf::regex(".*", pf::regex::DOTALL);
+auto pattern = pf::regex(".*", pf::regex::DOT_ALL);
 auto pattern = pf::regex("^line", pf::regex::MULTILINE | pf::regex::ICASE);
 ```
 
@@ -880,10 +880,10 @@ auto pattern = pf::regex("^line", pf::regex::MULTILINE | pf::regex::ICASE);
 Makes pattern matching case-insensitive using Unicode case-folding:
 
 ```lua
-local pattern = regex.new('hello', regex.ICASE)
+pattern = regex.new('hello', regex.ICASE)
 -- Matches: "hello", "HELLO", "Hello", "HeLLo", etc.
 
-local pattern = regex.new('[a-z]+', regex.ICASE)
+pattern = regex.new('[a-z]+', regex.ICASE)
 -- Matches: "abc", "ABC", "aBc", etc.
 ```
 
@@ -892,31 +892,31 @@ local pattern = regex.new('[a-z]+', regex.ICASE)
 Changes behaviour of `^` and `$` anchors to match line boundaries:
 
 ```lua
-local pattern = regex.new('^\\w+', regex.MULTILINE)
+pattern = regex.new('^\\w+', regex.MULTILINE)
 -- Without MULTILINE: matches word at start of string only
 -- With MULTILINE: matches word at start of string AND after each line terminator
 
-local text = "first line\nsecond line\nthird line"
-local pattern = regex.new('^\\w+', regex.MULTILINE)
+text = "first line\nsecond line\nthird line"
+pattern = regex.new('^\\w+', regex.MULTILINE)
 -- Matches: "first", "second", "third"
 ```
 
-#### DOTALL
+#### DOT_ALL
 
 Makes `.` match line terminators in addition to all other characters:
 
 ```lua
-local pattern = regex.new('.*', regex.DOTALL)
--- Without DOTALL: .* matches up to (but not including) line terminators
--- With DOTALL: .* matches everything including line terminators
+pattern = regex.new('.*', regex.DOT_ALL)
+-- Without DOT_ALL: .* matches up to (but not including) line terminators
+-- With DOT_ALL: .* matches everything including line terminators
 
-local text = "line 1\nline 2\nline 3"
-local pattern = regex.new('.*', regex.DOTALL)
-local match = pattern.match(text)
+text = "line 1\nline 2\nline 3"
+pattern = regex.new('.*', regex.DOT_ALL)
+match = pattern.match(text)
 -- match[1] = "line 1\nline 2\nline 3" (entire string)
 ```
 
-**Note**: When `DOTALL` is set, `.*` will match all remaining characters in the subject string.
+**Note**: When `DOT_ALL` is set, `.*` will match all remaining characters in the subject string.
 
 ---
 
@@ -940,17 +940,17 @@ Match flags modify the behaviour of matching operations at runtime, after a patt
 
 **Fluid**:
 ```lua
-local pattern = regex.new('\\w+')
+pattern = regex.new('\\w+')
 
 -- Replace only first occurrence
-local result = pattern.replace('hello world', 'goodbye', regex.REPLACE_FIRST_ONLY)
+result = pattern.replace('hello world', 'goodbye', regex.REPLACE_FIRST_ONLY)
 -- result = "goodbye world"
 
 -- Match only at beginning
-local match = pattern.match('hello world', regex.CONTINUOUS)
+match = pattern.match('hello world', regex.CONTINUOUS)
 -- Succeeds (starts at beginning)
 
-local match = pattern.match('  hello', regex.CONTINUOUS)
+match = pattern.match('  hello', regex.CONTINUOUS)
 -- Fails (does not start at beginning)
 ```
 
@@ -961,7 +961,7 @@ local match = pattern.match('  hello', regex.CONTINUOUS)
 Useful when matching in the middle of a larger text:
 
 ```lua
-local pattern = regex.new('^hello', regex.MULTILINE)
+pattern = regex.new('^hello', regex.MULTILINE)
 
 -- Normal matching
 pattern.test('hello')  -- true (at beginning)
@@ -975,7 +975,7 @@ pattern.test('hello', regex.NOT_BEGIN_OF_LINE)  -- false (not treated as line st
 Prevents matching empty strings:
 
 ```lua
-local pattern = regex.new('a*')
+pattern = regex.new('a*')
 
 -- Normal: matches empty string
 pattern.test('')  -- true
@@ -989,7 +989,7 @@ pattern.test('', regex.NOT_NULL)  -- false
 Forces match to start at the beginning of the text:
 
 ```lua
-local pattern = regex.new('\\d+')
+pattern = regex.new('\\d+')
 
 -- Normal: finds "123" anywhere
 pattern.match('  123')  -- Matches "123"
@@ -1004,7 +1004,7 @@ pattern.match('123', regex.CONTINUOUS)     -- Succeeds
 Affects replace operations by excluding non-matching text:
 
 ```lua
-local pattern = regex.new('\\d+')
+pattern = regex.new('\\d+')
 
 -- Normal replace: keeps non-matching text
 pattern.replace('a123b456c', 'X')  -- "aXbXc"
@@ -1018,7 +1018,7 @@ pattern.replace('a123b456c', 'X', regex.REPLACE_NO_COPY)  -- "XX"
 Limits replacement to the first match:
 
 ```lua
-local pattern = regex.new('\\d+')
+pattern = regex.new('\\d+')
 
 -- Normal replace: replaces all
 pattern.replace('123 456 789', 'X')  -- "X X X"
@@ -1070,7 +1070,7 @@ The implementation supports expressions defined in the [ECMAScript Specification
 Backreferences can appear before their corresponding groups:
 
 ```lua
-local pattern = regex.new('\\1(abc)')  -- Valid
+pattern = regex.new('\\1(abc)')  -- Valid
 ```
 
 This is valid in ECMAScript but may fail or behave differently in other engines.
@@ -1080,7 +1080,7 @@ This is valid in ECMAScript but may fail or behave differently in other engines.
 Backreferences to groups that haven't captured anything match the empty string:
 
 ```lua
-local pattern = regex.new('(a)?b\\1')
+pattern = regex.new('(a)?b\\1')
 -- Matches "ab" (group 1 captured nothing, so \1 matches empty string)
 ```
 
@@ -1090,17 +1090,17 @@ The ECMAScript specification does not define octal escape sequences like `\ooo` 
 
 ```lua
 -- Valid
-local pattern = regex.new('\\0')     -- Matches NULL (U+0000)
+pattern = regex.new('\\0')     -- Matches NULL (U+0000)
 
 -- Invalid (not defined by ECMAScript)
-local pattern = regex.new('\\101')   -- Error: invalid escape
+pattern = regex.new('\\101')   -- Error: invalid escape
 ```
 
 Use hexadecimal or Unicode escapes instead:
 
 ```lua
-local pattern = regex.new('\\x41')    -- 'A' in hexadecimal
-local pattern = regex.new('\\u0041')  -- 'A' in Unicode
+pattern = regex.new('\\x41')    -- 'A' in hexadecimal
+pattern = regex.new('\\u0041')  -- 'A' in Unicode
 ```
 
 ### Substituting Advanced Features
@@ -1138,31 +1138,31 @@ Regex patterns should be compiled once and reused:
 **Inefficient**:
 ```lua
 for i = 1, 10000 do
-   local pattern = regex.new('\\d+')  -- Compiles pattern 10,000 times
+   pattern = regex.new('\\d+')  -- Compiles pattern 10,000 times
    pattern.test(data[i])
 end
 ```
 
 **Efficient**:
 ```lua
-local pattern = regex.new('\\d+')  -- Compiles pattern once
+pattern = regex.new('\\d+')  -- Compiles pattern once
 for i = 1, 10000 do
    pattern.test(data[i])  -- Reuses compiled pattern
 end
 ```
 
-### Store Patterns in Variables
+### Store Patterns in Deferred Expressions
 
-Store frequently used patterns in variables (local or global) rather than recreating them:
+Store frequently used patterns in variables (local or global) using deferred expressions rather than recreating them:
 
 ```lua
 -- Compiled patterns
-local emailPattern = regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}')
-local phonePattern = regex.new('\\d{3}-\\d{3}-\\d{4}')
-local datePattern = regex.new('\\d{4}-\\d{2}-\\d{2}')
+emailPattern = <{ regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}') }>
+phonePattern = <{ regex.new('\\d{3}-\\d{3}-\\d{4}') }>
+datePattern = <{ regex.new('\\d{4}-\\d{2}-\\d{2}') }>
 
 -- Use patterns multiple times efficiently
-for _, contact in ipairs(contacts) do
+for contact in values(contacts) do
    if emailPattern.test(contact.email) then
       processEmail(contact)
    end
@@ -1178,11 +1178,11 @@ Non-greedy quantifiers can improve performance in some cases:
 
 ```lua
 -- Greedy: tries to match as much as possible, then backtracks
-local pattern = regex.new('<.*>')
+pattern = regex.new('<.*>')
 -- Matches: "<tag>content</tag>" as one match (backtracks from end)
 
 -- Non-greedy: stops at first opportunity
-local pattern = regex.new('<.*?>')
+pattern = regex.new('<.*?>')
 -- Matches: "<tag>" and "</tag>" separately (no backtracking)
 ```
 
@@ -1190,7 +1190,7 @@ For HTML/XML parsing, non-greedy is typically faster:
 
 ```lua
 -- Extract tag content efficiently
-local pattern = regex.new('<([^>]+)>(.*?)</\\1>')
+pattern = regex.new('<([^>]+)>(.*?)</\\1>')
 ```
 
 ### Avoid Catastrophic Backtracking
@@ -1200,8 +1200,8 @@ Certain patterns can cause exponential time complexity:
 **Dangerous Pattern**:
 ```lua
 -- Exponential backtracking on non-match
-local pattern = regex.new('(a+)+b')
-local text = 'aaaaaaaaaaaaaaaaaac'  -- No 'b' at end
+pattern = regex.new('(a+)+b')
+text = 'aaaaaaaaaaaaaaaaaac'  -- No 'b' at end
 -- This takes exponential time as pattern length increases
 ```
 
@@ -1210,13 +1210,13 @@ local text = 'aaaaaaaaaaaaaaaaaac'  -- No 'b' at end
 1. **Use possessive-like behaviour**:
    ```lua
    -- Prevent backtracking with atomic group simulation
-   local pattern = regex.new('(?=(a+))\\1+b')
+   pattern = regex.new('(?=(a+))\\1+b')
    ```
 
 2. **Use negated character classes**:
    ```lua
    -- Clearer intent, better performance
-   local pattern = regex.new('[^b]+b')
+   pattern = regex.new('[^b]+b')
    ```
 
 3. **Be specific about what you're matching**:
@@ -1232,20 +1232,20 @@ local text = 'aaaaaaaaaaaaaaaaaac'  -- No 'b' at end
 
 ```lua
 -- Faster
-local pattern = regex.new('\\d+')
+pattern = regex.new('\\d+')
 
 -- Slower (equivalent but not optimised)
-local pattern = regex.new('[0-9]+')
+pattern = regex.new('[0-9]+')
 ```
 
 **Simplify complex classes**:
 
 ```lua
 -- Complex
-local pattern = regex.new('[A-Za-z0-9_]+')
+pattern = regex.new('[A-Za-z0-9_]+')
 
 -- Simpler and equivalent
-local pattern = regex.new('\\w+')
+pattern = regex.new('\\w+')
 ```
 
 ### Anchoring Patterns
@@ -1254,13 +1254,13 @@ Anchor patterns to reduce search space:
 
 ```lua
 -- Unanchored: searches entire string
-local pattern = regex.new('\\d+')
+pattern = regex.new('\\d+')
 
 -- Anchored: only checks from beginning
-local pattern = regex.new('^\\d+')
+pattern = regex.new('^\\d+')
 
 -- Anchored both ends: exact match only
-local pattern = regex.new('^\\d+$')
+pattern = regex.new('^\\d+$')
 ```
 
 ### Unicode Property Matching
@@ -1269,10 +1269,10 @@ Unicode properties are optimised internally, but broad categories are faster tha
 
 ```lua
 -- Faster: general category
-local pattern = regex.new('\\p{L}+')  -- All letters
+pattern = regex.new('\\p{L}+')  -- All letters
 
 -- Slower: specific script
-local pattern = regex.new('\\p{sc=Latin}+')  -- Latin letters only
+pattern = regex.new('\\p{sc=Latin}+')  -- Latin letters only
 ```
 
 ### Best Practices Summary
@@ -1296,7 +1296,7 @@ This section provides practical regex patterns for common use cases.
 
 **Basic email pattern**:
 ```lua
-local pattern = regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}')
+pattern = regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}')
 -- Matches: user@example.com, first.last@sub.domain.co.uk
 ```
 
@@ -1309,7 +1309,7 @@ local pattern = regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}')
 
 **More strict pattern**:
 ```lua
-local pattern = regex.new('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$')
+pattern = regex.new('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$')
 -- Anchored to match entire string
 ```
 
@@ -1317,10 +1317,10 @@ local pattern = regex.new('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$')
 
 **Basic URL pattern**:
 ```lua
-local pattern = regex.new('(https?)://([^/\\s]+)([^\\s]*)')
+pattern = regex.new('(https?)://([^/\\s]+)([^\\s]*)')
 -- Captures: protocol, domain, path
 
-local match = pattern.match('https://example.com/path?query=value')
+match = pattern.match('https://example.com/path?query=value')
 -- match[1] = "https://example.com/path?query=value" (full match)
 -- match[2] = "https" (protocol)
 -- match[3] = "example.com" (domain)
@@ -1329,9 +1329,9 @@ local match = pattern.match('https://example.com/path?query=value')
 
 **With named captures**:
 ```lua
-local pattern = regex.new('(?<protocol>https?)://(?<domain>[^/\\s]+)(?<path>[^\\s]*)')
+pattern = regex.new('(?<protocol>https?)://(?<domain>[^/\\s]+)(?<path>[^\\s]*)')
 
-local match = pattern.match('https://example.com/path')
+match = pattern.match('https://example.com/path')
 -- Access by name: match.domain (language binding dependent)
 -- Access by number: match[3]
 ```
@@ -1341,42 +1341,42 @@ local match = pattern.match('https://example.com/path')
 **US phone number**:
 ```lua
 -- Format: 555-123-4567
-local pattern = regex.new('\\d{3}-\\d{3}-\\d{4}')
+pattern = regex.new('\\d{3}-\\d{3}-\\d{4}')
 
 -- With optional country code: +1-555-123-4567
-local pattern = regex.new('(\\+1-)?\\d{3}-\\d{3}-\\d{4}')
+pattern = regex.new('(\\+1-)?\\d{3}-\\d{3}-\\d{4}')
 
 -- With optional separators (-, ., space, or none)
-local pattern = regex.new('\\d{3}[-. ]?\\d{3}[-. ]?\\d{4}')
+pattern = regex.new('\\d{3}[-. ]?\\d{3}[-. ]?\\d{4}')
 ```
 
 **International E.164 format**:
 ```lua
 -- +1234567890 to +123456789012345
-local pattern = regex.new('\\+\\d{1,15}')
+pattern = regex.new('\\+\\d{1,15}')
 ```
 
 ### Date Matching
 
 **ISO 8601 date (YYYY-MM-DD)**:
 ```lua
-local pattern = regex.new('\\d{4}-\\d{2}-\\d{2}')
+pattern = regex.new('\\d{4}-\\d{2}-\\d{2}')
 -- Matches: 2025-10-14
 
 -- With validation (basic):
-local pattern = regex.new('\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])')
+pattern = regex.new('\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])')
 -- Validates month (01-12) and day (01-31)
 ```
 
 **US date format (MM/DD/YYYY)**:
 ```lua
-local pattern = regex.new('(0[1-9]|1[0-2])/(0[1-9]|[12]\\d|3[01])/\\d{4}')
+pattern = regex.new('(0[1-9]|1[0-2])/(0[1-9]|[12]\\d|3[01])/\\d{4}')
 -- Matches: 10/14/2025
 ```
 
 **Flexible date format**:
 ```lua
-local pattern = regex.new('\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}')
+pattern = regex.new('\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}')
 -- Matches: 10/14/2025, 10-14-25, 1/5/2025
 ```
 
@@ -1384,17 +1384,17 @@ local pattern = regex.new('\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}')
 
 **24-hour time (HH:MM)**:
 ```lua
-local pattern = regex.new('([01]?\\d|2[0-3]):[0-5]\\d')
+pattern = regex.new('([01]?\\d|2[0-3]):[0-5]\\d')
 -- Matches: 09:30, 23:59, 8:05
 
 -- With optional seconds:
-local pattern = regex.new('([01]?\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?')
+pattern = regex.new('([01]?\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?')
 -- Matches: 09:30, 09:30:45
 ```
 
 **12-hour time with AM/PM**:
 ```lua
-local pattern = regex.new('(0?[1-9]|1[0-2]):[0-5]\\d\\s*([AaPp][Mm])')
+pattern = regex.new('(0?[1-9]|1[0-2]):[0-5]\\d\\s*([AaPp][Mm])')
 -- Matches: 9:30 AM, 12:45 PM, 9:30AM
 ```
 
@@ -1402,7 +1402,7 @@ local pattern = regex.new('(0?[1-9]|1[0-2]):[0-5]\\d\\s*([AaPp][Mm])')
 
 **Minimum requirements** (8+ chars, 1 uppercase, 1 lowercase, 1 digit):
 ```lua
-local pattern = regex.new('^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$')
+pattern = regex.new('^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$')
 ```
 
 **Explanation**:
@@ -1415,23 +1415,23 @@ local pattern = regex.new('^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$')
 
 **With special character requirement**:
 ```lua
-local pattern = regex.new('^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&]).{8,}$')
+pattern = regex.new('^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&]).{8,}$')
 ```
 
 ### IP Address Matching
 
 **IPv4 address**:
 ```lua
-local pattern = regex.new('\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b')
+pattern = regex.new('\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b')
 -- Matches: 192.168.1.1, 10.0.0.1
 
 -- With validation (0-255 per octet):
-local pattern = regex.new('\\b(?:(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\b')
+pattern = regex.new('\\b(?:(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\b')
 ```
 
 **IPv6 address (simplified)**:
 ```lua
-local pattern = regex.new('(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}')
+pattern = regex.new('(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}')
 -- Matches full IPv6: 2001:0db8:85a3:0000:0000:8a2e:0370:7334
 ```
 
@@ -1439,20 +1439,20 @@ local pattern = regex.new('(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}')
 
 **Match opening and closing tags**:
 ```lua
-local pattern = regex.new('<([a-zA-Z][a-zA-Z0-9]*)\\b[^>]*>(.*?)</\\1>')
+pattern = regex.new('<([a-zA-Z][a-zA-Z0-9]*)\\b[^>]*>(.*?)</\\1>')
 -- Matches: <div>content</div>, <span class="x">text</span>
 -- Captures: tag name (group 1), content (group 2)
 ```
 
 **Extract tag content**:
 ```lua
-local pattern = regex.new('<[^>]+>(.*?)</[^>]+>')
+pattern = regex.new('<[^>]+>(.*?)</[^>]+>')
 -- Captures content between any tags
 ```
 
 **Match self-closing tags**:
 ```lua
-local pattern = regex.new('<[a-zA-Z][a-zA-Z0-9]*\\b[^>]*/>')
+pattern = regex.new('<[a-zA-Z][a-zA-Z0-9]*\\b[^>]*/>')
 -- Matches: <br/>, <img src="x" />
 ```
 
@@ -1460,13 +1460,13 @@ local pattern = regex.new('<[a-zA-Z][a-zA-Z0-9]*\\b[^>]*/>')
 
 **Basic CSV field**:
 ```lua
-local pattern = regex.new('([^,]+),?')
+pattern = regex.new('([^,]+),?')
 -- Matches fields separated by commas
 ```
 
 **CSV with quoted fields**:
 ```lua
-local pattern = regex.new('(?:^|,)(?:\"([^\"]*(?:\"\"[^\"]*)*)\"|([^,]*))')
+pattern = regex.new('(?:^|,)(?:\"([^\"]*(?:\"\"[^\"]*)*)\"|([^,]*))')
 -- Handles: "quoted field", unquoted, "field with ""quotes"""
 ```
 
@@ -1474,16 +1474,16 @@ local pattern = regex.new('(?:^|,)(?:\"([^\"]*(?:\"\"[^\"]*)*)\"|([^,]*))')
 
 **Extract words**:
 ```lua
-local pattern = regex.new('\\b\\w+\\b')
+pattern = regex.new('\\b\\w+\\b')
 -- Matches: any word (alphanumeric + underscore)
 
-local pattern = regex.new('\\b[A-Za-z]+\\b')
+pattern = regex.new('\\b[A-Za-z]+\\b')
 -- Matches: only alphabetic words
 ```
 
 **Extract words with apostrophes**:
 ```lua
-local pattern = regex.new('\\b[A-Za-z]+(?:\'[A-Za-z]+)?\\b')
+pattern = regex.new('\\b[A-Za-z]+(?:\'[A-Za-z]+)?\\b')
 -- Matches: don't, it's, can't, etc.
 ```
 
@@ -1491,23 +1491,23 @@ local pattern = regex.new('\\b[A-Za-z]+(?:\'[A-Za-z]+)?\\b')
 
 **Integer**:
 ```lua
-local pattern = regex.new('-?\\d+')
+pattern = regex.new('-?\\d+')
 -- Matches: 123, -456
 ```
 
 **Floating point**:
 ```lua
-local pattern = regex.new('-?\\d+\\.\\d+')
+pattern = regex.new('-?\\d+\\.\\d+')
 -- Matches: 123.45, -67.89
 
 -- With optional decimal part:
-local pattern = regex.new('-?\\d+(?:\\.\\d+)?')
+pattern = regex.new('-?\\d+(?:\\.\\d+)?')
 -- Matches: 123, 123.45, -67.89
 ```
 
 **Scientific notation**:
 ```lua
-local pattern = regex.new('-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?')
+pattern = regex.new('-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?')
 -- Matches: 1.23e10, -4.5E-6, 123
 ```
 
@@ -1515,19 +1515,19 @@ local pattern = regex.new('-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?')
 
 **Trim leading/trailing whitespace**:
 ```lua
-local pattern = regex.new('^\\s+|\\s+$')
+pattern = regex.new('^\\s+|\\s+$')
 -- Use with replace to remove leading/trailing spaces
 ```
 
 **Collapse multiple spaces**:
 ```lua
-local pattern = regex.new('\\s+')
+pattern = regex.new('\\s+')
 -- Replace with single space to normalize whitespace
 ```
 
 **Split on whitespace**:
 ```lua
-local pattern = regex.new('\\s+')
+pattern = regex.new('\\s+')
 -- Use with split to separate words
 ```
 
@@ -1535,19 +1535,19 @@ local pattern = regex.new('\\s+')
 
 **Unix/Linux path**:
 ```lua
-local pattern = regex.new('^(/[^/]+)+/?$')
+pattern = regex.new('^(/[^/]+)+/?$')
 -- Matches: /home/user/file.txt, /usr/local/bin/
 ```
 
 **Windows path**:
 ```lua
-local pattern = regex.new('^[A-Za-z]:\\\\(?:[^\\\\/:*?\"<>|]+\\\\)*[^\\\\/:*?\"<>|]*$')
+pattern = regex.new('^[A-Za-z]:\\\\(?:[^\\\\/:*?\"<>|]+\\\\)*[^\\\\/:*?\"<>|]*$')
 -- Matches: C:\Users\Name\file.txt
 ```
 
 **File extension**:
 ```lua
-local pattern = regex.new('\\.([A-Za-z0-9]+)$')
+pattern = regex.new('\\.([A-Za-z0-9]+)$')
 -- Captures file extension: .txt, .pdf, .jpg
 ```
 
@@ -1555,13 +1555,13 @@ local pattern = regex.new('\\.([A-Za-z0-9]+)$')
 
 **Semantic versioning**:
 ```lua
-local pattern = regex.new('^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$')
+pattern = regex.new('^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$')
 -- Matches: 1.0.0, 2.1.3, 1.0.0-alpha.1, 1.0.0+build.123
 ```
 
 **Simple version**:
 ```lua
-local pattern = regex.new('\\d+\\.\\d+(?:\\.\\d+)?')
+pattern = regex.new('\\d+\\.\\d+(?:\\.\\d+)?')
 -- Matches: 1.0, 1.0.5, 2.10.1
 ```
 
@@ -1597,176 +1597,176 @@ These errors occur when compiling a regex pattern:
 
 ```lua
 -- Invalid: \q is not defined
-local pattern = regex.new('\\q')  -- Error: invalid escape sequence
+pattern = regex.new('\\q')  -- Error: invalid escape sequence
 
 -- Invalid: \c not followed by letter
-local pattern = regex.new('\\c5')  -- Error: expected A-Z or a-z after \c
+pattern = regex.new('\\c5')  -- Error: expected A-Z or a-z after \c
 
 -- Invalid: \x not followed by two hex digits
-local pattern = regex.new('\\xGG')  -- Error: expected two hex digits
+pattern = regex.new('\\xGG')  -- Error: expected two hex digits
 
 -- Invalid: code point exceeds maximum
-local pattern = regex.new('\\u{110000}')  -- Error: code point > U+10FFFF
+pattern = regex.new('\\u{110000}')  -- Error: code point > U+10FFFF
 
 -- Valid alternatives:
-local pattern = regex.new('q')           -- Literal q
-local pattern = regex.new('\\x71')       -- Hex escape for q
-local pattern = regex.new('\\u0071')     -- Unicode escape for q
+pattern = regex.new('q')           -- Literal q
+pattern = regex.new('\\x71')       -- Hex escape for q
+pattern = regex.new('\\u0071')     -- Unicode escape for q
 ```
 
 #### error_brack
 
 ```lua
 -- Invalid: unclosed bracket
-local pattern = regex.new('[abc')  -- Error: missing ]
+pattern = regex.new('[abc')  -- Error: missing ]
 
 -- Invalid: extra closing bracket
-local pattern = regex.new('abc]')  -- Error: unmatched ]
+pattern = regex.new('abc]')  -- Error: unmatched ]
 
 -- Valid:
-local pattern = regex.new('[abc]')       -- Correct bracket pair
-local pattern = regex.new('\\]')         -- Escaped bracket (literal)
+pattern = regex.new('[abc]')       -- Correct bracket pair
+pattern = regex.new('\\]')         -- Escaped bracket (literal)
 ```
 
 #### error_paren
 
 ```lua
 -- Invalid: unclosed parenthesis
-local pattern = regex.new('(abc')  -- Error: missing )
+pattern = regex.new('(abc')  -- Error: missing )
 
 -- Invalid: extra closing parenthesis
-local pattern = regex.new('abc)')  -- Error: unmatched )
+pattern = regex.new('abc)')  -- Error: unmatched )
 
 -- Valid:
-local pattern = regex.new('(abc)')       -- Correct parenthesis pair
-local pattern = regex.new('\\(abc\\)')   -- Escaped parentheses (literals)
+pattern = regex.new('(abc)')       -- Correct parenthesis pair
+pattern = regex.new('\\(abc\\)')   -- Escaped parentheses (literals)
 ```
 
 #### error_brace
 
 ```lua
 -- Invalid: unclosed brace
-local pattern = regex.new('a{3')  -- Error: missing }
+pattern = regex.new('a{3')  -- Error: missing }
 
 -- Valid:
-local pattern = regex.new('a{3}')        -- Correct quantifier
-local pattern = regex.new('\\{3\\}')     -- Escaped braces (literals)
+pattern = regex.new('a{3}')        -- Correct quantifier
+pattern = regex.new('\\{3\\}')     -- Escaped braces (literals)
 ```
 
 #### error_badbrace
 
 ```lua
 -- Invalid: n > m in range
-local pattern = regex.new('a{5,3}')  -- Error: 5 > 3
+pattern = regex.new('a{5,3}')  -- Error: 5 > 3
 
 -- Invalid: missing n
-local pattern = regex.new('a{,5}')  -- Error: must specify n
+pattern = regex.new('a{,5}')  -- Error: must specify n
 
 -- Valid:
-local pattern = regex.new('a{3,5}')      -- n ≤ m
-local pattern = regex.new('a{3,}')       -- n or more (no maximum)
-local pattern = regex.new('a{3}')        -- exactly n
+pattern = regex.new('a{3,5}')      -- n ≤ m
+pattern = regex.new('a{3,}')       -- n or more (no maximum)
+pattern = regex.new('a{3}')        -- exactly n
 ```
 
 #### error_range
 
 ```lua
 -- Invalid: reversed range
-local pattern = regex.new('[z-a]')  -- Error: z (U+007A) > a (U+0061)
+pattern = regex.new('[z-a]')  -- Error: z (U+007A) > a (U+0061)
 
 -- Invalid: empty range
-local pattern = regex.new('[\\u0100-\\u0010]')  -- Error: start > end
+pattern = regex.new('[\\u0100-\\u0010]')  -- Error: start > end
 
 -- Valid:
-local pattern = regex.new('[a-z]')       -- Correct range
-local pattern = regex.new('[z]')         -- Single character (no range)
+pattern = regex.new('[a-z]')       -- Correct range
+pattern = regex.new('[z]')         -- Single character (no range)
 ```
 
 #### error_backref
 
 ```lua
 -- Invalid: group doesn't exist
-local pattern = regex.new('\\5')  -- Error: no group 5
+pattern = regex.new('\\5')  -- Error: no group 5
 
 -- Invalid: named group doesn't exist
-local pattern = regex.new('\\k<missing>')  -- Error: no group named 'missing'
+pattern = regex.new('\\k<missing>')  -- Error: no group named 'missing'
 
 -- Valid:
-local pattern = regex.new('(a)\\1')            -- Backreference to group 1
-local pattern = regex.new('(?<x>a)\\k<x>')    -- Named backreference
+pattern = regex.new('(a)\\1')            -- Backreference to group 1
+pattern = regex.new('(?<x>a)\\k<x>')    -- Named backreference
 ```
 
 #### error_modifier
 
 ```lua
 -- Invalid: duplicate flag
-local pattern = regex.new('(?ii:abc)')  -- Error: 'i' appears twice
+pattern = regex.new('(?ii:abc)')  -- Error: 'i' appears twice
 
 -- Invalid: contradictory flags
-local pattern = regex.new('(?i-i:abc)')  -- Error: both +i and -i
+pattern = regex.new('(?i-i:abc)')  -- Error: both +i and -i
 
 -- Valid:
-local pattern = regex.new('(?i:abc)')          -- Single flag
-local pattern = regex.new('(?im:abc)')         -- Multiple different flags
-local pattern = regex.new('(?i-m:abc)')        -- Enable and disable flags
+pattern = regex.new('(?i:abc)')          -- Single flag
+pattern = regex.new('(?im:abc)')         -- Multiple different flags
+pattern = regex.new('(?i-m:abc)')        -- Enable and disable flags
 ```
 
 #### error_operator
 
 ```lua
 -- Invalid: mixed operators at same level
-local pattern = regex.new('[AB--CD]')  -- Error: union (AB) then subtraction
+pattern = regex.new('[AB--CD]')  -- Error: union (AB) then subtraction
 
 -- Invalid: reserved double punctuator
-local pattern = regex.new('[a-z!!]')  -- Error: !! is reserved
+pattern = regex.new('[a-z!!]')  -- Error: !! is reserved
 
 -- Valid:
-local pattern = regex.new('[[AB]--[CD]]')      -- Nested classes
-local pattern = regex.new('[A[B--C]D]')        -- Operator in nested level
-local pattern = regex.new('[a-z\\!\\!]')       -- Escaped (two separate !)
+pattern = regex.new('[[AB]--[CD]]')      -- Nested classes
+pattern = regex.new('[A[B--C]D]')        -- Operator in nested level
+pattern = regex.new('[a-z\\!\\!]')       -- Escaped (two separate !)
 ```
 
 #### error_noescape
 
 ```lua
 -- Invalid: ( must be escaped in character class
-local pattern = regex.new('[(]')  -- Error: must escape (
+pattern = regex.new('[(]')  -- Error: must escape (
 
 -- Invalid: { must be escaped
-local pattern = regex.new('[{]')  -- Error: must escape {
+pattern = regex.new('[{]')  -- Error: must escape {
 
 -- Valid:
-local pattern = regex.new('[\\(]')             -- Escaped (
-local pattern = regex.new('[\\{\\}]')          -- Escaped braces
+pattern = regex.new('[\\(]')             -- Escaped (
+pattern = regex.new('[\\{\\}]')          -- Escaped braces
 ```
 
 #### error_complement
 
 ```lua
 -- Invalid: string property in negated class
-local pattern = regex.new('[^\\p{RGI_Emoji}]')  -- Error: cannot negate string property
+pattern = regex.new('[^\\p{RGI_Emoji}]')  -- Error: cannot negate string property
 
 -- Invalid: string property with \P
-local pattern = regex.new('\\P{RGI_Emoji}')     -- Error: \P doesn't support string properties
+pattern = regex.new('\\P{RGI_Emoji}')     -- Error: \P doesn't support string properties
 
 -- Valid:
-local pattern = regex.new('[\\p{RGI_Emoji}]')      -- String property in positive class
-local pattern = regex.new('\\P{Emoji}')             -- Character property (not string)
-local pattern = regex.new('[^\\p{Emoji}]')          -- Character property negated
+pattern = regex.new('[\\p{RGI_Emoji}]')      -- String property in positive class
+pattern = regex.new('\\P{Emoji}')             -- Character property (not string)
+pattern = regex.new('[^\\p{Emoji}]')          -- Character property negated
 ```
 
 #### error_badrepeat
 
 ```lua
 -- Invalid: quantifier at start
-local pattern = regex.new('*abc')  -- Error: nothing to repeat
+pattern = regex.new('*abc')  -- Error: nothing to repeat
 
 -- Invalid: double quantifier
-local pattern = regex.new('a**')   -- Error: quantifier on quantifier
+pattern = regex.new('a**')   -- Error: quantifier on quantifier
 
 -- Valid:
-local pattern = regex.new('a*bc')              -- Quantifier after character
-local pattern = regex.new('\\*abc')            -- Escaped * (literal)
+pattern = regex.new('a*bc')              -- Quantifier after character
+pattern = regex.new('\\*abc')            -- Escaped * (literal)
 ```
 
 #### error_utf8
@@ -1776,53 +1776,34 @@ local pattern = regex.new('\\*abc')            -- Escaped * (literal)
 -- (This typically occurs when pattern strings contain invalid byte sequences)
 
 -- Invalid: overlong encoding
-local pattern = regex.new('\\xC0\\xB0')  -- Error: overlong form of U+0030
+pattern = regex.new('\\xC0\\xB0')  -- Error: overlong form of U+0030
 
 -- Valid:
-local pattern = regex.new('\\x30')             -- Shortest form
-local pattern = regex.new('\\u0030')           -- Unicode escape
+pattern = regex.new('\\x30')             -- Shortest form
+pattern = regex.new('\\u0030')           -- Unicode escape
 ```
 
 ### Handling Errors in Code
 
 **Fluid**:
 ```lua
--- Using catch for error handling
-local err, pattern = catch(function()
-   return regex.new('[invalid')
-end)
-
-if err then
-   print('Pattern compilation failed: ' .. err.message)
-   print('Error line: ' .. (err.line or 'unknown'))
-else
+try
+   pattern = regex.new('[invalid')
+except ex
+   print('Pattern compilation failed: ' .. ex.message)
+success
    -- Use pattern
 end
-```
-
-**C++**:
-```cpp
-try {
-   auto pattern = pf::regex("[invalid");
-} catch (const std::exception& e) {
-   std::cerr << "Pattern compilation failed: " << e.what() << std::endl;
-}
 ```
 
 ### Debugging Tips
 
 1. **Test patterns incrementally**: Build complex patterns step by step, testing each addition
-
 2. **Use online regex testers**: Many tools visualise patterns and highlight errors (ensure they support ECMAScript syntax)
-
 3. **Check bracket matching**: Count opening and closing brackets/parentheses/braces
-
 4. **Validate escape sequences**: Ensure all `\` sequences are valid
-
 5. **Review operator precedence**: Verify set operations are properly nested
-
 6. **Examine Unicode sequences**: Confirm `\u{...}` values are valid code points
-
 7. **Test with edge cases**: Try empty strings, very long strings, and strings with special characters
 
 ### Common Mistakes
@@ -1830,30 +1811,30 @@ try {
 **Forgetting to escape special characters**:
 ```lua
 -- Wrong: . matches any character
-local pattern = regex.new('file.txt')
+pattern = regex.new('file.txt')
 -- Matches: "file.txt", "file?txt", "fileXtxt"
 
 -- Correct: \. matches literal dot
-local pattern = regex.new('file\\.txt')
+pattern = regex.new('file\\.txt')
 -- Matches: "file.txt" only
 ```
 
 **Incorrect bracket nesting**:
 ```lua
 -- Wrong: brackets don't nest this way
-local pattern = regex.new('[[a-z]')  -- Error
+pattern = regex.new('[[a-z]')  -- Error
 
 -- Correct: nest with operators
-local pattern = regex.new('[[a-m][n-z]]')  -- Union of two ranges
+pattern = regex.new('[[a-m][n-z]]')  -- Union of two ranges
 ```
 
 **Quantifier on quantifier**:
 ```lua
 -- Wrong: double quantifier
-local pattern = regex.new('a*+')  -- Error
+pattern = regex.new('a*+')  -- Error
 
 -- Correct: quantify group
-local pattern = regex.new('(a*)+')
+pattern = regex.new('(a*)+')
 ```
 
 ---
@@ -1877,4 +1858,4 @@ For API documentation on the Regex class and its methods, please refer to the Re
 
 ---
 
-*This manual documents the regex implementation as of 2025. For updates and the latest specification, refer to the [ECMAScript Specification](https://tc39.es/ecma262/multipage/text-processing.html#sec-regexp-regular-expression-objects).*
+*This manual documents the regex implementation as of 2026. For updates and the latest specification, refer to the [ECMAScript Specification](https://tc39.es/ecma262/multipage/text-processing.html#sec-regexp-regular-expression-objects).*

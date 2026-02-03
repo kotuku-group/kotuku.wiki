@@ -103,12 +103,6 @@ Fluid was designed with the following goals in mind:
   - [Custom Structures](#custom-structures)
 - [Regular Expression Interface](#regular-expression-interface)
   - [Creating a Regex](#creating-a-regex)
-  - [Flag Constants](#flag-constants)
-  - [Pattern Testing](#pattern-testing)
-  - [Pattern Matching with Capture Groups](#pattern-matching-with-capture-groups)
-  - [Global Matching](#global-matching)
-  - [String Replacement](#string-replacement)
-  - [Pattern-Based Splitting](#pattern-based-splitting)
   - [Regex Properties](#regex-properties)
   - [Performance Considerations](#performance-considerations)
 - [Array Interface](#array-interface)
@@ -2935,6 +2929,33 @@ Return a hash value for the string.  The `CaseSensitive` parameter is optional a
 
 Join the contents of `Table` into a single string, using `Separator` between each item.  If `Separator` is not specified, the items are joined consecutively.
 
+### string.pop()
+
+`str:pop([Count])`
+
+Returns the string with `Count` characters removed from the end. If `Count` is not specified, it defaults to `1`. If `Count` is greater than or equal to the string length, an empty string is returned. If `Count` is zero or negative, the original string is returned unchanged.
+
+```lua
+"hello":pop()      -- "hell"
+"hello":pop(2)     -- "hel"
+"hello":pop(10)    -- ""
+"hello":pop(0)     -- "hello"
+```
+
+### string.replace()
+
+`result, count = str:replace(Keyword, Replacement, [Limit])`
+
+Replace `Keyword` with `Replacement`, without pattern matching.  `Limit` will restrict the total number of replacements if specified.  Returns the modified string and the count of replacements made.
+
+```lua
+-- Replace all occurrences
+result, count = "hello world":replace("o", "0") -- result = "hell0 w0rld", count = 2
+
+-- Replace only the first occurrence
+result, count = "aaa":replace("a", "b", 1) -- result = "baa", count = 1
+```
+
 ### string.trim()
 
 `str:trim()`
@@ -3096,7 +3117,7 @@ For more information on our regex implementation, please refer to our [Regex Man
 
 To create a compiled regex object, use the `new()` method with the following prototype:
 
-`myregex = regex.new(Pattern, [Flags])`
+`rx = regex.new(Pattern, [Flags])`
 
 The `Pattern` is a string containing the regular expression pattern to compile. The optional `Flags` parameter can be used to modify regex behaviour using the flag constants described below.
 
@@ -3110,9 +3131,7 @@ email = regex.new('[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}', regex.ICASE)
 
 If the provided pattern is invalid, an error will be raised.  For this reason it is advisable to use `try` when creating regex objects that use untested patterns, e.g. from user input.
 
-### Flag Constants
-
-#### Compilation Flags
+### Compilation Flags
 
 The following flags can be combined to modify regex compilation:
 
@@ -3120,13 +3139,13 @@ The following flags can be combined to modify regex compilation:
 |-|-|
 |`regex.ICASE`|Case insensitive matching|
 |`regex.MULTILINE`|^ and $ match line boundaries|
-|`regex.DOTALL`|. matches newlines|
+|`regex.DOT_ALL`|. matches newlines|
 
-Flags can be combined using addition: `regex.ICASE + regex.MULTILINE`.
+Flags can be combined: `regex.ICASE | regex.MULTILINE`.
 
-#### Match Flags
+### Match Flags
 
-The following flags can be used with the optional `flags` parameter in `test()`, `match()`, `search()`, `replace()`, and `split()` methods:
+The following `RMATCH` flags can be used with the optional `Flags` parameter in `test()`, `match()`, `search()`, `replace()`, and `split()` methods:
 
 |Flag|Description|
 |-|-|
@@ -3149,82 +3168,6 @@ result = wordRegex.replace('hello world', 'goodbye', regex.REPLACE_FIRST_ONLY)
 -- Result: 'goodbye world'
 ```
 
-### Pattern Testing
-
-Use the `test()` method to perform boolean pattern matching:
-
-`result = myregex.test(text, [flags])`
-
-This returns `true` if the pattern matches anywhere in the text, `false` otherwise.
-
-```lua
-phoneRegex = regex.new('\\d{3}-\\d{3}-\\d{4}')
-if phoneRegex.test(userInput) then
-   print('Valid phone number format')
-end
-```
-
-### Pattern Matching with Capture Groups
-
-Use the `match()` method to perform a whole-string match and return capture groups:
-
-`matches = myregex.match(text, [flags])`
-
-Returns an array containing the full match and any capture groups, or `nil` if no match is found. Array indices start at 1 (full match), with capture groups at indices 2, 3, etc.
-
-```lua
-urlRegex = regex.new('(https?)://([^/]+)(.*)')
-matches = urlRegex.match('https://example.com/path')
--- matches[1] = 'https://example.com/path' (full match)
--- matches[2] = 'https' (first capture group)
--- matches[3] = 'example.com' (second capture group)
--- matches[4] = '/path' (third capture group)
-```
-
-### Global Matching
-
-Use the `search()` method to find all matches in the text:
-
-`allMatches = myregex.search(text, [flags])`
-
-Returns an array where each element is a match array (as returned by `match()`), or `nil` if no matches are found.
-
-```lua
-wordRegex = regex.new('(\\w+)')
-allWords = wordRegex.search('hello world test')
--- allWords[1][1] = 'hello', allWords[1][2] = 'hello'
--- allWords[2][1] = 'world', allWords[2][2] = 'world'
--- allWords[3][1] = 'test', allWords[3][2] = 'test'
-```
-
-### String Replacement
-
-Use the `replace()` method to replace all occurrences of a pattern:
-
-`result = myregex.replace(text, replacement, [flags])`
-
-Replacement strings support backreferences using `$1`, `$2`, etc., to reference capture groups.
-
-```lua
-phoneRegex = regex.new('(\\d{3})-(\\d{3})-(\\d{4})')
-formatted = phoneRegex.replace('555-123-4567', '($1) $2-$3')
--- Result: '(555) 123-4567'
-```
-
-### Pattern-Based Splitting
-
-Use the `split()` method to split text using the regex pattern as a delimiter:
-
-`parts = myregex.split(text, [flags])`
-
-Returns an array containing the split parts (empty strings are excluded).
-
-```lua
-csvRegex = regex.new('\\s*,\\s*')
-fields = csvRegex.split('apple, banana,  cherry')
--- fields[1] = 'apple', fields[2] = 'banana', fields[3] = 'cherry'
-```
-
 ### Regex Properties
 
 Compiled regex objects provide the following read-only properties:
@@ -3234,17 +3177,17 @@ Compiled regex objects provide the following read-only properties:
 - `error`: Error message if compilation failed (only available in internal error states)
 
 ```lua
-myregex = regex.new('\\d+')
-print('Pattern: ' .. myregex.pattern)
-print('Flags: ' .. myregex.flags)
+rx = regex.new('\\d+')
+print('Pattern: ' .. rx.pattern)
+print('Flags: ' .. rx.flags)
 ```
 
 **Note**: Invalid regex patterns will raise an error during construction. Use `try` to handle potential compilation errors:
 
 ```lua
-local myregex
+local rx
 try
-   myregex = regex.new('[invalid')
+   rx = regex.new('[invalid')
 except ex
    print('Regex compilation failed: ' .. ex.message)
 end
@@ -3252,16 +3195,158 @@ end
 
 ### Performance Considerations
 
-Regex objects are compiled once and can be reused many times, making them significantly more efficient than traditional string matching for complex patterns. Store frequently used regex objects in variables rather than recreating them:
+Regex objects are compiled once and can be reused many times, making them significantly more efficient than traditional string matching for complex patterns. Store regex objects in deferred expressions to create them on demand and avoid recreating them:
 
 ```lua
--- Efficient: compile once, use many times
-emailValidator = regex.new('^[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$')
-for _, email in ipairs(emailList) do
+global emailValidator = <{ regex.new('^[\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$') }>
+
+for email in values(emailList) do
    if emailValidator.test(email) then
       processEmail(email)
    end
 end
+```
+
+### regex.escape()
+
+`escaped = regex.escape(Text)`
+
+Use the static `regex.escape()` method to escape all regex metacharacters in a string so it can be used as a literal pattern.  This is essential when constructing patterns from user input or dynamic data that may contain special regex characters.
+
+```lua
+-- Escape special characters for literal matching
+escaped = regex.escape('hello.world')     -- 'hello\\.world'
+escaped = regex.escape('a+b*c?d')         -- 'a\\+b\\*c\\?d'
+escaped = regex.escape('(group)[class]')  -- '\\(group\\)\\[class\\]'
+
+-- Safe pattern from user input
+userInput = '[user@example.com]'
+safePattern = regex.new(regex.escape(userInput))
+```
+
+### regex.test()
+
+`result = rx.test(Text, [RMATCH])`
+
+Use the `test()` method to test a pattern against a string.  It returns `true` if the pattern matches anywhere in the text, `false` otherwise.
+
+### regex.findFirst()
+
+`start, stop, captures = rx.findFirst(Text, [Offset], [RMATCH])`
+
+The `findFirst()` method offers the fastest way to locate the first match within a `Text` string.  The optional `Offset` parameter specifies where to begin searching.  The start and stop positions of the match are returned, or `nil, nil` if no match is found.  If captures are used, they are returned as a string array in the third result.
+
+```lua
+digits = regex.new('\\d+')
+
+-- Find first occurrence
+pos, len = digits.findFirst('abc123def456') -- pos = 3, len = 3 (matches '123')
+
+-- Start searching from a specific position
+pos, len = digits.findFirst('abc123def456', 6) -- pos = 9, len = 3 (matches '456')
+```
+
+This method is optimised for speed when you only need the position of a match, not the matched text or capture groups.  For quickly extracting captures, `regex.extract()` is often preferred.
+
+### regex.findAll()
+
+`iter = rx.findAll(Text, [Offset], [RMATCH])`
+
+Use the `findAll()` method to iterate over all matches in a string:
+
+```lua
+for start, stop, captures in rx.findAll(Text, [Offset], [RMATCH]) do
+   ...
+end
+```
+
+Each iteration yields:
+
+- `pos`: The position of the match
+- `len`: The length of the match
+- `captures`: An array of capture group strings (or `nil` if no bracketed captures were defined)
+
+```lua
+-- Simple iteration without captures
+digits = regex.new('[0-9]+')
+for pos, len in digits.findAll('abc123def456ghi789') do
+   print(f'Found at {pos}, length {len}')
+end
+
+-- Iteration with capture groups
+pattern = regex.new('([a-z]+)([0-9]+)')
+for pos, len, caps in pattern.findAll('abc123def456') do
+   print(f'Match: {caps[0]}, letters: {caps[1]}, digits: {caps[2]}')
+end
+
+-- Extract emails with structured data
+emailRegex = regex.new('([^@\\s]+)@([^.\\s]+)\\.([^\\s]+)')
+for pos, len, caps in emailRegex.findAll('Contact alice@foo.com or bob@bar.org') do
+   print(f'User: {caps[1]}, Domain: {caps[2]}, TLD: {caps[3]}')
+end
+```
+
+**Notes:**
+- If no bracketed capture groups `()` are defined in the pattern, `captures` will be `nil`.
+- Zero-width matches advance by at least one character to prevent infinite loops.
+
+### regex.extract()
+
+`capture, ... = rx.extract(Text, Offset, [RMATCH])
+
+The `extract()` method provides a convenient interface when using patterns that are designed for capturing.  Rather than emitting an array of captures as in `findFirst()`, captured results are instead returned in sequence, as individual string values.  The downside to this convenience is that the start and end points of the match are omitted.
+
+### regex.match()
+
+`matches = rx.match(Text, [RMATCH])`
+
+Use the `match()` method to perform a whole-string match and return capture groups.  Returns an array containing the full match and any capture groups, or `nil` if no match is found. Array indices start at 0 (full match), with capture groups at indices 1, 2, etc.
+
+```lua
+rx_url = regex.new('(https?)://([^/]+)(.*)')
+matches = rx_url.match('https://example.com/path')
+-- matches[0] = 'https://example.com/path' (full match)
+-- matches[1] = 'https' (first capture group)
+-- matches[2] = 'example.com' (second capture group)
+-- matches[3] = '/path' (third capture group)
+```
+
+### regex.search()
+
+`all_matches = rx.search(Text, [RMATCH])`
+
+Use the `search()` method to find all matches in the text.  Returns an array where each element is a match array (as returned by `match()`), or `nil` if no matches are found.
+
+```lua
+rx_word = regex.new('(\\w+)')
+all_words = rx_word.search('hello world test')
+-- all_words[0][0] = 'hello', all_words[0][1] = 'hello'
+-- all_words[1][0] = 'world', all_words[1][1] = 'world'
+-- all_words[2][0] = 'test', all_words[2][1] = 'test'
+```
+
+### regex.replace()
+
+`result = rx.replace(Text, Replacement, [RMATCH])`
+
+Use the `replace()` method to replace all occurrences of a pattern.  Replacement strings support backreferences using `$1`, `$2`, etc., to reference capture groups.
+
+```lua
+rx_phone = regex.new('(\\d{3})-(\\d{3})-(\\d{4})')
+formatted = rx_phone.replace('555-123-4567', '($1) $2-$3')
+-- Result: '(555) 123-4567'
+```
+
+### regex.split()
+
+`parts = rx.split(Text, [RMATCH])`
+
+Use the `split()` method to split text using the regex pattern as a delimiter.  Returns an array containing the split parts (empty strings are excluded).
+
+```lua
+csvRegex = regex.new('\\s*,\\s*')
+fields = csvRegex.split('apple, banana,  cherry')
+-- fields = { 'apple', 'banana', 'cherry' }
 ```
 
 ---
