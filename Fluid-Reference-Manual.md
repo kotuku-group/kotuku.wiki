@@ -187,10 +187,11 @@ Fluid supports C-style bitwise operators on 32-bit integers:
 - `~x` bitwise NOT
 - `a & b` bitwise AND
 - `a | b` bitwise OR
+- `a ^ b` bitwise XOR
 
-Results follow two’s-complement 32-bit integer behaviour.
+Results follow two's-complement 32-bit integer behaviour.
 
-Compound assignment variants are not supported: `&=`, `|=`, `~=` (bitwise) do not exist.  Use `x = x & y` and `x = x | y`.
+Compound assignment variants are not supported: `&=`, `|=`, `^=` (bitwise) do not exist.  Use `x = x & y` and `x = x | y`.
 
 Examples:
 
@@ -242,6 +243,7 @@ Fluid supports Unicode alternatives for multi-character ASCII operators as well 
 |-|-|-|
 |`×`|`*`|Multiplication|
 |`÷`|`/`|Division|
+|`↑`|`**`|Exponentiation (right-associative)|
 
 Examples:
 
@@ -2104,7 +2106,7 @@ sum = {1..21}:reduce(0, function(acc, i)
    if i % 2 is 0 then return acc + (i * i) end
    return acc
 end)
--- sum = 2^2 + 4^2 + 6^2 + ... + 20^2 = 1540
+-- sum = 2**2 + 4**2 + 6**2 + ... + 20**2 = 1540
 ```
 
 ### String Slicing with Ranges
