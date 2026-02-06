@@ -3,7 +3,7 @@ The Common API provides a number of utility functions to enhance existing interf
 The API can be loaded with the line:
 
 ```lua
-require 'common'
+import 'common'
 ```
 
 ## Table Enhancements

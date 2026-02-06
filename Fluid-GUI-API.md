@@ -3,7 +3,7 @@ The GUI API provides a number of functions to perform common tasks like colour c
 It can be loaded with the line:
 
 ```lua
-require 'gui'
+import 'gui'
 ```
 
 ## Constants

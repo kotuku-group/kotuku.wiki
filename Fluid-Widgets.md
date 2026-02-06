@@ -1,8 +1,8 @@
 Fluid's widget APIs are stored in the `scripts/gui` folder and installed as a standard feature of the Parasol Framework.
 
-To use an API listed in this guide, the script must make an appropriate `require` call for the interface.  For example:
+To use an API listed in this guide, the script must make an appropriate `import` call for the interface.  For example:
 
-`require 'gui/toolbar'`
+`import 'gui/toolbar'`
 
 Loading a widget API makes it available under the `gui` interface, using the same name as the API.  For instance, `gui.toolbar()`.  Unless specified otherwise, the standard method of instantiating a widget is to call the interface with the following template:
 

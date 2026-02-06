@@ -171,11 +171,14 @@ The following Lua/LuaJIT features are unsupported or modified:
 - `loadstring()`; replaced with `load()`
 - `dofile()`; replaced with `loadFile()`
 - `pcall()` and `xpcall()`; replaced with `try … except`
-- `getfenv()`, `setfenv()`, `gcinfo()`, `table.maxn()`, `unpack()`
+- `getfenv()`, `setfenv()`, `gcinfo()`, `table.maxn()`, `unpack()`; removed
+- `string.gsub()`, `string.match()`, `string.gmatch()`; removed
+- `string.sub()`; renamed to `string.substr()`
 - `io.*` interfaces now throw exceptions on error
 - One-based indexing for tables, strings and arrays; replaced with zero-based indexing
 - Variables are local by default; use the `global` keyword for globals
 - Arrays are a distinct and performance enhanced type; avoid using tables for sequential data storage
+- Lua patterns deprecated in favour of regex patterns
 
 ### Bitwise Operations
 
@@ -489,8 +492,7 @@ local value:num <const> = 42    -- Type before attribute (also valid)
 Const variables must be initialised at declaration. Declaring a const without an initialiser is a compile-time error:
 
 ```lua
-local x <const>           -- Error: const local 'x' requires an initialiser
-global glY <const>          -- Error: const global 'glY' requires an initialiser
+local x <const>        -- Error: const 'x' requires an initialiser
 ```
 
 **Reassignment prevention:**
@@ -2905,6 +2907,17 @@ Create a string of a given size in bytes.  This feature is intended for creating
 
 Recreate a string with the first character in upper case.
 
+### string.count()
+
+`count = str:count(Keyword)`
+
+Count the number of non-overlapping occurrences of `Keyword` in the string.  Returns `0` if either string is empty or if `Keyword` is not found.
+
+```lua
+"hello world hello":count("hello")  -- 2
+"aaa":count("aa")                   -- 1 (non-overlapping)
+```
+
 ### string.decap()
 
 `str:decap()`
@@ -2970,9 +2983,11 @@ Trims whitespace from the right side of a string.
 
 ### string.split()
 
-`str:split([Pattern])`
+`str:split([Separator])`
 
-Split a string using `Pattern` to identify each valid word.  If Pattern is not specified, it defaults to `%s`.
+Split a string into an array of substrings.  If `Separator` is a single character, each occurrence splits the string.  If `Separator` is a multi-character string, it is matched as a whole delimiter.
+
+If `Separator` is not specified, the string is split on any individual whitespace character (space, tab, newline, carriage return).
 
 ### string.startsWith()
 
@@ -2980,11 +2995,34 @@ Split a string using `Pattern` to identify each valid word.  If Pattern is not s
 
 Returns `true` if the string starts with `Cmp`.
 
+### string.substr()
+
+`str:substr(Start, [End])`
+
+Extract a substring from `Start` up to but not including `End` (exclusive semantics).  If `End` is not specified, the substring extends to the end of the string.  Negative indices count from the end.  This is the preferred alternative to `string.sub()`.
+
+```lua
+"hello world":substr(0, 5)   -- "hello"
+"hello world":substr(6)      -- "world"
+"hello world":substr(-5)     -- "world"
+```
+
 ### string.endsWith()
 
 `str:endsWith(Cmp)`
 
 Returns `true` if the string ends with `Cmp`.
+
+### string.unescapeXML()
+
+`str:unescapeXML()`
+
+Unescape XML entities (`&lt;`, `&gt;`, `&amp;`, `&quot;`, `&apos;`) in `str`, returning the decoded string.  This is the reverse of `escXML()`.
+
+```lua
+"&lt;div&gt;Hello &amp; World&lt;/div&gt;":unescapeXML()
+-- Returns: "<div>Hello & World</div>"
+```
 
 ---
 
@@ -3344,7 +3382,7 @@ formatted = rx_phone.replace('555-123-4567', '($1) $2-$3')
 Use the `split()` method to split text using the regex pattern as a delimiter.  Returns an array containing the split parts (empty strings are excluded).
 
 ```lua
-csvRegex = regex.new('\\s*,\\s*')
+csvRegex = regex.new('\\s*,\\s*') -- Split on commas and eliminate whitespace
 fields = csvRegex.split('apple, banana,  cherry')
 -- fields = { 'apple', 'banana', 'cherry' }
 ```

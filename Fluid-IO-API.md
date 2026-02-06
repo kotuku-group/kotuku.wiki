@@ -1,4 +1,29 @@
-The I/O APIs are stored in the `io` script folder and can be included selectively with the correct `require` statement.
+The I/O interface provides helper functions for file management and user interactivity.  The majority of the functionality is built-in, but UI extensions and file searching are optional, requiring use of the `import` keyword to load them first.
+
+It should also be noted that while the io interfaces are largely backwards compatible with their Lua counterparts, a key difference is that filesystem failures will throw exceptions to make it easier to capture errors.
+
+# Built-In Functions
+
+### io.open()
+
+`file = io.open(Path, [Mode])`
+
+Opens the file at `Path`, requesting access permissions specified by `Mode`.  If `Mode` is not set, the file is opened in read-only mode.  If an error occurs, an exception is thrown with a descriptive error message.
+
+```lua
+file = io.open('temp:myfile.txt', 'w')
+```
+
+Available options for `Mode` are as follows:
+
+|Option|Description|
+|:-|:-|
+|r|Read only.|
+|w|Create new file in read/write mode.|
+|a|Append to existing file in read/write mode.  Automatically creates file if it does not exist.|
+|+|Open existing file in read/write mode.|
+
+# I/O Extensions
 
 ## File Search
 
@@ -7,23 +32,22 @@ The FileSearch interface simplifies the process of searching for files and folde
 It can be loaded with the line:
 
 ```lua
-require 'io/filesearch'
+import 'io/filesearch'
 ```
 
 ## Functions
 
-### file.search()
+### io.search()
 
-`file.search(Path | {PathA, PathB, ...}, Options)`
+`io.search(Path | {PathA, PathB, ...}, Options)`
 
 This example searches for text files in the `documents:` folder that include the word `tennis`:
 
 ```
-   require 'io/filesearch'
+   import 'io/filesearch'
 
-file.search('documents:', {
-   nameFilter    = '%.txt$',
-   namePattern   = true,
+io.search('documents:', {
+   nameFilter    = regex.new('\\.txt$'),
    contentFilter = 'tennis',
    maxDepth      = 2,  -- Only search 2 levels deep
    matchFeedback = function(Path, FileName, File)
@@ -36,10 +60,8 @@ Valid options to use when defining the search table are as follows:
 
 |Option|Description|
 |:-|:-|
-|nameFilter|Include file/folder names that match this filter string or compiled regex object.|
+|nameFilter|Include file/folder names that match this filter string exactly, or provide a compiled regex for pattern matching.|
 |contentFilter|Include files that contain this content.|
-|namePattern|Set to `true` to enable Lua pattern matching on `nameFilter`.  Ignored if `nameFilter` is a regex object.|
-|contentPattern|Set to `true` to enable Lua pattern matching for `contentFilter`.|
 |caseSensitive|Enforces case-sensitive name comparisons if `true`.|
 |matchFeedback|Call this function each time that a matched file is discovered.  Returning `ERR_Terminate` will stop the search.  Synopsis: `function(Path, File, Attributes)`|
 |ignoreFeedback|Call this function each time that a file fails to pass filter matches.|
@@ -63,14 +85,14 @@ For example, copying a large number of files will pop-up a progress dialog to ke
 It can be loaded with the line:
 
 ```lua
-require 'io/filemgr'
+import 'io/filemgr'
 ```
 
 ## Functions
 
-### file.ui.copy()
+### io.ui.copy()
 
-`error = file.ui.copy(Source, Dest, Move)`
+`error = io.ui.copy(Source, Dest, Move)`
 
 Copy the `Source` path or paths (if provided as a list of strings) to the file or folder indicated by `Dest`.
 
@@ -78,14 +100,14 @@ If `Move` is true then each file or folder copied from `Source` will be deleted 
 
 Any errors that occur will be brought to the user's attention with a dialog box.  Exceptions will only be thrown if there a catastrophic failure during the copy process.  Otherwise, assume that the resulting `error` was handled and should only be used as an indicator of the final result.  If the user cancels the operation then `ERR_Cancelled` is returned.
 
-### file.ui.paste()
+### io.ui.paste()
 
-`file.ui.paste(Dest)`
+`io.ui.paste(Dest)`
 
-Paste files from the clipboard to the destination path.  The same behavioural rules for `file.ui.copy` apply.
+Paste files from the clipboard to the destination path.  The same behavioural rules for `io.ui.copy` apply.
 
-### file.ui.delete()
+### io.ui.delete()
 
-`file.ui.delete(Paths)`
+`io.ui.delete(Paths)`
 
 Delete the identified file or folder at `Paths`, which may be a string or list of strings.  A progress window is opened if the operation takes longer than expected to run.

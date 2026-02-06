@@ -3,7 +3,7 @@ The VFX API provides a set of functions that can be used to apply animated effec
 To load the VFX API:
 
 ```lua
-require 'vfx'
+import 'vfx'
 ```
 
 ## Utility Functions

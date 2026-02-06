@@ -7,7 +7,7 @@ The module is designed for HTTP client/server development, web API integration, 
 It can be loaded with the line:
 
 ```lua
-url = require('net/url')
+import 'net/url'
 ```
 
 ## URL Encoding Functions

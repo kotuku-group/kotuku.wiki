@@ -3,7 +3,7 @@ The JSON API provides encoding and decoding functionality for moving data betwee
 The API can be loaded with the line:
 
 ```lua
-js = require 'json'
+import 'json'
 ```
 
 ## json.encode()
@@ -25,7 +25,7 @@ None of the above considerations is a limitation of this code.  Rather, it is wh
 
 This function decodes json, with the exception that it does not pay attention to \u-escaped unicode code points in strings.
 
-It is difficult for Lua to return null as a value. In order to prevent the loss of keys with a null value in a json string, this function uses the one-off table value json.null (which is just an empty table) to indicate null values.  This way you can check if a value is null with the conditional `val == json.null`.
+It is difficult for Lua to return null as a value. In order to prevent the loss of keys with a null value in a json string, this function uses the one-off table value json.null (which is just an empty table) to indicate null values.  This way you can check if a value is null with the conditional `val is json.null`.
 
 ---
 API originally written by @tylerneylon for the public domain.

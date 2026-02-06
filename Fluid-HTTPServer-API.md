@@ -7,23 +7,23 @@ The server is designed for security and reliability, implementing features such 
 It can be loaded with the line:
 
 ```lua
-httpServer = require 'net/httpserver'
+import 'net/httpserver'
 ```
 
 ## Functions
 
 ### httpServer.start()
 
-`server = httpServer.start(Options)`
+`server = hslib.start(Options)`
 
 Creates a new HTTP server instance with the specified configuration options. The server will start immediately before returning unless an error is raised.
 
 This example creates a basic HTTP server serving files from the `parasol:docs/html/` folder on port 7070:
 
 ```lua
-httpServer = require 'net/httpserver'
+import 'net/httpserver'
 
-server = httpServer.start({
+server = hslib.start({
    port = 7070,
    folder = 'parasol:docs/html/'
 })
@@ -141,7 +141,7 @@ Global middleware can be configured during server creation or added dynamically:
 
 ```lua
 -- Configure during server creation
-server = httpServer.start({
+server = hslib.start({
    port = 8080,
    folder = './public/',
    middleware = {
@@ -171,7 +171,7 @@ end)
 Middleware can be applied to specific routes via the `middleware` property in route configurations:
 
 ```lua
-server = httpServer.start({
+server = hslib.start({
    port = 8080,
    folder = './public/',
    routes = {
@@ -302,7 +302,7 @@ There are two ways to register routes: declaratively via server configuration or
 Routes can be configured during server creation using the `routes` option. This is the most concise approach for setting up multiple routes:
 
 ```lua
-server = httpServer.start({
+server = hslib.start({
    port = 8080,
    folder = './public/',
    routes = {
@@ -595,7 +595,7 @@ The server provides comprehensive error handling with styled HTML error pages fo
 ### Basic File Server
 
 ```lua
-server = httpServer.start({
+server = hslib.start({
    port = 8080,
    folder = 'parasol:docs/html/',
    verbose = true
@@ -605,9 +605,7 @@ server = httpServer.start({
 ### Basic API Server with Routing
 
 ```lua
-httpServer = require 'net/httpserver'
-
-server = httpServer.start({
+server = hslib.start({
    port = 3000,
    folder = './public/',
    verbose = true,
@@ -630,7 +628,7 @@ server = httpServer.start({
 ### Secure Localhost Server
 
 ```lua
-server = httpServer.start({
+server = hslib.start({
    port = 3000,
    folder = '/path/to/secure/files/',
    bind = '127.0.0.1',
@@ -643,7 +641,7 @@ server = httpServer.start({
 ### High-Performance Server
 
 ```lua
-server = httpServer.start({
+server = hslib.start({
    port = 80,
    folder = '/var/www/html/',
    maxRequestSize = 131072,  -- 128KB
@@ -657,9 +655,7 @@ server = httpServer.start({
 ### RESTful API Server
 
 ```lua
-httpServer = require 'net/httpserver'
-
-server = httpServer.start({
+server = hslib.start({
    port = 8080,
    folder = './static/',
    verbose = true,
