@@ -2622,15 +2622,48 @@ winsurface = obj.find(window.surface)
 
 If the object is not found, `nil` is returned.  If multiple objects exist with the same name, the most recently created object is returned first.
 
-#### obj:lock()
+#### With Statement
 
-If an object is being shared in a threaded program, locking may be necessary to prevent data corruption.  This can be achieved by calling `lock()` and passing a function that will gain an exclusive lock on the object.  The lock will remain until the function returns.
+The `with` statement locks one or more Parasol objects for the duration of a block, automatically unlocking them when the scope exits through any path (normal exit, `break`, `continue`, `return`, or exception unwinding).
 
+```lua
+with object do
+   -- object is locked here
+end
+-- object is automatically unlocked
 ```
-obj:lock(function()
-   --Code--
-end)
-````
+
+Variables declared inside the `with` block are not visible outside it, following the same rules as `do ... end` blocks.
+
+Passing a non-object value (such as a table, string, or number) to `with` will raise a runtime error. Use `with` exclusively with Parasol objects.
+
+**Multiple objects:**
+
+```lua
+with obj1, obj2, obj3 do
+   -- all three objects are locked
+end
+-- all three are unlocked in LIFO order (obj3 first, then obj2, then obj1)
+```
+
+**Why lock objects?**
+
+Locking serves two purposes:
+
+1. **Thread safety**: In multi-threaded programs, locking prevents data corruption when objects are shared across threads.
+2. **Performance**: Locking an object keeps it in an accessible state, avoiding repeated access/release cycles for each field read or write.  Basic read/write field accesses are approximately 2x faster when an object is pre-locked.
+
+**Performance example:**
+
+```lua
+xml = obj.new('xml', { source = myfile })
+
+with xml do
+   for i = 0, 100000 do
+      val = xml.source   -- Immediate access granted to the source field
+   end
+end
+```
 
 #### object.exists()
 
