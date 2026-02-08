@@ -10,18 +10,18 @@
 * [Parasol In Depth](https://github.com/parasol-framework/parasol/wiki/Parasol-In-Depth)
 * [Coding With AI](https://github.com/parasol-framework/parasol/wiki/Coding-With-AI)
 
-### Fluid Guides
+### Tiri Guides
 
-* [Fluid Reference Manual](https://github.com/parasol-framework/parasol/wiki/Fluid-Reference-Manual)
-* [Defer Syntax](https://github.com/parasol-framework/parasol/wiki/Fluid-Defer-Syntax)
-* [Common API](https://github.com/parasol-framework/parasol/wiki/Fluid-Common-API)
-* [IO API](https://github.com/parasol-framework/parasol/wiki/Fluid-IO-API)
-* [GUI API](https://github.com/parasol-framework/parasol/wiki/Fluid-GUI-API)
-* [HTTPServer API](https://github.com/parasol-framework/parasol/wiki/Fluid-HTTPServer-API)
-* [JSON API](https://github.com/parasol-framework/parasol/wiki/Fluid-JSON-API)
-* [URL API](https://github.com/parasol-framework/parasol/wiki/Fluid-URL-API)
-* [VFX API](https://github.com/parasol-framework/parasol/wiki/Fluid-VFX-API)
-* [Widgets](https://github.com/parasol-framework/parasol/wiki/Fluid-Widgets)
+* [Tiri Reference Manual](https://github.com/parasol-framework/parasol/wiki/Tiri-Reference-Manual)
+* [Defer Syntax](https://github.com/parasol-framework/parasol/wiki/Tiri-Defer-Syntax)
+* [Common API](https://github.com/parasol-framework/parasol/wiki/Tiri-Common-API)
+* [IO API](https://github.com/parasol-framework/parasol/wiki/Tiri-IO-API)
+* [GUI API](https://github.com/parasol-framework/parasol/wiki/Tiri-GUI-API)
+* [HTTPServer API](https://github.com/parasol-framework/parasol/wiki/Tiri-HTTPServer-API)
+* [JSON API](https://github.com/parasol-framework/parasol/wiki/Tiri-JSON-API)
+* [URL API](https://github.com/parasol-framework/parasol/wiki/Tiri-URL-API)
+* [VFX API](https://github.com/parasol-framework/parasol/wiki/Tiri-VFX-API)
+* [Widgets](https://github.com/parasol-framework/parasol/wiki/Tiri-Widgets)
 
 ### RIPL Guides
 

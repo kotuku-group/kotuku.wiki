@@ -158,7 +158,7 @@ opens the file, reads all data, and closes it in a single operation.  Throws an 
 opened or read.
 
 ```lua
-content = io.readAll('config:settings.fluid')
+content = io.readAll('config:settings.tiri')
 ```
 
 ### io.writeAll()

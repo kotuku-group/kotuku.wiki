@@ -1,20 +1,20 @@
 ## Introduction
 
-Fluid is a [Lua-based](https://lua.org) scripting language built on top of [LuaJIT](https://luajit.org).  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.  We have heavily customised our Lua implementation for full integration with the Parasol Framework, as well as extending it with many new language features that are often requested by Lua developers.  This approach is known as a 'hard fork', meaning we do not maintain compatibility with Lua as a language.
+Tiri is a [Lua-based](https://lua.org) scripting language built on top of [LuaJIT](https://luajit.org).  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.  We have heavily customised our Lua implementation for full integration with the Parasol Framework, as well as extending it with many new language features that are often requested by Lua developers.  This approach is known as a 'hard fork', meaning we do not maintain compatibility with Lua as a language.
 
-Fluid is fully interoperable with Parasol's C++ APIs due to a requirement that all interfaces are fully described.  You can therefore read our online API documentation with confidence that the interfaces are universal, irrespective of language.
+Tiri is fully interoperable with Parasol's C++ APIs due to a requirement that all interfaces are fully described.  You can therefore read our online API documentation with confidence that the interfaces are universal, irrespective of language.
 
-This manual expands on the information in the existing [Lua Reference Manual](http://www.lua.org), and covers features that are exclusive to Fluid.  The official Lua 5.1 Reference Manual is required reading if you are unfamiliar with the language, and a working knowledge of Lua is assumed from this point onward.
+This manual expands on the information in the existing [Lua Reference Manual](http://www.lua.org), and covers features that are exclusive to Tiri.  The official Lua 5.1 Reference Manual is required reading if you are unfamiliar with the language, and a working knowledge of Lua is assumed from this point onward.
 
 ### Goals
 
-Fluid was designed with the following goals in mind:
+Tiri was designed with the following goals in mind:
 
 - **Laziness**: We want developers to be able to write code quickly and with minimal boilerplate.  For instance, our type-inference-by-default approach allows variables to type-cast without explicit declarations.  Features like safe navigation and short-hand operators are available to reduce verbosity.
 - **Simplicity**: The language should be easy to learn and understand, with a minimal set of core concepts.  Operator tokens and keywords have been carefully chosen to maximise readability and keep the parsing process simplified.
 - **Intuitiveness**: The syntax and semantics should be logical and consistent.  Lua features that weren't aligned with our changes have been removed.
 - **Interoperability**: It must work seamlessly with existing C++ APIs and libraries to leverage the power of the Parasol Framework.
-- **Performance**: Many of our changes to the LuaJIT base code have been made to maximise the efficiency of code produced by the compiler and JIT recorder.  Some language features like the introduction of arrays allow for faster processing of sequential data.  The new type system enables more optimised code paths to be generated in conjunction with the added type safety guarantees.  Some of Fluid's best features are under the hood and out of sight - but they can be felt in day to day usage and are clear in performance comparisons to other scripting languages.
+- **Performance**: Many of our changes to the LuaJIT base code have been made to maximise the efficiency of code produced by the compiler and JIT recorder.  Some language features like the introduction of arrays allow for faster processing of sequential data.  The new type system enables more optimised code paths to be generated in conjunction with the added type safety guarantees.  Some of Tiri's best features are under the hood and out of sight - but they can be felt in day to day usage and are clear in performance comparisons to other scripting languages.
 
 ## Table of Contents
 
@@ -135,27 +135,27 @@ For general information on the syntax provided by Lua, please read the following
 
 ## Usage
 
-To run a Fluid script, use the parasol executable:
+To run a Tiri script, use the parasol executable:
 
-`parasol myfile.fluid`
+`parasol myfile.tiri`
 
-Named arguments can be passed to the Fluid script by following the script location with a series of variable values:
+Named arguments can be passed to the Tiri script by following the script location with a series of variable values:
 
-`parasol myfile.fluid name='John' surname=Bloggs`
+`parasol myfile.tiri name='John' surname=Bloggs`
 
-To debug a Fluid script, use the `--log-api` parameter.
+To debug a Tiri script, use the `--log-api` parameter.
 
 For further information on available options, execute parasol with the `--help` parameter.
 
 ### File Recognition
 
-Fluid files can use the file extension `.lua` or `.fluid` for identification.  Ideally, scripts should start with the comment `-- $FLUID` near the start of the document so that they can be correctly identified by the Fluid parser.
+Tiri files can use the file extension `.lua` or `.tiri` for identification.  Ideally, scripts should start with the comment `-- $TIRI` near the start of the document so that they can be correctly identified by the Tiri parser.
 
 ---
 
 ## Lua Extensions
 
-A number of extensions have been added (and some features removed) to Lua 5.2 in order to add value to the Fluid language.  This section examines the major changes in regards to the published Lua Reference Manual.
+A number of extensions have been added (and some features removed) to Lua 5.2 in order to add value to the Tiri language.  This section examines the major changes in regards to the published Lua Reference Manual.
 
 ### Breaking Changes
 
@@ -182,7 +182,7 @@ The following Lua/LuaJIT features are unsupported or modified:
 
 ### Bitwise Operations
 
-Fluid supports C-style bitwise operators on 32-bit integers:
+Tiri supports C-style bitwise operators on 32-bit integers:
 
 - `~x` bitwise NOT
 - `a & b` bitwise AND
@@ -208,7 +208,7 @@ result = a & 0xFF
 
 ### Bitshift Operators
 
-Fluid adds infix bitshift operators for convenience:
+Tiri adds infix bitshift operators for convenience:
 
 - `<<` left shift
 - `>>` right shift
@@ -220,7 +220,7 @@ Precedence and associativity:
 
 ### Unicode Operators
 
-Fluid supports Unicode alternatives for multi-character ASCII operators as well as Unicode arithmetic operators. These provide a cleaner visual appearance in editors with good Unicode font support.
+Tiri supports Unicode alternatives for multi-character ASCII operators as well as Unicode arithmetic operators. These provide a cleaner visual appearance in editors with good Unicode font support.
 
 #### Comparison and Logical Operators
 
@@ -274,7 +274,7 @@ x = 5 * 3 × 2 ÷ 1 / 2     -- All forms work together
 
 ### Script Parameters
 
-Arguments passed to the Fluid script can be accessed via the `arg()` function.  In the following example either 'width' is returned or `1024` otherwise:
+Arguments passed to the Tiri script can be accessed via the `arg()` function.  In the following example either 'width' is returned or `1024` otherwise:
 
 `width = arg('width', 1024)`
 
@@ -282,7 +282,7 @@ All arguments are managed as strings regardless of the type of the value.
 
 ### Compound Assignment Operators
 
-Fluid adds C-style compound assignment operators for convenience:
+Tiri adds C-style compound assignment operators for convenience:
 
 - `+=`, `-=`, `*=`, `/=`, `%=` on numeric values
 - `..=` for string concatenation
@@ -308,7 +308,7 @@ Semantics mirror `s = s .. rhs`. The left-hand side is evaluated once and the RH
 
 ### String Interpolation
 
-Fluid supports Python-style f-strings for embedding expressions directly within string literals. F-strings are prefixed with `f` and use curly braces `{}` to delimit expressions.
+Tiri supports Python-style f-strings for embedding expressions directly within string literals. F-strings are prefixed with `f` and use curly braces `{}` to delimit expressions.
 
 **Basic Syntax:**
 
@@ -325,7 +325,7 @@ Both single and double quotes are supported.
 
 **Expression Support:**
 
-Any valid Fluid expression can be used inside the braces:
+Any valid Tiri expression can be used inside the braces:
 
 ```lua
 -- Arithmetic
@@ -376,7 +376,7 @@ f"Use {{braces}} for interpolation"  -- "Use {braces} for interpolation"
 
 ### Postfix Increment
 
-Fluid supports a postfix increment operator for convenience:
+Tiri supports a postfix increment operator for convenience:
 
 ```lua
 counter++
@@ -415,7 +415,7 @@ Arrow bodies bind loosely, so the expression after `=>` extends as far right as 
 
 ### Continue Statement
 
-Fluid adds a `continue` statement for all loop forms:
+Tiri adds a `continue` statement for all loop forms:
 
 ```lua
 for {1..10} do
@@ -591,7 +591,7 @@ value = table?[key]  -- Returns nil if table is nil
 
 ## Type Annotations
 
-Fluid supports optional type annotations on function parameters to surface static analysis diagnostics during parsing.
+Tiri supports optional type annotations on function parameters to surface static analysis diagnostics during parsing.
 Annotations follow the parameter name after a colon and constrain the expected argument type.
 
 ### Syntax
@@ -632,7 +632,7 @@ Unknown type names raise diagnostics during parsing with the `UnknownTypeName` e
 
 ## Sticky Types (Type Inference)
 
-Fluid employs a lazy type inference system that commits local variables to a specific type upon their first meaningful assignment. This approach balances the convenience of dynamic typing with the safety and performance benefits of static type knowledge.
+Tiri employs a lazy type inference system that commits local variables to a specific type upon their first meaningful assignment. This approach balances the convenience of dynamic typing with the safety and performance benefits of static type knowledge.
 
 Unlike traditional static type systems that require explicit annotations, sticky types work transparently:
 
@@ -767,7 +767,7 @@ Untyped parameters remain fully dynamic and accept any value, preserving flexibi
 
 ### Function Return Types
 
-Fluid supports optional return type declarations on functions to enable compile-time validation of returned values.  Additionally, more optimal code can be generated through the narrowing of return types.  Return types are declared after the parameter list using a colon followed by the type (or a tuple of types for multiple returns).
+Tiri supports optional return type declarations on functions to enable compile-time validation of returned values.  Additionally, more optimal code can be generated through the narrowing of return types.  Return types are declared after the parameter list using a colon followed by the type (or a tuple of types for multiple returns).
 
 **Single return type:**
 
@@ -808,7 +808,7 @@ end
 
 #### Return Type Inference
 
-When no explicit return type is declared, Fluid infers the return type from the function's `return` statements using a
+When no explicit return type is declared, Tiri infers the return type from the function's `return` statements using a
 "first-wins" rule:
 
 1. The first `return` statement with a non-nil value establishes the expected type(s)
@@ -901,7 +901,7 @@ result = "text"       -- Error: cannot assign 'str' to variable of type 'num'
 
 ## Variable Scoping
 
-Fluid enforces local-by-default variable scoping, a significant departure from standard Lua where undeclared variables are implicitly global. This design prevents accidental pollution of the global namespace and catches common programming errors at parse time.
+Tiri enforces local-by-default variable scoping, a significant departure from standard Lua where undeclared variables are implicitly global. This design prevents accidental pollution of the global namespace and catches common programming errors at parse time.
 
 ### Local Variables
 
@@ -1193,9 +1193,9 @@ local b, c = [_**_]get_stats()
 ---
 ## Exception Handling
 
-Fluid supports an exception handling mechanism that recognises that errors can come in one of two forms:
+Tiri supports an exception handling mechanism that recognises that errors can come in one of two forms:
 
-- Internal errors, as generated by the Fluid language and the runtime engine.
+- Internal errors, as generated by the Tiri language and the runtime engine.
 - External errors, as generated by system API calls.
 
 In normal operation, these distinct patterns are handled differently, with external errors requiring manual handling.  We designed the exception handling system to resolve this problem by unifying all error forms, providing a simple syntax for error management, and supporting exception handlers to deal with errors when they arise.
@@ -1243,7 +1243,7 @@ There is no support for `finally` blocks; the standard pattern is to use `defer`
 
 Exceptions come in two flavours: Error codes (16-bit integer constants) and string messages.
 
-- Error messages originate from `error()` or Fluid runtime errors.  They have a default error code of `ERR_Exception`.
+- Error messages originate from `error()` or Tiri runtime errors.  They have a default error code of `ERR_Exception`.
 - Error codes are returned by API calls and can be triggered by calling `raise` and `check`.  Preset error codes are integer constants following the `ERR_` naming convention, e.g. `ERR_Okay`, `ERR_Failed` and `ERR_Args`.  The full list of error codes are listed in the Parasol Appendix.
 
 A key benefit to the use of error codes is that they can be filtered in exception handlers, allowing for specific handling of known error conditions.  For example:
@@ -1527,7 +1527,7 @@ The expensive computation only occurs if the assertion fails and the message is 
 
 **Type Inference:**
 
-Fluid automatically infers types from deferred expressions:
+Tiri automatically infers types from deferred expressions:
 
 ```lua
 str = <{ 'hello' }>        -- Inferred as string
@@ -1656,7 +1656,7 @@ If one or more parameters are specified in the thunk signature then this feature
 
 ### If-Empty Logical Operator
 
-Fluid adds a `??` operator that extends the falsey semantics of the `or` operator. The `??` operator treats the following values as falsey: `nil`, `false`, `0`, and `""` (empty string).  This feature was introduced so that it would be easier to write shorthand for dealing with values that are empty.  In addition, the right-hand side is not evaluated if the left-hand is true, leading to faster code.
+Tiri adds a `??` operator that extends the falsey semantics of the `or` operator. The `??` operator treats the following values as falsey: `nil`, `false`, `0`, and `""` (empty string).  This feature was introduced so that it would be easier to write shorthand for dealing with values that are empty.  In addition, the right-hand side is not evaluated if the left-hand is true, leading to faster code.
 
 **Examples:**
 
@@ -1744,7 +1744,7 @@ msg = error ? "Error: " .. error :> "Success"
 
 ## Ranges
 
-Fluid provides a dedicated `range` type, implemented as userdata, for expressing numeric intervals.  Ranges are
+Tiri provides a dedicated `range` type, implemented as userdata, for expressing numeric intervals.  Ranges are
 primarily used for iteration, slicing and membership tests, and integrate with the language via both constructor
 functions and literal syntax.
 
@@ -1788,7 +1788,7 @@ assert(range.check(r) is true)
 
 ### Range Literals
 
-Fluid adds literal syntax for constructing ranges using braces and dot notation:
+Tiri adds literal syntax for constructing ranges using braces and dot notation:
 
 ```lua
 r1 = {0..5}          -- Exclusive: 0,1,2,3,4
@@ -1817,7 +1817,7 @@ Invalid literal operands (non‑numeric or `nil`) will raise an error at runtime
 
 ### Iteration with Ranges
 
-Ranges support Fluid's generic `for` loops via a special iterator protocol.  The recommended style is to use range literals directly in the loop header:
+Ranges support Tiri's generic `for` loops via a special iterator protocol.  The recommended style is to use range literals directly in the loop header:
 
 ```lua
 for i in {1..6} do
@@ -2214,7 +2214,7 @@ t[{0..3}]    -- Returns {10, 20, 30} (slicing still works)
 
 ### Membership Testing
 
-Fluid extends the `in` operator to work with ranges outside of `for` loops.  Membership tests are implemented in terms
+Tiri extends the `in` operator to work with ranges outside of `for` loops.  Membership tests are implemented in terms
 of the range's `contains` method, and always return a boolean.
 
 ```lua
@@ -2380,9 +2380,9 @@ API interfaces are protected from being loaded more than once.  Calls to `mod.lo
 
 `import 'name' [as namespace]`
 
-The `import` statement loads and inlines a Fluid script file at parse time.  Inlining means that the requested script is loaded directly into the call site during compilation, which in turn improves the parser's efficacy at producing optimised code.  Scripts loaded via `import` are often referred to as 'libraries' and are typically designed to be shared.  In that spirit, if a library is imported more than once, all subsequent imports do not result in reloading.
+The `import` statement loads and inlines a Tiri script file at parse time.  Inlining means that the requested script is loaded directly into the call site during compilation, which in turn improves the parser's efficacy at producing optimised code.  Scripts loaded via `import` are often referred to as 'libraries' and are typically designed to be shared.  In that spirit, if a library is imported more than once, all subsequent imports do not result in reloading.
 
-Existing libraries are available in the `scripts:` volume, which is the default search location for the import process.  For instance, `import 'gui'` would load the script at `scripts:gui.fluid`.  In order to ensure that libraries cannot be imported multiple times, import's naming conventions are strict.  Do not include the file extension, nor prefix the file with a full path.  Only alpha-numeric characters are allowed for naming.
+Existing libraries are available in the `scripts:` volume, which is the default search location for the import process.  For instance, `import 'gui'` would load the script at `scripts:gui.tiri`.  In order to ensure that libraries cannot be imported multiple times, import's naming conventions are strict.  Do not include the file extension, nor prefix the file with a full path.  Only alpha-numeric characters are allowed for naming.
 
 **Namespaces:**
 
@@ -2394,7 +2394,7 @@ import 'gui' as myGui
 
 **Application Specific Libraries:**
 
-Complex applications can benefit from using `import` to create custom libraries and split the code across multiple files.  The `import` statement will search the local folder if the reference is prefixed with `./`.  Standard path rules still apply, e.g. `./lib/customlib` would be valid, `./../../h4cklib!3.fluid` is not.
+Complex applications can benefit from using `import` to create custom libraries and split the code across multiple files.  The `import` statement will search the local folder if the reference is prefixed with `./`.  Standard path rules still apply, e.g. `./lib/customlib` would be valid, `./../../h4cklib!3.tiri` is not.
 
 **Behavioural Notes:**
 
@@ -2406,19 +2406,19 @@ Complex applications can benefit from using `import` to create custom libraries 
 **Example - Exporting Globals:**
 
 ```lua
--- helpers.fluid
+-- helpers.tiri
 global function formatDate(Timestamp)
    return os.date('%Y-%m-%d', Timestamp)
 end
 
 global HELPER_VERSION = '1.0'
 
--- Private to helpers.fluid
+-- Private to helpers.tiri
 local internal_cache = {}
 ```
 
 ```lua
--- main.fluid
+-- main.tiri
 import './helpers'
 
 print(formatDate(os.time()))  -- Uses the imported global function
@@ -2431,26 +2431,26 @@ print(HELPER_VERSION)          -- Accesses the imported global variable
 The `import` statement works seamlessly with compile-time conditionals. Imported files can use `@if(imported=true)` to include code only when being imported, or `@if(imported=false)` for code that runs only when executed directly:
 
 ```lua
--- library.fluid
+-- library.tiri
 global function doWork()
    -- Always available
 end
 
 @if(imported=false)
-   -- Only runs when library.fluid is executed directly
-   print('Running library.fluid as main script')
+   -- Only runs when library.tiri is executed directly
+   print('Running library.tiri as main script')
    doWork()
 @end
 
 @if(imported=true)
    -- Only runs when imported
-   print('library.fluid loaded as import')
+   print('library.tiri loaded as import')
 @end
 ```
 
 **Library Development Pattern:**
 
-If developing a Fluid library, it is common to define a namespace and export global variables or functions under that namespace.  This example based on the `gui` library shows a common pattern for defining a library with a namespace and exporting global variables:
+If developing a Tiri library, it is common to define a namespace and export global variables or functions under that namespace.  This example based on the `gui` library shows a common pattern for defining a library with a namespace and exporting global variables:
 
 ```
    namespace 'gui'
@@ -2473,9 +2473,9 @@ Note that `_LIB` and `_NS` are special predefined variables available during imp
 
 ### loadFile()
 
-Use `loadFile()` to load, parse and execute a Fluid script at runtime.  This feature is useful for re-using code, or breaking a large project into multiple script files.  Example:
+Use `loadFile()` to load, parse and execute a Tiri script at runtime.  This feature is useful for re-using code, or breaking a large project into multiple script files.  Example:
 
-`loadFile('programs:tools/project/example.fluid')`
+`loadFile('programs:tools/project/example.tiri')`
 
 If the path is not fully qualified, the current path of the process will be used to determine the location of the source file.
 
@@ -2485,7 +2485,7 @@ Note: Code loaded via `loadFile()` will lose the efficiency gains afforded to sc
 
 ### exec()
 
-Use `exec()` to parse a Fluid statement and execute it.  `exec()` will raise an exception if the statement is unparseable or fails during execution.  Example:
+Use `exec()` to parse a Tiri statement and execute it.  `exec()` will raise an exception if the statement is unparseable or fails during execution.  Example:
 
 ```
 exec([[
@@ -2497,7 +2497,7 @@ exec([[
 
 ## Module Interface
 
-The module interface provides a means for Fluid programs to communicate with Parasol's APIs.  They are loaded using the `mod.load()` function, for instance:
+The module interface provides a means for Tiri programs to communicate with Parasol's APIs.  They are loaded using the `mod.load()` function, for instance:
 
 `mGfx = mod.load('display')`
 
@@ -2505,7 +2505,7 @@ Calling `mod.load()` returns the function table for the requested module, allowi
 
 `err, x, y = mGfx.getCursorPos()`
 
-Notice that Fluid is capable of returning multiple results if a function has declared more than one return value.  Typically the first value will be an `ERR` code.
+Notice that Tiri is capable of returning multiple results if a function has declared more than one return value.  Typically the first value will be an `ERR` code.
 
 For consistency, we use a set of commonly named global variables to store module function tables.  This is because loading an API more than once is undesirable.  The following table illustrates the global names that we use for the default set of APIs.
 
@@ -2527,7 +2527,7 @@ Note that the Core module, identified by the `mSys` global variable is considere
 
 ### Type Conversion
 
-When calling an API function, Fluid uses best efforts to convert function values to the types declared in the function definition.  For instance, if a string value is used for a numeric argument, Fluid will automatically convert the string to an integer.  If the type cannot be converted (for instance, an abstract pointer cannot be converted to a number) then a type mismatch occurs and an exception will be raised.
+When calling an API function, Tiri uses best efforts to convert function values to the types declared in the function definition.  For instance, if a string value is used for a numeric argument, Tiri will automatically convert the string to an integer.  If the type cannot be converted (for instance, an abstract pointer cannot be converted to a number) then a type mismatch occurs and an exception will be raised.
 
 While type conversion is convenient, we recommend using the correct type whenever possible as this will ensure that your calls are being made efficiently.
 
@@ -2541,7 +2541,7 @@ err, result = file.acRead(buffer)
 print(tostring(buffer))
 ```
 
-Notice that the `acRead()` call hasn't been given its second parameter (the amount of data to read).  This is possible because Fluid knows the size of the buffer and will use it for the second parameter if not already defined.
+Notice that the `acRead()` call hasn't been given its second parameter (the amount of data to read).  This is possible because Tiri knows the size of the buffer and will use it for the second parameter if not already defined.
 
 ### Multiple Result Values
 
@@ -2553,7 +2553,7 @@ The first result is an `ERR` code.  The `ListMemory` result is stored in the var
 
 `if (!ListMemory(0, &memory)) { ... }`
 
-In Fluid, pointer results are dropped from function specifications because writing to pointer buffers is risky.  Instead, these parameters are handled internally and their values are returned as part of the result set.  The following example shows how to call `ListMemory()` in Fluid:
+In Tiri, pointer results are dropped from function specifications because writing to pointer buffers is risky.  Instead, these parameters are handled internally and their values are returned as part of the result set.  The following example shows how to call `ListMemory()` in Tiri:
 
 `err, list = mSys.ListMemory(0)`
 
@@ -2582,7 +2582,7 @@ The above example can be simplified by defining key-values immediately after the
 
 `file = obj.new('File', { path='readme.md', flags='!READ' } )`
 
-In this case the `path` and `flags` values will be set on the new object and then initialised automatically (it is assumed _all_ field settings are being defined up-front).  The field values may be of any type and Fluid will use best efforts to convert them to the correct field type.
+In this case the `path` and `flags` values will be set on the new object and then initialised automatically (it is assumed _all_ field settings are being defined up-front).  The field values may be of any type and Tiri will use best efforts to convert them to the correct field type.
 
 In the event of an error, `new()` will throw an exception.  It _never_ returns nil.  We advise guarding your calls with `try`, particularly if using classes like `File` where error management is good practice.
 
@@ -2592,7 +2592,7 @@ Initialises the object if not already done so with `obj.new()`.  Useful if you n
 
 ### Object Relationships
 
-Parasol enforces OO relationships so that an object will always have a parent, and consequently it may have siblings and its own children.  By default, all objects created by `obj.new()` are owned by the Fluid script (which exists as a runtime object).
+Parasol enforces OO relationships so that an object will always have a parent, and consequently it may have siblings and its own children.  By default, all objects created by `obj.new()` are owned by the Tiri script (which exists as a runtime object).
 
 Sometimes a new object will need to be declared as the child of an existing object.  Imagine for instance, that we have a window open and we want to draw a rectangle to it.  This can be achieved with something like:
 
@@ -2772,7 +2772,7 @@ Calling `sleep()` in this way will put the script to sleep until a message is re
 
 ### Signals
 
-If a Fluid script is utilising threads, synchronisation can be an important issue that requires careful management.  The processing interface makes it possible to put the main thread to sleep and wake it once a series of signals has been triggered.  In the following working example, we create a basic thread that prints a message and then signals two XML objects in order to wake the main thread.  This might be plausible if we were asking the thread to process XML data for instance:
+If a Tiri script is utilising threads, synchronisation can be an important issue that requires careful management.  The processing interface makes it possible to put the main thread to sleep and wake it once a series of signals has been triggered.  In the following working example, we create a basic thread that prints a message and then signals two XML objects in order to wake the main thread.  This might be plausible if we were asking the thread to process XML data for instance:
 
 ```lua
 function testSignals()
@@ -2812,7 +2812,7 @@ Using `flush()` is rarely necessary expect in special circumstances.  For instan
 
 #### task()
 
-The `task()` function returns a Fluid object that references the current task:
+The `task()` function returns a Tiri object that references the current task:
 
 `currentTask = processing.task()`
 
@@ -3063,7 +3063,7 @@ Unescape XML entities (`&lt;`, `&gt;`, `&amp;`, `&quot;`, `&apos;`) in `str`, re
 
 ## Thread Interface
 
-Fluid supports a simplified threading model so as to minimise the potential problems occurring from their use.  The functionality is as follows:
+Tiri supports a simplified threading model so as to minimise the potential problems occurring from their use.  The functionality is as follows:
 
 ### thread.script(Statement, Callback)
 
@@ -3109,7 +3109,7 @@ The `Error` parameter in the callback reflects the `ERR` code returned by the ac
 
 ## Structure Interface
 
-The structure interface is provided so that Fluid can use C/C++ structures declared in the Parasol API.  You will find that many class and module API's use structures for returning condensed information.
+The structure interface is provided so that Tiri can use C/C++ structures declared in the Parasol API.  You will find that many class and module API's use structures for returning condensed information.
 
 ### Creating a Structure
 
@@ -3157,7 +3157,7 @@ struct XMLTag {
 };
 ```
 
-To define this structure in Fluid we would use the following code:
+To define this structure in Tiri we would use the following code:
 
 `MAKESTRUCT('XMLTag', 'lIndex,lID,pChild,pPrev:XMLTag,pNext:XMLTag,pPrivate,pAttrib,wTotalAttrib,uwNest')`
 
@@ -3426,7 +3426,7 @@ fields = csvRegex.split('apple, banana,  cherry')
 
 ## Array Interface
 
-Fluid includes a native array interface that is fully integrated with the JIT compiler.  We strongly recommend its use for the storage of sequentially arranged data, and that tables are avoided for that use case.
+Tiri includes a native array interface that is fully integrated with the JIT compiler.  We strongly recommend its use for the storage of sequentially arranged data, and that tables are avoided for that use case.
 
 Arrays are typed containers that store elements of a single primitive type.  They provide efficient storage and direct memory access, making them ideal for numerical computations, buffer management, and interoperability with C/C++ APIs.
 
@@ -3436,7 +3436,7 @@ Arrays are largely compatible with tables so that they may be used interchangeab
 
 ### Array Syntax
 
-Fluid provides concise syntax for creating typed arrays using the `array<type>` pattern:
+Tiri provides concise syntax for creating typed arrays using the `array<type>` pattern:
 
 ```lua
 arr = array<type>                         -- Empty array of specified type
@@ -4013,7 +4013,7 @@ If the log-level is not high enough to display the message, the call is silently
 
 ## Annotations
 
-Fluid supports function annotations that attach metadata to functions at parse time. Annotations provide a declarative way to mark functions with attributes that can be queried at runtime, enabling features like test discovery, deprecation warnings, and capability requirements.
+Tiri supports function annotations that attach metadata to functions at parse time. Annotations provide a declarative way to mark functions with attributes that can be queried at runtime, enabling features like test discovery, deprecation warnings, and capability requirements.
 
 ### Annotation Syntax
 
@@ -4303,7 +4303,7 @@ Registers annotations for a function. Returns the created entry table.
 debug.anno.set(myFunc, {
    { name = 'Test', args = { name = 'My Test', labels = { 'unit' } } },
    { name = 'Requires', args = { network = true } }
-}, 'myfile.fluid', 'myFunc')
+}, 'myfile.tiri', 'myFunc')
 ```
 
 *String format (parsed):*
@@ -4360,7 +4360,7 @@ end
 ```lua
 {
    name = 'functionName',           -- Function name
-   source = 'path/to/file.fluid',   -- Source file
+   source = 'path/to/file.tiri',   -- Source file
    annotations = {                  -- Array of annotations
       {
          name = 'Test',             -- Annotation name
@@ -4378,7 +4378,7 @@ end
 
 ## Event Subsystem
 
-Fluid programs can receive system-wide events whenever they are broadcast.  Two functions are provided for the purpose of event management.  The first is subscribeEvent(), which will connect a Fluid function to a specific event:
+Tiri programs can receive system-wide events whenever they are broadcast.  Two functions are provided for the purpose of event management.  The first is subscribeEvent(), which will connect a Tiri function to a specific event:
 
 `error, handle = subscribeEvent(eventname, function)`
 
@@ -4391,6 +4391,6 @@ To unsubscribe from an event, call unsubscribeEvent() with the event handle that
 ---
 ## Credits
 
-Fluid is developed by Paul Manias and runs on Mike Pall's [LuaJIT](https://luajit.org/) framework, which in turn is based on the [Lua](https://lua.org/) programming language.
+Tiri is developed by Paul Manias and runs on Mike Pall's [LuaJIT](https://luajit.org/) framework, which in turn is based on the [Lua](https://lua.org/) programming language.
 
 Lua is designed and implemented by a team at PUC-Rio, the Pontifical Catholic University of Rio de Janeiro in Brazil. Lua was born and raised at Tecgraf, the Computer Graphics Technology Group of PUC-Rio, and is now housed at Lua.org. Both Tecgraf and Lua.org are laboratories of the Department of Computer Science.

@@ -425,7 +425,7 @@ For the insertion of RIPL markup, please use the [`parse`](#parse) element.
 |name|string|Defines a name for the script.|
 |persistent|boolean|Declares that the script is persistent.  In this mode, the script will survive refreshes.|
 |src|string|Allows script code to be loaded from an external file source.|
-|type|string|Declares the type of scripting language that is used for the code.  The default is `Fluid`.|
+|type|string|Declares the type of scripting language that is used for the code.  The default is `Tiri`.|
 
 By default, scripts are automatically compiled and activated when the parser encounters them in the document.  If the script returns a result string, that result is assumed to be valid XML and is processed by the parser as such.
 

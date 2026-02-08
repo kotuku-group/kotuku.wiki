@@ -1,4 +1,4 @@
-Fluid's widget APIs are stored in the `scripts/gui` folder and installed as a standard feature of the Parasol Framework.
+Tiri's widget APIs are stored in the `scripts/gui` folder and installed as a standard feature of the Parasol Framework.
 
 To use an API listed in this guide, the script must make an appropriate `import` call for the interface.  For example:
 

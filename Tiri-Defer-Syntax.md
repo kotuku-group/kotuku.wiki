@@ -1,6 +1,6 @@
-# Fluid Defer Syntax Patterns
+# Tiri Defer Syntax Patterns
 
-The `defer` statement in Fluid provides Go-style deferred execution, allowing you to schedule cleanup code that runs automatically when a scope exits. This tutorial explains defer patterns with practical examples.
+The `defer` statement in Tiri provides Go-style deferred execution, allowing you to schedule cleanup code that runs automatically when a scope exits. This tutorial explains defer patterns with practical examples.
 
 ## Table of Contents
 
@@ -677,5 +677,5 @@ Use defer to write cleaner, safer code with deterministic resource management.
 ---
 
 **See Also:**
-- [Fluid Reference Manual](Fluid-Reference-Manual.md) - Complete Fluid language reference
-- [Fluid Common API](Fluid-Common-API.md) - File and resource handling utilities
+- [Tiri Reference Manual](Tiri-Reference-Manual.md) - Complete Tiri language reference
+- [Tiri Common API](Tiri-Common-API.md) - File and resource handling utilities

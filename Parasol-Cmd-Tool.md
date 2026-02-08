@@ -1,9 +1,9 @@
-Parasol's main executable is located in the root folder of our distribution as `parasol`.   This tool allows you to run Fluid scripts with the `.fluid` extension.
+Parasol's main executable is located in the root folder of our distribution as `parasol`.   This tool allows you to run Tiri scripts with the `.tiri` extension.
 
 Run the tool with `--help` to see the available options and confirm that the install worked correctly.  At the time of writing, this looks as follows:
 
 ```
-This command-line program can execute Fluid scripts and PARC files developed for the Parasol framework.
+This command-line program can execute Tiri scripts and PARC files developed for the Parasol framework.
 
    parasol [args] [script.ext] arg1 arg2=value arg3 ...
 
@@ -23,11 +23,11 @@ The following parameters can be used when executing script files:
 
 ## JIT Options
 
-The `--jit-options` parameter accepts a comma-separated list of development options that control the Fluid compiler's behaviour. These options are primarily useful for debugging scripts, diagnosing parser issues, and profiling performance.
+The `--jit-options` parameter accepts a comma-separated list of development options that control the Tiri compiler's behaviour. These options are primarily useful for debugging scripts, diagnosing parser issues, and profiling performance.
 
 **Usage:**
 ```
-parasol --jit-options trace-tokens,dump-bytecode script.fluid
+parasol --jit-options trace-tokens,dump-bytecode script.tiri
 ```
 
 ### Available Options
@@ -47,7 +47,7 @@ parasol --jit-options trace-tokens,dump-bytecode script.fluid
 Example scripts are provided in the `examples` folder of this distribution.  We recommend starting with the widget example as follows, where `install-path` and `source-path` are replaced appropriately:
 
 ```
-[install-path]/parasol --log-error [source-path]/examples/widgets.fluid
+[install-path]/parasol --log-error [source-path]/examples/widgets.tiri
 ```
 
 > [!TIP]
@@ -55,4 +55,4 @@ Example scripts are provided in the `examples` folder of this distribution.  We 
 
 ## Auto Execution
 
-If `parasol` is run without command-line arguments, it will check for the presence of a `package.zip` file in its folder, mount it as a filesystem named `package:` and then attempt to execute `package:main.fluid`.  This behaviour makes it possible for you to distribute your scripts as portable projects with minimal effort.  The `parasol` executable should be renamed to the name of your project so that your end users will associate the executable with your application.
+If `parasol` is run without command-line arguments, it will check for the presence of a `package.zip` file in its folder, mount it as a filesystem named `package:` and then attempt to execute `package:main.tiri`.  This behaviour makes it possible for you to distribute your scripts as portable projects with minimal effort.  The `parasol` executable should be renamed to the name of your project so that your end users will associate the executable with your application.

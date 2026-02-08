@@ -86,7 +86,7 @@ The following table lists the base types that are recognised for declaring input
 |ushort|UWORD|Unsigned 16 bit value.|
 |void|void|Untyped|
 
-Further to the above, if a typed parameter is a pointer that receives a result, prefix the type with `&`.  For instance, the C type `LONG *` can be represented as `&int`.  If the result is an allocated resource pointer that can be terminated with `FreeResource()`, use `!` instead of `&`.  This will allow the resource to be terminated by Fluid so that it cannot be leaked.
+Further to the above, if a typed parameter is a pointer that receives a result, prefix the type with `&`.  For instance, the C type `LONG *` can be represented as `&int`.  If the result is an allocated resource pointer that can be terminated with `FreeResource()`, use `!` instead of `&`.  This will allow the resource to be terminated by Tiri so that it cannot be leaked.
 
 ####
 
@@ -203,8 +203,8 @@ Bullet points can be invoked if the list `type` is set to `bullet`.
 
 # Document Processing Tools
 
-The primary tool that we use to produce user documentation is bundled with Parasol as `idl-doc.fluid` and can be found in the `scripts\dev\idl\` folder.
+The primary tool that we use to produce user documentation is bundled with Parasol as `idl-doc.tiri` and can be found in the `scripts\dev\idl\` folder.
 
-Despite it being written as a script, idl-doc is not a stand-alone tool and is instead implemented as an extension of `idl-c.fluid`.  This is because the generation of fully accurate documentation requires inspection of the module's FDL file, as well as the compiled code.
+Despite it being written as a script, idl-doc is not a stand-alone tool and is instead implemented as an extension of `idl-c.tiri`.  This is because the generation of fully accurate documentation requires inspection of the module's FDL file, as well as the compiled code.
 
 For generating your documentation, please refer to both idl-c and the FDL Reference Manual.

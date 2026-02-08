@@ -40,7 +40,7 @@ parasol scripts/dev/idl-c src=defs/core.fdl
 
 The idl-doc script is an extension of idl-c and cannot be run independently.  XML documentation is automatically generated as part of idl-c's process, and document files are saved to the `sdk:docs/xml/` path.
 
-We use XML style-sheets to process the XML documents into HTML.  An automated script that will process every manual is located at `sdk:docs/generate.fluid` and requires `xsltproc` to be installed.
+We use XML style-sheets to process the XML documents into HTML.  An automated script that will process every manual is located at `sdk:docs/generate.tiri` and requires `xsltproc` to be installed.
 
 ---
 
@@ -48,7 +48,7 @@ We use XML style-sheets to process the XML documents into HTML.  An automated sc
 
 idl-compile will parse an FDL file and produce compiled IDL data that is in a universal format.  The IDL describes all classes, structs and constants defined in the FDL source.
 
-The compiled IDL is expected to be compiled into the module binary and referenced from its `PARASOL_MOD()` definition, which will make it available in the module header.  Run-time languages like Fluid will be able to read the IDL at run-time and bind to it, guaranteeing that the language header and the compiled binary are correctly matched.
+The compiled IDL is expected to be compiled into the module binary and referenced from its `PARASOL_MOD()` definition, which will make it available in the module header.  Run-time languages like Tiri will be able to read the IDL at run-time and bind to it, guaranteeing that the language header and the compiled binary are correctly matched.
 
 The idl-compile script is located in Parasol's `scripts/dev/` folder.  The following command-line parameters are accepted:
 

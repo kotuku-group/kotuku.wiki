@@ -8,16 +8,16 @@ the build and release process.
 A typical run of Flute from the terminal can look like this:
 
 ```
-parasol tools/flute.fluid file=src/fluid/tests/test_array.fluid --log-warning
+parasol tools/flute.tiri file=src/tiri/tests/test_array.tiri --log-warning
 ```
 
 Usage in CMake is straight-forward using the following template:
 
 ```
-flute_test (target_name "flute_file.fluid")
+flute_test (target_name "flute_file.tiri")
 ```
 
-The `target_name` is a unique name for the test and `flute_file.fluid` is a reference to the test script.
+The `target_name` is a unique name for the test and `flute_file.tiri` is a reference to the test script.
 
 Try to avoid bundling all your tests into one file.  Ideally, your tests will be grouped into common categories that
 can be broken out across a number of files.  Use as many calls to `flute_test()` as necessary, and give each a useful

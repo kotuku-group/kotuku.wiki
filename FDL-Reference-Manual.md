@@ -1,4 +1,4 @@
-FDL - the Fluid Definition Language - is an Interface Definition Language designed specifically for Parasol.  It is accompanied with a series of tools - `idl-c`, `idl-compile` and `idl-doc`, which parse `.fdl` files to produce language headers and user documentation.
+FDL - the Tiri Definition Language - is an Interface Definition Language designed specifically for Parasol.  It is accompanied with a series of tools - `idl-c`, `idl-compile` and `idl-doc`, which parse `.fdl` files to produce language headers and user documentation.
 
 This document describes the definition language itself.  Instruction on how to use the tools is provided in the FDL Tools manual.
 
@@ -6,7 +6,7 @@ This document describes the definition language itself.  Instruction on how to u
 
 ## File Structure
 
-FDL files must be given a `.fdl` extension and are expected to start with `--$FLUID:Include` on their first line.  FDL is a function-oriented document format, meaning the document itself makes calls to the parser so that it has control over the entire process.  The first function that is called from the FDL file must be one of the following:
+FDL files must be given a `.fdl` extension and are expected to start with `--$TIRI:Include` on their first line.  FDL is a function-oriented document format, meaning the document itself makes calls to the parser so that it has control over the entire process.  The first function that is called from the FDL file must be one of the following:
 
 ### module()
 

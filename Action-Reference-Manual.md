@@ -12,7 +12,7 @@ The Core API provides multiple functions for action related tasks.  `Action()` i
 
 For C++ users, additional macros are also provided.  All actions listed in this document will have an associated stub function prefixed with `ac`.  For example, `acShow(Object)` and `acSetKey(Object, Key, Value)`.  Automated header generation also ensures that relevant methods are created at class level, meaning `Object->show()` and `Object->setKey(Key, Value)` are similarly valid.
 
-Fluid users can call actions with the `acName` template, in this case `object.acShow()` and `object.acSetKey(Key, Value)` would be equivalent to the C++ counterpart.
+Tiri users can call actions with the `acName` template, in this case `object.acShow()` and `object.acSetKey(Key, Value)` would be equivalent to the C++ counterpart.
 
 Run-time inspection is supported with the Core API's `CheckAction()` function, which confirms if an object's class supports a given action.  The `ActionList()` function provides insight into all known actions and their parameters.
 
@@ -341,7 +341,7 @@ Objects are permanently removed with the `Free` action, which is achieved via a 
 If an exclusive lock is active at the time of calling `Free`,  the object will be _marked for deletion_ only.  The object will not be permanently removed until the last lock is released.
 
 > [!NOTE]
-> The means of terminating an object can vary between languages.  C++ uses `FreeResource()`, while in Fluid, objects are manually terminated with the `obj:free()` interface, or automatically via garbage collection.  The specifics of this should be documented in your language of choice.
+> The means of terminating an object can vary between languages.  C++ uses `FreeResource()`, while in Tiri, objects are manually terminated with the `obj:free()` interface, or automatically via garbage collection.  The specifics of this should be documented in your language of choice.
 
 ### Implementation Details
 

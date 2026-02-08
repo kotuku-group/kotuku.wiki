@@ -8,11 +8,11 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Parasol Objects](./Parasol-Objects) | [Parasol In Depth](./Parasol-In-Depth) | [Coding With AI](./Coding-With-AI)
 
-## Fluid Guides
+## Tiri Guides
 
-[Fluid Reference Manual](./Fluid-Reference-Manual)
+[Tiri Reference Manual](./Tiri-Reference-Manual)
 
-[Common API](./Fluid-Common-API) | [IO API](./Fluid-IO-API) | [GUI API](./Fluid-GUI-API) | [HTTPServer API](./Fluid-HTTPServer-API) | [JSON API](./Fluid-JSON-API) | [URL API](./Fluid-URL-API) | [VFX API](./Fluid-VFX-API)
+[Common API](./Tiri-Common-API) | [IO API](./Tiri-IO-API) | [GUI API](./Tiri-GUI-API) | [HTTPServer API](./Tiri-HTTPServer-API) | [JSON API](./Tiri-JSON-API) | [URL API](./Tiri-URL-API) | [VFX API](./Tiri-VFX-API)
 
 [Widgets](./Widgets)
 
@@ -44,5 +44,5 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 Interacting With the Scene Graph
 
 ### Recommendations for UI Development
-### Calling Fluid Scripts from C++
+### Calling Tiri Scripts from C++
 -->

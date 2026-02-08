@@ -1,6 +1,6 @@
 # Regex Manual
 
-This manual provides comprehensive technical documentation for regular expression support in the Parasol Framework. It covers pattern syntax, behaviour, and all supported features for both Fluid and C++ developers.
+This manual provides comprehensive technical documentation for regular expression support in the Parasol Framework. It covers pattern syntax, behaviour, and all supported features for both Tiri and C++ developers.
 
 For information on how to use the Regex class and its methods in your code, please refer to the Regex module API documentation.
 
@@ -859,7 +859,7 @@ Compilation flags affect how a regex pattern is compiled and interpreted. These 
 
 The exact syntax for specifying flags depends on the language binding:
 
-**Fluid**:
+**Tiri**:
 ```lua
 pattern = regex.new('hello', regex.ICASE)
 pattern = regex.new('.*', regex.DOT_ALL)
@@ -938,7 +938,7 @@ Match flags modify the behaviour of matching operations at runtime, after a patt
 
 ### Match Flag Usage
 
-**Fluid**:
+**Tiri**:
 ```lua
 pattern = regex.new('\\w+')
 
@@ -1785,7 +1785,7 @@ pattern = regex.new('\\u0030')           -- Unicode escape
 
 ### Handling Errors in Code
 
-**Fluid**:
+**Tiri**:
 ```lua
 try
    pattern = regex.new('[invalid')

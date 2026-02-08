@@ -106,7 +106,7 @@ CMAKE_INSTALL_PREFIX/
 │   ├── fonts/
 │   ├── styles/
 │   └── ssl/
-└── scripts/               # Fluid standard library
+└── scripts/               # Tiri standard library
 ```
 
 With `RUN_ANYWHERE=FALSE` (system-wide installation):
