@@ -1,12 +1,12 @@
-FDL - the Tiri Definition Language - is an Interface Definition Language designed specifically for Parasol.  It is accompanied with a series of tools - `idl-c`, `idl-compile` and `idl-doc`, which parse `.fdl` files to produce language headers and user documentation.
+TDL - the Tiri Definition Language - is an Interface Definition Language designed specifically for Kōtuku.  It is accompanied with a series of tools - `idl-c`, `idl-compile` and `idl-doc`, which parse `.tdl` files to produce language headers and user documentation.
 
-This document describes the definition language itself.  Instruction on how to use the tools is provided in the FDL Tools manual.
+This document describes the definition language itself.  Instruction on how to use the tools is provided in the TDL Tools manual.
 
 ---
 
 ## File Structure
 
-FDL files must be given a `.fdl` extension and are expected to start with `--$TIRI:Include` on their first line.  FDL is a function-oriented document format, meaning the document itself makes calls to the parser so that it has control over the entire process.  The first function that is called from the FDL file must be one of the following:
+TDL files must be given a `.tdl` extension and are expected to start with `--$TIRI:Include` on their first line.  TDL is a function-oriented document format, meaning the document itself makes calls to the parser so that it has control over the entire process.  The first function that is called from the TDL file must be one of the following:
 
 ### module()
 
@@ -81,14 +81,14 @@ Generates the following C header:
 
 `restrict(Function)`
 
-Use `restrict()` to prevent the FDL parser from outputting anything contained within `Function`.
+Use `restrict()` to prevent the TDL parser from outputting anything contained within `Function`.
 
-Consider a situation where an FDL file has a dependency on other FDL files.  Using `restrict()` as a wrapper will prevent the included definitions from appearing in the generated output, as in this example:
+Consider a situation where an TDL file has a dependency on other TDL files.  Using `restrict()` as a wrapper will prevent the included definitions from appearing in the generated output, as in this example:
 
 ```lua
 restrict(function()
-   loadFile(glPath .. 'common.fdl')
-   loadFile(glPath .. 'common-graphics.fdl')
+   loadFile(glPath .. 'common.tdl')
+   loadFile(glPath .. 'common-graphics.tdl')
 end)
 ```
 
@@ -301,4 +301,4 @@ methods('vectorscene', 'Sc', {
 })
 ```
 
-Each method must have a corresponding FDL method declared in the source code of the class.  The parser will use this information when building viable function calls for the methods.
+Each method must have a corresponding TDL method declared in the source code of the class.  The parser will use this information when building viable function calls for the methods.

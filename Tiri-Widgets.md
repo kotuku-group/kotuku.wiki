@@ -1,4 +1,4 @@
-Tiri's widget APIs are stored in the `scripts/gui` folder and installed as a standard feature of the Parasol Framework.
+Tiri's widget APIs are stored in the `scripts/gui` folder and installed as a standard feature of Kōtuku.
 
 To use an API listed in this guide, the script must make an appropriate `import` call for the interface.  For example:
 
@@ -771,8 +771,8 @@ There are currently two available interfaces for configuring views; `columnview`
 Items in the view are stored as a list of tables.  They can be set by declaring `items` on initialisation, or at any other time with the `addItems()` method.  Here's a working example of an item list that could be used to identify entries in a filesystem folder:
 
 ```
-{ { id=1, group='file', path='parasol:system/', name='document.txt', size=1232, dateCreated='2018-08-02T17:14' },
-  { id=2, group='folder', path='parasol:system/', name='config', icon='category/name' }
+{ { id=1, group='file', path='kotuku:system/', name='document.txt', size=1232, dateCreated='2018-08-02T17:14' },
+  { id=2, group='folder', path='kotuku:system/', name='config', icon='category/name' }
 }
 ```
 

@@ -1,4 +1,4 @@
-This guide describes the formatting that we use to document Parasol's class and module functionality.  By following the standard, it is possible to use our tools to not only produce documentation, but the header files that will allow languages to utilise your work.
+This guide describes the formatting that we use to document Kōtuku's class and module functionality.  By following the standard, it is possible to use our tools to not only produce documentation, but the header files that will allow languages to utilise your work.
 
 A benefit of our approach is that you will be able to intersperse documentation throughout your code, targeting the areas where it is needed.  It is not an issue if your code and documentation is split across multiple source files.  The parsing tools can read everything from one folder if necessary.
 
@@ -115,7 +115,7 @@ When documenting a class, all fields declared in the class blueprint must be doc
 ```
 -FIELD-
 [name]: A short description of the field's purpose.
-Lookup: Can refer to a named const type declared in the API's FDL.
+Lookup: Can refer to a named const type declared in the API's TDL.
 Private: If true, the field will not appear in generated documentation.
 
 ...Long description follows...
@@ -163,7 +163,7 @@ e.g. `~Core.AllocMemory()`.
 
 ### Constant References
 
-Use `&Name` to link to constants and struct definitions declared in the module's FDL file.
+Use `&Name` to link to constants and struct definitions declared in the module's TDL file.
 
 There is a special usage in which `&Name` can be declared on a single line with no other content. This results in the entire definition being pulled into the document and represented in a table.
 
@@ -201,8 +201,8 @@ Bullet points can be invoked if the list `type` is set to `bullet`.
 
 # Document Processing Tools
 
-The primary tool that we use to produce user documentation is bundled with Parasol as `idl-doc.tiri` and can be found in the `scripts\dev\idl\` folder.
+The primary tool that we use to produce user documentation is bundled with Kōtuku as `idl-doc.tiri` and can be found in the `scripts\dev\idl\` folder.
 
-Despite it being written as a script, idl-doc is not a stand-alone tool and is instead implemented as an extension of `idl-c.tiri`.  This is because the generation of fully accurate documentation requires inspection of the module's FDL file, as well as the compiled code.
+Despite it being written as a script, idl-doc is not a stand-alone tool and is instead implemented as an extension of `idl-c.tiri`.  This is because the generation of fully accurate documentation requires inspection of the module's TDL file, as well as the compiled code.
 
-For generating your documentation, please refer to both idl-c and the FDL Reference Manual.
+For generating your documentation, please refer to both idl-c and the TDL Reference Manual.

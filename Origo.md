@@ -1,9 +1,9 @@
-Origo is Parasol's primary tool for executing Tiri scripts, and is located in the root folder of our distribution as `origo`.
+Origo is Kōtuku's primary tool for executing Tiri scripts, and is located in the root folder of our distribution as `origo`.
 
 Run `origo` with `--help` to see the available options and confirm that the install worked correctly.  At the time of writing, this looks as follows:
 
 ```
-This command-line program can execute Tiri scripts and PARC files developed for the Parasol framework.
+This command-line program can execute Tiri scripts and PARC files developed for Kōtuku.
 
    origo [args] [script.ext] arg1 arg2=value arg3 ...
 

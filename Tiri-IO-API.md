@@ -352,7 +352,7 @@ When searching files for content, it is strongly recommended that a filter or si
 
 ## File Manager
 
-The File Manager API supports common file management needs such as mass file transfer and clipboard operations, and adds integrated UI support so that user interactions are managed in a consistent way across all Parasol applications.
+The File Manager API supports common file management needs such as mass file transfer and clipboard operations, and adds integrated UI support so that user interactions are managed in a consistent way across all Kōtuku applications.
 
 For example, copying a large number of files will pop-up a progress dialog to keep the user informed of progress.  If an operation will overwrite an existing file, the user will be notified and given a choice of whether or not to continue.
 

@@ -18,14 +18,14 @@ import 'net/httpserver'
 
 Creates a new HTTP server instance with the specified configuration options. The server will start immediately before returning unless an error is raised.
 
-This example creates a basic HTTP server serving files from the `parasol:docs/html/` folder on port 7070:
+This example creates a basic HTTP server serving files from the `kotuku:docs/html/` folder on port 7070:
 
 ```lua
 import 'net/httpserver'
 
 server = hslib.start({
    port = 7070,
-   folder = 'parasol:docs/html/'
+   folder = 'kotuku:docs/html/'
 })
 ```
 
@@ -597,7 +597,7 @@ The server provides comprehensive error handling with styled HTML error pages fo
 ```lua
 server = hslib.start({
    port = 8080,
-   folder = 'parasol:docs/html/',
+   folder = 'kotuku:docs/html/',
    verbose = true
 })
 ```

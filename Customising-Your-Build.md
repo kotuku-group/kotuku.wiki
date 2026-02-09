@@ -4,12 +4,12 @@ The following CMake build options and their default values are listed here if yo
 BUILD_TESTS       ON   Build tests (does not automatically run them).
 BUILD_DEFS        ON   Auto-generate C/C++ headers and documentation.
 RUN_ANYWHERE      OFF  Build a framework that can run from any folder without installation.
-PARASOL_INSTALL   ON   Create installation targets.  If OFF, the build won't install anything.
+KOTUKU_INSTALL    ON   Create installation targets.  If OFF, the build won't install anything.
 INSTALL_EXAMPLES  OFF  Install the example scripts.
 INSTALL_INCLUDES  OFF  Install the header files.
 INSTALL_TESTS     OFF  Install the test programs.
 ENABLE_ANALYSIS   OFF  Enable run-time address analysis if available.  Incompatible with gdb.
-PARASOL_VLOG      OFF  Enable verbose log messages in the generated binaries.
+KOTUKU_VLOG       OFF  Enable verbose log messages in the generated binaries.
 DISABLE_SSL       OFF  Disable built-in SSL support even if available on this system.
 DISABLE_X11       OFF  Disable X11 even if available on this system (Linux/Unix only).
 DISABLE_CPACK     OFF  Disable CPack Windows packaging support.
@@ -17,11 +17,11 @@ DISABLE_CPACK     OFF  Disable CPack Windows packaging support.
 
 ## Static Builds
 
-Parasol is built as a series of APIs such as 'core', 'display', 'network' and 'vector'.  Each API is compiled as an individual component.  A default system build compiles the APIs as shared libraries, as it prevents scripts and programs from loading unnecessary features.
+Kōtuku is built as a series of APIs such as 'core', 'display', 'network' and 'vector'.  Each API is compiled as an individual component.  A default system build compiles the APIs as shared libraries, as it prevents scripts and programs from loading unnecessary features.
 
-If you're using Parasol for a specific run-time application that you're developing, you probably want a static build so that the framework is embedded with your application.  In addition, you can choose each specific API needed for your program - so if you didn't need networking, that entire category of features can be switched off for faster compilation and a smaller binary.
+If you're using Kōtuku for a specific run-time application that you're developing, you probably want a static build so that the framework is embedded with your application.  In addition, you can choose each specific API needed for your program - so if you didn't need networking, that entire category of features can be switched off for faster compilation and a smaller binary.
 
-To enable a static build, use the `-DPARASOL_STATIC=ON` build option.  Your program's cmake file should link to the framework with `target_link_libraries (your_program PRIVATE ${INIT_LINK})`.
+To enable a static build, use the `-DKOTUKU_STATIC=ON` build option.  Your program's cmake file should link to the framework with `target_link_libraries (your_program PRIVATE ${INIT_LINK})`.
 
 To choose the API's that you need, see the next section.
 
@@ -50,11 +50,11 @@ If you disable an API that has child dependencies, the dependent APIs will not b
 
 ### Verbose Logging
 
-Use `-DPARASOL_VLOG=ON` to enable verbose log messages throughout the framework.  This is useful for debugging and understanding internal operations, but will increase binary size and reduce performance.  Log messages will only be visible if you run programs with the `--log-api` or `--log-trace` command-line options.
+Use `-DKOTUKU_VLOG=ON` to enable verbose log messages throughout the framework.  This is useful for debugging and understanding internal operations, but will increase binary size and reduce performance.  Log messages will only be visible if you run programs with the `--log-api` or `--log-trace` command-line options.
 
 ### SSL Configuration
 
-By default, Parasol will use the system's SSL implementation if available (OpenSSL on Linux, native SSL on Windows).  To disable SSL support entirely, use `-DDISABLE_SSL=ON`.  This will prevent the Network and HTTP modules from using encrypted connections.
+By default, Kōtuku will use the system's SSL implementation if available (OpenSSL on Linux, native SSL on Windows).  To disable SSL support entirely, use `-DDISABLE_SSL=ON`.  This will prevent the Network and HTTP modules from using encrypted connections.
 
 Note that if SSL is enabled, the build system automatically manages SSL certificate bundles:
 
@@ -75,7 +75,7 @@ For development builds, you can enable address and leak sanitizers with `-DENABL
 - Automatic detection of memory errors, buffer overflows, and memory leaks
 
 **Important notes:**
-- Requires a static build (`-DPARASOL_STATIC=ON`)
+- Requires a static build (`-DKOTUKU_STATIC=ON`)
 - Disables Audio API automatically (incompatible with analysis)
 - May interfere with GDB breakpoints
 - Significantly impacts performance - use only for testing
@@ -95,7 +95,7 @@ See the Windows Builds documentation for more details on creating release packag
 
 ### Installation Directory Structure
 
-The framework's installation layout depends on the `RUN_ANYWHERE` option:
+Kōtuku's installation layout depends on the `RUN_ANYWHERE` option:
 
 With `RUN_ANYWHERE=TRUE` (portable builds):
 ```
@@ -114,8 +114,8 @@ With `RUN_ANYWHERE=FALSE` (system-wide installation):
 CMAKE_INSTALL_PREFIX/
 ├── bin/
 │   └── origo              # Main executable
-├── lib/parasol/           # Modules and libraries
-└── share/parasol/         # Shared data
+├── lib/kotuku/           # Modules and libraries
+└── share/kotuku/         # Shared data
     ├── config/
     ├── scripts/
     └── examples/ (if INSTALL_EXAMPLES=ON)
@@ -136,7 +136,7 @@ sudo cmake --install build
 
 **Portable Windows build:**
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRUN_ANYWHERE=TRUE -DCMAKE_INSTALL_PREFIX=parasol-win64
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRUN_ANYWHERE=TRUE -DCMAKE_INSTALL_PREFIX=kotuku-win64
 ```
 
 ### Installation Verification

@@ -1,8 +1,8 @@
 ## Introduction
 
-Tiri is a [Lua-based](https://lua.org) scripting language built on top of [LuaJIT](https://luajit.org).  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.  We have heavily customised our Lua implementation for full integration with the Parasol Framework, as well as extending it with many new language features that are often requested by Lua developers.  This approach is known as a 'hard fork', meaning we do not maintain compatibility with Lua as a language.
+Tiri is a [Lua-based](https://lua.org) scripting language built on top of [LuaJIT](https://luajit.org).  Lua was chosen as our preferred programming language due to its extensive popularity amongst game developers, a testament to its low overhead, speed and lightweight processing when compared to common scripting languages.  We have heavily customised our Lua implementation for full integration with Kōtuku, as well as extending it with many new language features that are often requested by Lua developers.  This approach is known as a 'hard fork', meaning we do not maintain compatibility with Lua as a language.
 
-Tiri is fully interoperable with Parasol's C++ APIs due to a requirement that all interfaces are fully described.  You can therefore read our online API documentation with confidence that the interfaces are universal, irrespective of language.
+Tiri is fully interoperable with Kōtuku's C++ APIs due to a requirement that all interfaces are fully described.  You can therefore read our online API documentation with confidence that the interfaces are universal, irrespective of language.
 
 This manual expands on the information in the existing [Lua Reference Manual](http://www.lua.org), and covers features that are exclusive to Tiri.  The official Lua 5.1 Reference Manual is required reading if you are unfamiliar with the language, and a working knowledge of Lua is assumed from this point onward.
 
@@ -13,7 +13,7 @@ Tiri was designed with the following goals in mind:
 - **Laziness**: We want developers to be able to write code quickly and with minimal boilerplate.  For instance, our type-inference-by-default approach allows variables to type-cast without explicit declarations.  Features like safe navigation and short-hand operators are available to reduce verbosity.
 - **Simplicity**: The language should be easy to learn and understand, with a minimal set of core concepts.  Operator tokens and keywords have been carefully chosen to maximise readability and keep the parsing process simplified.
 - **Intuitiveness**: The syntax and semantics should be logical and consistent.  Lua features that weren't aligned with our changes have been removed.
-- **Interoperability**: It must work seamlessly with existing C++ APIs and libraries to leverage the power of the Parasol Framework.
+- **Interoperability**: It must work seamlessly with existing C++ APIs and libraries to leverage the power of Kōtuku.
 - **Performance**: Many of our changes to the LuaJIT base code have been made to maximise the efficiency of code produced by the compiler and JIT recorder.  Some language features like the introduction of arrays allow for faster processing of sequential data.  The new type system enables more optimised code paths to be generated in conjunction with the added type safety guarantees.  Some of Tiri's best features are under the hood and out of sight - but they can be felt in day to day usage and are clear in performance comparisons to other scripting languages.
 
 ## Table of Contents
@@ -123,7 +123,7 @@ Tiri was designed with the following goals in mind:
 
 ## Resources
 
-For more information on the usage of available classes and modules, please refer to the Parasol API at [www.parasol.ws](https://www.parasol.ws).
+For more information on the usage of available classes and modules, please refer to the Kōtuku API at [www.kotuku.dev](https://www.kotuku.dev).
 
 For general information on the syntax provided by Lua, please read the following online manuals:
 
@@ -159,7 +159,7 @@ A number of extensions have been added (and some features removed) to Lua 5.2 in
 
 ### Breaking Changes
 
-The Package and OS libraries normally found in Lua are removed as they duplicate features already found in Parasol's Script, File and Time classes.  The introspective debug library is also removed for the purpose of reducing size.
+The Package and OS libraries normally found in Lua are removed as they duplicate features already found in Kōtuku's Script, File and Time classes.  The introspective debug library is also removed for the purpose of reducing size.
 
 The following Lua/LuaJIT features are unsupported or modified:
 
@@ -624,7 +624,7 @@ end
 |`table`|Tables and dictionaries|
 |`func`|Callable values|
 |`thread`|Coroutines|
-|`obj`|Parasol objects (userdata)|
+|`obj`|Kōtuku objects (userdata)|
 
 Unknown type names raise diagnostics during parsing with the `UnknownTypeName` error code.
 
@@ -1244,7 +1244,7 @@ There is no support for `finally` blocks; the standard pattern is to use `defer`
 Exceptions come in two flavours: Error codes (16-bit integer constants) and string messages.
 
 - Error messages originate from `error()` or Tiri runtime errors.  They have a default error code of `ERR_Exception`.
-- Error codes are returned by API calls and can be triggered by calling `raise` and `check`.  Preset error codes are integer constants following the `ERR_` naming convention, e.g. `ERR_Okay`, `ERR_Failed` and `ERR_Args`.  The full list of error codes are listed in the Parasol Appendix.
+- Error codes are returned by API calls and can be triggered by calling `raise` and `check`.  Preset error codes are integer constants following the `ERR_` naming convention, e.g. `ERR_Okay`, `ERR_Failed` and `ERR_Args`.  The full list of error codes are listed in the Kōtuku Appendix.
 
 A key benefit to the use of error codes is that they can be filtered in exception handlers, allowing for specific handling of known error conditions.  For example:
 
@@ -1432,7 +1432,7 @@ The following `ERR` codes will not raise an exception: `Okay`, `False`, `Limited
 
 Raise also accepts an optional second parameter for a custom error message, e.g. `raise ERR_Failed, 'Operation failed due to X'`.
 
-The raise and check keywords will work for custom error codes defined by the client, the only requirement is that they are integer constants.  Use codes in the range 8000 to 10000 to avoid conflicts with Parasol system codes.
+The raise and check keywords will work for custom error codes defined by the client, the only requirement is that they are integer constants.  Use codes in the range 8000 to 10000 to avoid conflicts with Kōtuku system codes.
 
 #### error()
 
@@ -2497,7 +2497,7 @@ exec([[
 
 ## Module Interface
 
-The module interface provides a means for Tiri programs to communicate with Parasol's APIs.  They are loaded using the `mod.load()` function, for instance:
+The module interface provides a means for Tiri programs to communicate with Kōtuku's APIs.  They are loaded using the `mod.load()` function, for instance:
 
 `mGfx = mod.load('display')`
 
@@ -2592,7 +2592,7 @@ Initialises the object if not already done so with `obj.new()`.  Useful if you n
 
 ### Object Relationships
 
-Parasol enforces OO relationships so that an object will always have a parent, and consequently it may have siblings and its own children.  By default, all objects created by `obj.new()` are owned by the Tiri script (which exists as a runtime object).
+Kōtuku enforces OO relationships so that an object will always have a parent, and consequently it may have siblings and its own children.  By default, all objects created by `obj.new()` are owned by the Tiri script (which exists as a runtime object).
 
 Sometimes a new object will need to be declared as the child of an existing object.  Imagine for instance, that we have a window open and we want to draw a rectangle to it.  This can be achieved with something like:
 
@@ -2624,7 +2624,7 @@ If the object is not found, `nil` is returned.  If multiple objects exist with t
 
 #### With Statement
 
-The `with` statement locks one or more Parasol objects for the duration of a block, automatically unlocking them when the scope exits through any path (normal exit, `break`, `continue`, `return`, or exception unwinding).
+The `with` statement locks one or more Kōtuku objects for the duration of a block, automatically unlocking them when the scope exits through any path (normal exit, `break`, `continue`, `return`, or exception unwinding).
 
 ```lua
 with object do
@@ -2635,7 +2635,7 @@ end
 
 Variables declared inside the `with` block are not visible outside it, following the same rules as `do ... end` blocks.
 
-Passing a non-object value (such as a table, string, or number) to `with` will raise a runtime error. Use `with` exclusively with Parasol objects.
+Passing a non-object value (such as a table, string, or number) to `with` will raise a runtime error. Use `with` exclusively with Kōtuku objects.
 
 **Multiple objects:**
 
@@ -2743,7 +2743,7 @@ To get the value of a flag or lookup field in string format, prefix the name of 
 
 ## Action & Method Subscriptions
 
-Parasol allows clients to monitor the calls made to an object by subscribing to its actions and methods.  One commonly used strategy involves subscribing to the `free()` action of an object so that the client is notified of object termination.
+Kōtuku allows clients to monitor the calls made to an object by subscribing to its actions and methods.  One commonly used strategy involves subscribing to the `free()` action of an object so that the client is notified of object termination.
 
 Subscription is enabled via the `subscribe()` method.  The following example illustrates the creation of an HTTP object that performs a download and calls `my_function()` on completion of the download process.  Note that `Args` is a table that contains named arguments for the action that was subscribed to.  The `CustomRef` is an optional value that will be passed to the subscriber.
 
@@ -2934,7 +2934,7 @@ The Lua-based strings interface is extended with a number of useful functions th
 
 `str = string.alloc(Size)`
 
-Create a string of a given size in bytes.  This feature is intended for creating sized data buffers that can be passed to Parasol interfaces.
+Create a string of a given size in bytes.  This feature is intended for creating sized data buffers that can be passed to Kōtuku interfaces.
 
 ### string.cap()
 
@@ -3109,7 +3109,7 @@ The `Error` parameter in the callback reflects the `ERR` code returned by the ac
 
 ## Structure Interface
 
-The structure interface is provided so that Tiri can use C/C++ structures declared in the Parasol API.  You will find that many class and module API's use structures for returning condensed information.
+The structure interface is provided so that Tiri can use C/C++ structures declared in the Kōtuku API.  You will find that many class and module API's use structures for returning condensed information.
 
 ### Creating a Structure
 
@@ -3117,7 +3117,7 @@ Structures are created using the struct interface's `new()` method.  The prototy
 
 `newstruct = struct.new(struct_def, [address])`
 
-The struct_def is a reference to a named structure definition declared in the Parasol API, or one returned from `MAKESTRUCT()`.  The address is an optional setting for linking a struct to an existing pointer rather than allocating an empty memory block for the structure.  Example:
+The struct_def is a reference to a named structure definition declared in the Kōtuku API, or one returned from `MAKESTRUCT()`.  The address is an optional setting for linking a struct to an existing pointer rather than allocating an empty memory block for the structure.  Example:
 
 `xmltag = struct.new('XMLTag', address)`
 
@@ -4382,7 +4382,7 @@ Tiri programs can receive system-wide events whenever they are broadcast.  Two f
 
 `error, handle = subscribeEvent(eventname, function)`
 
-The `eventname` is a string that must follow the format `group.subgroup.name`, for example `system.task.created`.  Valid event strings are described in full detail in the Events Manual of the Parasol SDK.  A single asterisk wildcard is allowed in the subgroup and/or name if listening to multiple events is desirable, for example `system.*.*` would listen for all system events.  The referenced function will receive two arguments if the event is signalled - `EventID` and `Args`.  The `Args` parameter is a table containing named parameters - if the event does not include any parameters then the table will be empty.
+The `eventname` is a string that must follow the format `group.subgroup.name`, for example `system.task.created`.  Valid event strings are described in full detail in the Events Manual of the Kōtuku SDK.  A single asterisk wildcard is allowed in the subgroup and/or name if listening to multiple events is desirable, for example `system.*.*` would listen for all system events.  The referenced function will receive two arguments if the event is signalled - `EventID` and `Args`.  The `Args` parameter is a table containing named parameters - if the event does not include any parameters then the table will be empty.
 
 To unsubscribe from an event, call unsubscribeEvent() with the event handle that was returned by the initial subscribeEvent() call:
 

@@ -1,4 +1,4 @@
-This GitHub Wiki is a community oriented centre for articles and general information on using Parasol.
+This GitHub Wiki is a community oriented centre for articles and general information on using Kōtuku.
 
 ## Build Process
 
@@ -6,13 +6,13 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ## Technical Guides
 
-[Parasol Objects](./Parasol-Objects) | [Parasol In Depth](./Parasol-In-Depth) | [Coding With AI](./Coding-With-AI)
+[Kōtuku Objects](./Kōtuku-Objects) | [Kōtuku In Depth](./Kōtuku-In-Depth) | [Coding With AI](./Coding-With-AI)
 
 ## Tiri Guides
 
 [Tiri Reference Manual](./Tiri-Reference-Manual)
 
-[Common API](./Tiri-Common-API) | [IO API](./Tiri-IO-API) | [GUI API](./Tiri-GUI-API) | [HTTPServer API](./Tiri-HTTPServer-API) | [JSON API](./Tiri-JSON-API) | [URL API](./Tiri-URL-API) | [VFX API](./Tiri-VFX-API)
+[IO API](./Tiri-IO-API) | [GUI API](./Tiri-GUI-API) | [HTTPServer API](./Tiri-HTTPServer-API) | [JSON API](./Tiri-JSON-API) | [URL API](./Tiri-URL-API) | [VFX API](./Tiri-VFX-API)
 
 [Widgets](./Widgets)
 
@@ -26,7 +26,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ## Document & API Generation
 
-[Embedded Document Formatting](./Embedded-Document-Formatting) | [FDL Reference Manual](./FDL-Reference-Manual) | [FDL Tools](./FDL-Tools)
+[Embedded Document Formatting](./Embedded-Document-Formatting) | [TDL Reference Manual](./TDL-Reference-Manual) | [TDL Tools](./TDL-Tools)
 
 ## Appendix
 

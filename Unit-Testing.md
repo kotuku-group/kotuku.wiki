@@ -1,4 +1,4 @@
-Automated testing is an important part of Parasol's build process, and can help to ensure that new changes do not have
+Automated testing is an important part of Kōtuku's build process, and can help to ensure that new changes do not have
 unexpected consequences for existing code.
 
 We use our own command-line script, Flute, to run tests and evaluate their success.  Flute can be run directly from

@@ -1,5 +1,4 @@
-The JSON API provides encoding and decoding functionality for moving data between JSON strings and Tiri
-tables/arrays.
+The JSON API provides encoding and decoding functionality for moving data between JSON strings and Tiri tables/arrays.
 
 The API can be loaded with the line:
 

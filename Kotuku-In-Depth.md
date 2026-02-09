@@ -1,4 +1,4 @@
-In this document we get to grips with Parasol's object oriented design and how it differs to other systems and frameworks that exist today.  We'll start with the basics, but the latter parts of this document may assume that you have installed the Parasol Framework, have successfully run some examples and perhaps experimented with some of the code.
+In this document we get to grips with Kōtuku's object oriented design and how it differs to other systems and frameworks that exist today.  We'll start with the basics, but the latter parts of this document may assume that you have installed the Kōtuku, have successfully run some examples and perhaps experimented with some of the code.
 
 ---
 
@@ -23,32 +23,32 @@ In this document we get to grips with Parasol's object oriented design and how i
 
 ## Design Overview
 
-Parasol follows a modular design.  It has a Core API that must be initialised when a program starts, and provides essential API calls that are needed for a functional development environment.  Non-essential features are broken out into API modules (libraries) that manage a specific feature-set, such as audio, graphics and data management.  Access to the core and modules is achieved via language header files that are auto-generated during the build process.
+Kōtuku follows a modular design.  It has a Core API that must be initialised when a program starts, and provides essential API calls that are needed for a functional development environment.  Non-essential features are broken out into API modules (libraries) that manage a specific feature-set, such as audio, graphics and data management.  Access to the core and modules is achieved via language header files that are auto-generated during the build process.
 
-The exact manner in which the system is boot-strapped is a choice for client, as the Parasol build process is highly configurable.  Generally a build will either function as an all-purpose distribution (such as the official release) or a static, custom build that is compiled for a specific program.
+The exact manner in which the system is boot-strapped is a choice for client, as the Kōtuku build process is highly configurable.  Generally a build will either function as an all-purpose distribution (such as the official release) or a static, custom build that is compiled for a specific program.
 
-Parasol's base-level design objectives are:
+Kōtuku's base-level design objectives are:
 
 * Provide a modern object oriented API that does not alienate programming languages that need to interoperate with our services.
 * Provide multimedia support and a first-class UI that uses vector graphics exclusively.
 * Describe our APIs with an IDL (Interface Definition Language) so that headers can be generated for any programming language.
 * The build process must be fully configurable, with the option to leave out features that are not required by the client.
-* The Parasol environment must be fully self-contained so that programs are portable and easily compiled for new targets.  Calls to the host system, such as Windows or Linux should not be necessary for the majority of client programs.
+* The Kōtuku environment must be fully self-contained so that programs are portable and easily compiled for new targets.  Calls to the host system, such as Windows or Linux should not be necessary for the majority of client programs.
 
 ### Framework Initialisation
 
-The `src/link` folder contains platform-specific code for initialising and shutting down the Parasol Framework.  The `init-unix.cpp` and `init-win.cpp` are such examples for Linux and Windows, both of which export `init_parasol()` and `close_parasol()` functions.  Calling these from any executable is sufficient for opening and closing the framework.  To see a working project example, please refer to the `src/launcher` folder and read the `CMakeLists.txt` and `parasol.cpp` files.
+The `src/link` folder contains platform-specific code for initialising and shutting down Kōtuku.  The `init-unix.cpp` and `init-win.cpp` are such examples for Linux and Windows, both of which export `init_kotuku()` and `close_kotuku()` functions.  Calling these from any executable is sufficient for opening and closing the framework.  To see a working project example, please refer to the `src/launcher` folder and read the `CMakeLists.txt` and `kotuku.cpp` files.
 
-If a build isn't static, the initialisation process will start by finding the Parasol `core.so` or `core.dll` binary first.  Priority is given to the local folder from which the executable is running.  If no installation is found then a check will be made for a global installation, such as in `/usr/local/` before reporting a failure.
+If a build isn't static, the initialisation process will start by finding the Kōtuku `core.so` or `core.dll` binary first.  Priority is given to the local folder from which the executable is running.  If no installation is found then a check will be made for a global installation, such as in `/usr/local/` before reporting a failure.
 
-Closing the framework is a clean process, which is to say that all resources will be terminated so that the process is returned to its original state.  This means that opening and closing the Parasol Framework on an ad-hoc basis is viable if desired.
+Closing the framework is a clean process, which is to say that all resources will be terminated so that the process is returned to its original state.  This means that opening and closing Kōtuku on an ad-hoc basis is viable if desired.
 
 
 ## Modules
 
-Parasol libraries are referred to as _modules_ and depending on the desired target, can either be built as dynamic shared libraries or statically compiled into an executable.  There is no restriction on the choice of programming language when creating a module, but native modules in the framework are written in C++ for consistency.
+Kōtuku libraries are referred to as _modules_ and depending on the desired target, can either be built as dynamic shared libraries or statically compiled into an executable.  There is no restriction on the choice of programming language when creating a module, but native modules in the framework are written in C++ for consistency.
 
-Modules can export a library of API functions, one or more classes, or a mixture of both.  Exports are managed in the initialisation of the module.  There is also a provision for a destructor function that is called during Parasol's 'expunge sequence', which allows modules to unload their resources safely.  This is a useful way of detecting resource leaks that might otherwise go unnoticed.
+Modules can export a library of API functions, one or more classes, or a mixture of both.  Exports are managed in the initialisation of the module.  There is also a provision for a destructor function that is called during Kōtuku's 'expunge sequence', which allows modules to unload their resources safely.  This is a useful way of detecting resource leaks that might otherwise go unnoticed.
 
 Before we discuss the code, here's a look at the CMake file for the XML module:
 
@@ -56,7 +56,7 @@ Before we discuss the code, here's a look at the CMake file for the XML module:
 set (MOD xml)
 set (INC_MOD_XML TRUE PARENT_SCOPE)
 
-idl_gen ("${MOD}.fdl" NAME ${MOD}_defs
+idl_gen ("${MOD}.tdl" NAME ${MOD}_defs
    OUTPUT "${INCLUDE_OUTPUT}/modules/${MOD}.h"
    APPEND_IDL "${MOD}_def.c")
 
@@ -67,7 +67,7 @@ target_sources (${MOD} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${MOD}.cpp")
 flute_test (${MOD}_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/test.tiri")
 ```
 
-The `idl_gen()` call will generate automated headers and documents from the `xml.fdl` file, which contains the public specifications of the module.  This process is further discussed in the [FDL](./FDL-Tools.md) manuals in this Wiki.
+The `idl_gen()` call will generate automated headers and documents from the `xml.tdl` file, which contains the public specifications of the module.  This process is further discussed in the [TDL](./TDL-Tools.md) manuals in this Wiki.
 
 The `add_library()` call registers the module with the build process and `set_module_defaults()` pre-configures the build for the named module.  The `target_sources()` call associates the `cpp` source files with the module.
 
@@ -75,7 +75,7 @@ The `flute_test()` references a Tiri script that will test the module's function
 
 ### Module Initialisation
 
-When the Core API loads a module for the first time, it needs an accessible way to initialise the module.  In C++ this is achieved with the `PARASOL_MOD()` macro, which creates a publicly accessible table that the Core can interact with.  The parameters that can be passed to the macro are:
+When the Core API loads a module for the first time, it needs an accessible way to initialise the module.  In C++ this is achieved with the `KOTUKU_MOD()` macro, which creates a publicly accessible table that the Core can interact with.  The parameters that can be passed to the macro are:
 
 |Parameter|Description|
 |:-|:-|
@@ -83,15 +83,15 @@ When the Core API loads a module for the first time, it needs an accessible way 
 |Close|The close routine (optional).  Called on each occasion that a client closes the module.  Declared as `static void Close(OBJECTPTR)`|
 |Open|The open routine (optional).  Called on each occasion that a client opens the module.  Declared as `static ERR Open(void)`|
 |Expunge|The expunge routine.  Global resources allocated by the module must be deallocated during the expunge.  Declared as `static ERR Expunge(void)`|
-|IDL|Reference to a compiled IDL, as generated from the module's `.fdl` file|
+|IDL|Reference to a compiled IDL, as generated from the module's `.tdl` file|
 |Structures|A list of `STRUCTS`, which declares public `struct` types that are available to clients of the module.<br/>Example: `static STRUCTS glStructures = { { "XMLTag", sizeof(XMLTag) } };`|
 
 Note that it is compulsory that referenced globals use the `static` keyword, as it prevents naming conflicts in a static build.
 
-Here's the XML module's declaration of `PARASOL_MOD()`:
+Here's the XML module's declaration of `KOTUKU_MOD()`:
 
 ```
-PARASOL_MOD(MODInit, NULL, NULL, MODExpunge, MOD_IDL, &glStructures)
+KOTUKU_MOD(MODInit, NULL, NULL, MODExpunge, MOD_IDL, &glStructures)
 ```
 
 The `Init` and `Expunge` functionality deserves a closer look.  The XML module takes a copy of the `CoreBase` reference, which it needs in order to make function calls to the Core API.  It then creates the `XML` class by declaring its specifications, which is detailed elsewhere in this manual.
@@ -140,7 +140,7 @@ static ERR MODOpen(OBJECTPTR Module)
 
 The `FunctionList` declares the list of functions that will be returned to the client.  In theory a module can have more than one function table for different clients.  Multiple function lists are rarely used, but can help in offering backwards compatibility by checking the requested module version number.
 
-The `glFunctions` array, excerpt below, is auto-generated from the Network module's `network.fdl` file and names the available functions, with links to function code.  Parameter names and type information is also included.  Taking advantage of the available FDL tools to generate this information eliminates the potential for mistakes as well as reducing development time.  Critically it also ensures that run-time introspection is available and this enables usage from scripting languages like Tiri.
+The `glFunctions` array, excerpt below, is auto-generated from the Network module's `network.tdl` file and names the available functions, with links to function code.  Parameter names and type information is also included.  Taking advantage of the available TDL tools to generate this information eliminates the potential for mistakes as well as reducing development time.  Critically it also ensures that run-time introspection is available and this enables usage from scripting languages like Tiri.
 
 ```cpp
 FDEF argsAddressToStr[] = { { "Result", FD_STR|FD_ALLOC }, { "IPAddress:IPAddress", FD_PTR|FD_STRUCT }, { 0, 0 } };
@@ -193,17 +193,17 @@ ULONG HostToLong(ULONG Value)
 
 *You might have noticed that a call to `HostToLong()` from a C++ program would be `netHostToLong()`.  We leave out the `net` prefix in our module declaration as this is an implementation concern that is specific to the client's chosen language.*
 
-The last requirement is to ensure that the function is named in the [`functionNames()`](./FDL-Reference-Manual.md) declaration in the module's FDL file.  If this is not done then the function will not be exported by our automated tools.
+The last requirement is to ensure that the function is named in the [`functionNames()`](./TDL-Reference-Manual.md) declaration in the module's TDL file.  If this is not done then the function will not be exported by our automated tools.
 
 ## Classes
 
-Parasol classes are defined at run-time, not during the build process as is the case for many OO languages.  This is a key design feature that maximises the potential for class introspection and allows dissimilar languages to talk over common OO protocols.  Advanced features also include support for design-by-contract, virtual fields, permission based field access and resource tracking.
+Kōtuku classes are defined at run-time, not during the build process as is the case for many OO languages.  This is a key design feature that maximises the potential for class introspection and allows dissimilar languages to talk over common OO protocols.  Advanced features also include support for design-by-contract, virtual fields, permission based field access and resource tracking.
 
 ### The MetaClass
 
-New classes are created by initialising MetaClass interfaces that declare new class specifications.  While reading this section we advise keeping the [MetaClass Manual](https://parasol.ws/modules/classes/metaclass.html]) close by, in case you would like further detail on the fields that are referenced.
+New classes are created by initialising MetaClass interfaces that declare new class specifications.  While reading this section we advise keeping the [MetaClass Manual](https://kotuku.dev/modules/classes/metaclass.html]) close by, in case you would like further detail on the fields that are referenced.
 
-The code snippet below from the XML module initialises the [XML class](https://parasol.ws/modules/classes/xml.html):
+The code snippet below from the XML module initialises the [XML class](https://kotuku.dev/modules/classes/xml.html):
 
 ```cpp
 clXML = objMetaClass::create::global(
@@ -243,7 +243,7 @@ Consequently, all XML object references in the XML module use the `extXML` type 
 
 ### Class Specifications
 
-Building a class specification that will be accepted by the `MetaClass` starts with the creation of an [FDL](./FDL-Reference-Manual.md) file before writing any code.  The XML FDL file is too large to insert here, but we can look at the specification for the class itself:
+Building a class specification that will be accepted by the `MetaClass` starts with the creation of an [TDL](./TDL-Reference-Manual.md) file before writing any code.  The XML TDL file is too large to insert here, but we can look at the specification for the class itself:
 
 ```
 methods("xml", "XML", {
@@ -306,7 +306,7 @@ static const struct ActionArray clXMLActions[] = {
 #define MOD_IDL "s.XMLAttrib:zsName,zsValue\ns.XMLTag:lID,lParentID,lLineNo,lFlags,zeAttribs..."
 ```
 
-The generator covers many of our needs and in this case has output relevant constants, methods, actions and the IDL for hooking into languages.  The list of field specifications for the MetaClass however is not generated.  These need to be defined manually because the level of customisation exceeds the capabilities of FDL.  We'll look at how this is done in the next section.
+The generator covers many of our needs and in this case has output relevant constants, methods, actions and the IDL for hooking into languages.  The list of field specifications for the MetaClass however is not generated.  These need to be defined manually because the level of customisation exceeds the capabilities of TDL.  We'll look at how this is done in the next section.
 
 #### Fields
 
@@ -330,7 +330,7 @@ static const FieldArray clFields[] = {
 };
 ```
 
-Note that the order of the fields and the declared types must match to that of the `class()` call in the FDL file we referenced earlier.  Each entry starts with the field name, type flags and optional get and set functions.  A type arg can also be specified as the final value - this only applies for certain type specifiers, such as the `FLAGS` option.
+Note that the order of the fields and the declared types must match to that of the `class()` call in the TDL file we referenced earlier.  Each entry starts with the field name, type flags and optional get and set functions.  A type arg can also be specified as the final value - this only applies for certain type specifiers, such as the `FLAGS` option.
 
 #### Field Types
 
@@ -352,7 +352,7 @@ A field must always be associated with a type so that its size can be determined
 |RGB|Field is a four-byte array representing R,G,B,A values.|
 |FUNCTION|Field is an embedded `FUNCTION` value.|
 |FUNCTIONPTR|Field points to a `FUNCTION` value.|
-|STRUCT|The field refers to a C `struct` as declared in the module's FDL, and the type arg must refer to the name of that struct.  Use in conjunction with `POINTER`.|
+|STRUCT|The field refers to a C `struct` as declared in the module's TDL, and the type arg must refer to the name of that struct.  Use in conjunction with `POINTER`.|
 |ARRAY|Field is a pointer to an array (the base type being declared by other `FDF` flags).|
 |UNIT|The field type is a display unit, supported by the `Unit` type.  Values are fixed by default, but can be described as scaled with the `FD_SCALED` type option.|
 
@@ -430,7 +430,7 @@ If a local object is accessible through a class field, it must be defined with t
 
 Local objects bring us to the topic of inheritance.  Inheriting the attributes of a local object can be highly beneficial, saving us from having to otherwise duplicate the features already proffered by another class.  The Picture class for instance, is essentially a higher order interface for the Bitmap class.  It needs to provide all the features of a Bitmap, but with the addition of some extra metadata and the ability to decode and encode an image file like a PNG.
 
-A Parasol class can inherit the features of its _local_ objects by using the `CLF::INHERIT_LOCAL` flag during the MetaClass creation process.  In the Picture class this looks as follows:
+A Kōtuku class can inherit the features of its _local_ objects by using the `CLF::INHERIT_LOCAL` flag during the MetaClass creation process.  In the Picture class this looks as follows:
 
 ```cpp
 static const FieldArray clFields[] = {
@@ -445,7 +445,7 @@ clPicture = objMetaClass::create::global(
    ...);
 ```
 
-Parasol's inheritance is applied on a _run-time_ basis and uses a _top-down_ approach in terms of priority.  For instance, reading the `width` of a Picture object would normally fail because no `width` is declared in the Picture class spec.  Use of local inheritance means that the `Bitmap` object will be checked for the `width` field, and the corresponding value will be returned to client just as if the Picture class had defined `width` for itself.  This all happens seamlessly for the client.  If the Picture did declare its own `width`, that would take precedence and the `Bitmap` `width` would be ignored.
+Kōtuku's inheritance is applied on a _run-time_ basis and uses a _top-down_ approach in terms of priority.  For instance, reading the `width` of a Picture object would normally fail because no `width` is declared in the Picture class spec.  Use of local inheritance means that the `Bitmap` object will be checked for the `width` field, and the corresponding value will be returned to client just as if the Picture class had defined `width` for itself.  This all happens seamlessly for the client.  If the Picture did declare its own `width`, that would take precedence and the `Bitmap` `width` would be ignored.
 
 _Inheritance applies to fields only.  Actions and methods are not propagated from local objects._
 
@@ -507,7 +507,7 @@ static ERR XML_Clear(extXML *Self)
 
 #### Methods
 
-Parasol supports methods in the traditional OO sense, with the caveat that the return type is always an `ERR` code and the output(s) are declared in the parameters.  This ensures that there is a consistent design approach that works across programming languages, and also allows for multiple return values to be supported.
+Kōtuku supports methods in the traditional OO sense, with the caveat that the return type is always an `ERR` code and the output(s) are declared in the parameters.  This ensures that there is a consistent design approach that works across programming languages, and also allows for multiple return values to be supported.
 
 Declaring methods is largely similar to that of actions.  A key difference is that more documentation is required, and the method will need to declare its parameters.  Here's a shortened excerpt from the XML class that declares its methods:
 
@@ -558,7 +558,7 @@ ReadOnly: The XML object is read-only.
 
 For further information on formatting guidelines, see [Embedded Document Formatting](./Embedded-Document-Formatting.md).
 
-Method prototypes follow the template `ERR CLASS_MethodName(*Object, struct abvMethodName *Args)`.  The `abv` code is defined in the appropriate `methods()` call in the module's FDL file.  Here's the prototype for `SetAttrib()`:
+Method prototypes follow the template `ERR CLASS_MethodName(*Object, struct abvMethodName *Args)`.  The `abv` code is defined in the appropriate `methods()` call in the module's TDL file.  Here's the prototype for `SetAttrib()`:
 
 ```cpp
 static ERR XML_SetAttrib(extXML *Self, struct xmlSetAttrib *Args);
@@ -566,7 +566,7 @@ static ERR XML_SetAttrib(extXML *Self, struct xmlSetAttrib *Args);
 
 ### Sub-Classes
 
-Parasol supports a unique inheritance concept whereby a class can inherit all aspects of another class and extend it with additional features.  From the perspective of the client, the objects will look no different to that of the original class.  This feature is known as _sub-classing_, whereby the dominant class is referred to as the _base-class_ and the additional features are provided by a _sub-class_.
+Kōtuku supports a unique inheritance concept whereby a class can inherit all aspects of another class and extend it with additional features.  From the perspective of the client, the objects will look no different to that of the original class.  This feature is known as _sub-classing_, whereby the dominant class is referred to as the _base-class_ and the additional features are provided by a _sub-class_.
 
 In this model, the following points are note-worthy:
 
@@ -576,7 +576,7 @@ In this model, the following points are note-worthy:
 * Client code that targets the base-class will be compatible with all its sub-classes.  From the client's perspective, there is no difference between the two types because the interface contract remains consistent.
 * Sub-classes can declare new fields, methods and actions in their spec if necessary.  This can be done without impacting on compatibility with the base-class or the client code that solely targets the base-class.
 
-There are a number of existing classes in the default Parasol build that have active sub-classes, such as:
+There are a number of existing classes in the default Kōtuku build that have active sub-classes, such as:
 
 * Picture: Supports PNG by default, extended by the JPEG sub-class.
 * Sound: Supports WAV by default, extended by the MP3 sub-class.
@@ -646,6 +646,6 @@ Notice how the file header is checked for the byte sequence that would identify 
 
 ### Spec Design
 
-Before we leave this chapter on classes, it is worth considering Parasol's contractural approach to OO and how that should impact on your class designs.  It is extremely common for classes to use concepts that are generic by nature, for instance a UI widget will typically express an *X*, *Y*, *Width* and *Height*.  A class that loads data may specify a *Path*.  Bit-options may be expressed as *Flags*.  As you spend more time using Parasol classes, you will discover that not only does the naming schedule for fields tend to be consistent and predictable, the code rarely differs in these generic areas too.
+Before we leave this chapter on classes, it is worth considering Kōtuku's contractural approach to OO and how that should impact on your class designs.  It is extremely common for classes to use concepts that are generic by nature, for instance a UI widget will typically express an *X*, *Y*, *Width* and *Height*.  A class that loads data may specify a *Path*.  Bit-options may be expressed as *Flags*.  As you spend more time using Kōtuku classes, you will discover that not only does the naming schedule for fields tend to be consistent and predictable, the code rarely differs in these generic areas too.
 
-We do not enforce generic constraints at a field level as this is seen as impractical and can cause issues when deviations are warranted.  We do however strongly encourage observing the terminology and methodologies that are already in place across Parasol's interfaces.  Leveraging existing concepts if you do any work at an API level can save time, with less documentation needing to be written, and also for the client in being able to predict behaviour patterns.  If in doubt, check the source code of something that shares some commonality with what you are trying to achieve.
+We do not enforce generic constraints at a field level as this is seen as impractical and can cause issues when deviations are warranted.  We do however strongly encourage observing the terminology and methodologies that are already in place across Kōtuku's interfaces.  Leveraging existing concepts if you do any work at an API level can save time, with less documentation needing to be written, and also for the client in being able to predict behaviour patterns.  If in doubt, check the source code of something that shares some commonality with what you are trying to achieve.

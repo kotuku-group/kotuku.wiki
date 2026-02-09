@@ -1,6 +1,6 @@
 # Regex Manual
 
-This manual provides comprehensive technical documentation for regular expression support in the Parasol Framework. It covers pattern syntax, behaviour, and all supported features for both Tiri and C++ developers.
+This manual provides comprehensive technical documentation for regular expression support in Kōtuku. It covers pattern syntax, behaviour, and all supported features for both Tiri and C++ developers.
 
 For information on how to use the Regex class and its methods in your code, please refer to the Regex module API documentation.
 
@@ -29,7 +29,7 @@ For information on how to use the Regex class and its methods in your code, plea
 
 ## Introduction
 
-Parasol's regex support is based on the regular expression syntax defined in the [ECMAScript Specification](https://tc39.es/ecma262/multipage/text-processing.html#sec-regexp-regular-expression-objects). The implementation provides full Unicode support with UTF-8 encoding enabled by default.
+Kōtuku's regex support is based on the regular expression syntax defined in the [ECMAScript Specification](https://tc39.es/ecma262/multipage/text-processing.html#sec-regexp-regular-expression-objects). The implementation provides full Unicode support with UTF-8 encoding enabled by default.
 
 Key features include:
 
@@ -693,7 +693,7 @@ pattern = regex.new('(?<!\\d)\\d+(?!\\d)')
 
 ## Unicode Support
 
-Parasol's regex implementation provides full Unicode support with UTF-8 encoding enabled by default.
+Kōtuku's regex implementation provides full Unicode support with UTF-8 encoding enabled by default.
 
 ### Unicode Properties
 
@@ -1031,7 +1031,7 @@ pattern.replace('123 456 789', 'X', regex.REPLACE_FIRST_ONLY)  -- "X 456 789"
 
 ## Regular Expression Features
 
-Parasol's regex implementation is based on the ECMAScript specification and provides the following characteristics:
+Kōtuku's regex implementation is based on the ECMAScript specification and provides the following characteristics:
 
 ### ECMAScript Compliance
 
@@ -1841,7 +1841,7 @@ pattern = regex.new('(a*)+')
 
 ## Summary
 
-This manual has covered the complete regular expression syntax and features supported by the Parasol Framework:
+This manual has covered the complete regular expression syntax and features supported by Kōtuku:
 
 - **Character matching** including Unicode escapes and special characters
 - **Character classes** with ranges, predefined classes, and set operations
@@ -1854,7 +1854,7 @@ This manual has covered the complete regular expression syntax and features supp
 - **Common patterns** for practical applications
 - **Error handling** for debugging pattern issues
 
-For API documentation on the Regex class and its methods, please refer to the Regex module documentation in the Parasol API reference.
+For API documentation on the Regex class and its methods, please refer to the Regex module documentation in the Kōtuku API reference.
 
 ---
 
