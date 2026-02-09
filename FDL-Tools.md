@@ -18,13 +18,13 @@ The idl-c script is located in Parasol's `scripts/dev/` folder.  The following c
 This example from the Core API parses `errors.fdl` as a straight header file with no interface definitions:
 
 ```
-parasol scripts/dev/idl-c src=defs/errors.fdl output=sdk:include/system/errors.h
+origo scripts/dev/idl-c src=defs/errors.fdl output=sdk:include/system/errors.h
 ```
 
 This example parses every function interface for the Core API, and auto-generates C prototypes according to their definitions:
 
 ```
-parasol scripts/dev/idl-c src=defs/core.fdl
+origo scripts/dev/idl-c src=defs/core.fdl
   output-proto=prototypes.h
   output-defs=data_functions.c
   files={ "core.cpp" "lib_objects.cpp" "lib_base64.cpp" "lib_events.cpp" "lib_fields_read.cpp"
@@ -64,7 +64,7 @@ The idl-compile script is located in Parasol's `scripts/dev/` folder.  The follo
 Example:
 
 ```
-parasol scripts/dev/idl-compile src=defs/core.fdl output=idl.h format=c
+origo scripts/dev/idl-compile src=defs/core.fdl output=idl.h format=c
 ```
 
 # CMake Support

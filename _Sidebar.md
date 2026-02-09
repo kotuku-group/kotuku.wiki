@@ -29,7 +29,7 @@
 
 ### Tools
 
-* [Parasol Cmd Tool](https://github.com/parasol-framework/parasol/wiki/Parasol-Cmd-Tool)
+* [Origo](https://github.com/parasol-framework/parasol/wiki/Origo)
 * [Flute / Unit Testing](https://github.com/parasol-framework/parasol/wiki/Unit-Testing)
 
 ### Doc & API Generation

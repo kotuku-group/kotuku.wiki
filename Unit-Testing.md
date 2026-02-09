@@ -8,7 +8,7 @@ the build and release process.
 A typical run of Flute from the terminal can look like this:
 
 ```
-parasol tools/flute.tiri file=src/tiri/tests/test_array.tiri --log-warning
+origo tools/flute.tiri file=src/tiri/tests/test_array.tiri --log-warning
 ```
 
 Usage in CMake is straight-forward using the following template:

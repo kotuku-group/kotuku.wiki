@@ -4,7 +4,7 @@ On Windows you can choose between a Visual Studio (MSVC) build or a GCC build en
 
 If you opt to install the full [Visual Studio C++](https://visualstudio.microsoft.com/vs/features/cplusplus/) suite from Microsoft, it will do most of the heavy lifting for you.  Open the parasol folder from VS and it will auto-detect Parasol's CMake files.  We recommend adding `--parallel` to the cmake "Build command arguments" input box for faster builds.
 
-Once built, VS can run Tiri scripts using the `parasol.exe` program.  The `.vs/launch.vs.json` file manages launch configuration, and a working example is included below.
+Once built, VS can run Tiri scripts using the `origo.exe` program.  The `.vs/launch.vs.json` file manages launch configuration, and a working example is included below.
 
 ```json
 {
@@ -12,7 +12,7 @@ Once built, VS can run Tiri scripts using the `parasol.exe` program.  The `.vs/l
   "configurations": [ {
       "type": "launch",
       "project": "CMakeLists.txt",
-      "projectTarget": "parasol.exe (Install)",
+      "projectTarget": "origo.exe (Install)",
       "name": "Widgets Demo",
       "args": [ "--log-api", "${workspaceRoot}/examples/widgets.tiri" ]
     }

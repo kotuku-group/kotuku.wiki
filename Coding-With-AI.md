@@ -1,6 +1,6 @@
 The Parasol repository is setup for agentic coding, and is readily configured for Claude Code and Codex by default.  You'll find that an `AGENTS.md` file and a `.claude` settings folder are preconfigured for you.  If you're using another agent, check if it supports `AGENTS.md` files, otherwise find a way to use it as the basis for your chat sessions.
 
-If you're coding with the `parasol` executable to write Tiri scripts exclusively, note that you'll need to install Parasol's GitHub repository in order to get the agent to write Tiri code.  This is because the release archives are intended for running code only, and are missing the documentation and configuration information that the agent will need to be effective.
+If you're coding with the `origo` executable to write Tiri scripts exclusively, note that you'll need to install Parasol's GitHub repository in order to get the agent to write Tiri code.  This is because the release archives are intended for running code only, and are missing the documentation and configuration information that the agent will need to be effective.
 
 ## General Coding Tips
 

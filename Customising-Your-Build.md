@@ -100,7 +100,7 @@ The framework's installation layout depends on the `RUN_ANYWHERE` option:
 With `RUN_ANYWHERE=TRUE` (portable builds):
 ```
 CMAKE_INSTALL_PREFIX/
-├── parasol[.exe]          # Main executable
+├── origo[.exe]            # Main executable
 ├── lib/                   # Modules and libraries
 ├── config/                # Configuration, fonts, styles, SSL certs
 │   ├── fonts/
@@ -113,7 +113,7 @@ With `RUN_ANYWHERE=FALSE` (system-wide installation):
 ```
 CMAKE_INSTALL_PREFIX/
 ├── bin/
-│   └── parasol            # Main executable
+│   └── origo              # Main executable
 ├── lib/parasol/           # Modules and libraries
 └── share/parasol/         # Shared data
     ├── config/
@@ -143,7 +143,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRUN_ANYWHERE=TRUE -DCMAKE_INSTA
 
 After installation, the framework automatically runs a verification step:
 ```bash
-parasol --log-warning --gfx-driver=headless --verify
+origo --log-warning --gfx-driver=headless --verify
 ```
 
 This rebuilds the class database (`config/classes.bin`) and verifies that all modules load correctly.  If this step fails, check that all dependencies are satisfied and modules are in the correct locations.

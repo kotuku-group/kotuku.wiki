@@ -1,11 +1,11 @@
-Parasol's main executable is located in the root folder of our distribution as `parasol`.   This tool allows you to run Tiri scripts with the `.tiri` extension.
+The main executable is located in the root folder of our distribution as `origo`.   This tool allows you to run Tiri scripts with the `.tiri` extension.
 
 Run the tool with `--help` to see the available options and confirm that the install worked correctly.  At the time of writing, this looks as follows:
 
 ```
 This command-line program can execute Tiri scripts and PARC files developed for the Parasol framework.
 
-   parasol [args] [script.ext] arg1 arg2=value arg3 ...
+   origo [args] [script.ext] arg1 arg2=value arg3 ...
 
 The following parameters can be used when executing script files:
 
@@ -27,7 +27,7 @@ The `--jit-options` parameter accepts a comma-separated list of development opti
 
 **Usage:**
 ```
-parasol --jit-options trace-tokens,dump-bytecode script.tiri
+origo --jit-options trace-tokens,dump-bytecode script.tiri
 ```
 
 ### Available Options
@@ -47,7 +47,7 @@ parasol --jit-options trace-tokens,dump-bytecode script.tiri
 Example scripts are provided in the `examples` folder of this distribution.  We recommend starting with the widget example as follows, where `install-path` and `source-path` are replaced appropriately:
 
 ```
-[install-path]/parasol --log-error [source-path]/examples/widgets.tiri
+[install-path]/origo --log-error [source-path]/examples/widgets.tiri
 ```
 
 > [!TIP]
@@ -55,4 +55,4 @@ Example scripts are provided in the `examples` folder of this distribution.  We 
 
 ## Auto Execution
 
-If `parasol` is run without command-line arguments, it will check for the presence of a `package.zip` file in its folder, mount it as a filesystem named `package:` and then attempt to execute `package:main.tiri`.  This behaviour makes it possible for you to distribute your scripts as portable projects with minimal effort.  The `parasol` executable should be renamed to the name of your project so that your end users will associate the executable with your application.
+If `origo` is run without command-line arguments, it will check for the presence of a `package.zip` file in its folder, mount it as a filesystem named `package:` and then attempt to execute `package:main.tiri`.  This behaviour makes it possible for you to distribute your scripts as portable projects with minimal effort.  The `origo` executable should be renamed to the name of your project so that your end users will associate the executable with your application.

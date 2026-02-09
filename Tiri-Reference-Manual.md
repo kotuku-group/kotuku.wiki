@@ -135,17 +135,17 @@ For general information on the syntax provided by Lua, please read the following
 
 ## Usage
 
-To run a Tiri script, use the parasol executable:
+To run a Tiri script, use the Origo executable:
 
-`parasol myfile.tiri`
+`origo myfile.tiri`
 
 Named arguments can be passed to the Tiri script by following the script location with a series of variable values:
 
-`parasol myfile.tiri name='John' surname=Bloggs`
+`origo myfile.tiri name='John' surname=Bloggs`
 
 To debug a Tiri script, use the `--log-api` parameter.
 
-For further information on available options, execute parasol with the `--help` parameter.
+For further information on available options, execute Origo with the `--help` parameter.
 
 ### File Recognition
 
