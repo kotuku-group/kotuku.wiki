@@ -88,8 +88,6 @@ The following table lists the base types that are recognised for declaring input
 
 Further to the above, if a typed parameter is a pointer that receives a result, prefix the type with `&`.  For instance, the C type `LONG *` can be represented as `&int`.  If the result is an allocated resource pointer that can be terminated with `FreeResource()`, use `!` instead of `&`.  This will allow the resource to be terminated by Tiri so that it cannot be leaked.
 
-####
-
 ### Results
 
 If the function returns an `ERR` code, you are expected to list the returnable codes in a `-RESULT-` section as in the following example:

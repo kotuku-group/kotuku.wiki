@@ -129,25 +129,21 @@ print(io.type(file))    -- "closed file"
 print(io.type('hello')) -- nil
 ```
 
-### io.tmpfile()
+### io.tempFile()
 
-`file = io.tmpfile()`
+`file = io.tempFile()`
 
 Creates a temporary in-memory buffer file opened for both reading and writing.  The buffer is backed by system memory,
 allowing the OS to use swap space for large files.  The file is automatically freed when the handle is garbage collected
 or explicitly closed.
 
 ```lua
-tmp = io.tmpfile()
+tmp = io.tempFile()
 tmp:write('temporary data')
 tmp:seek('set', 0)
 print(tmp:read('*a'))   -- "temporary data"
 tmp:close()
 ```
-
-### io.popen()
-
-`io.popen()` is not currently supported.  Calling this function will throw an exception.
 
 ### io.readAll()
 
