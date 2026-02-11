@@ -678,4 +678,3 @@ Use defer to write cleaner, safer code with deterministic resource management.
 
 **See Also:**
 - [Tiri Reference Manual](Tiri-Reference-Manual.md) - Complete Tiri language reference
-- [Tiri Common API](Tiri-Common-API.md) - File and resource handling utilities
