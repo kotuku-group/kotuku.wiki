@@ -6,8 +6,8 @@
 
 ### Technical Manuals
 
-* [Kōtuku Objects](https://github.com/parasol-framework/kotuku/wiki/Kōtuku-Objects)
-* [Kōtuku In Depth](https://github.com/parasol-framework/kotuku/wiki/Kōtuku-In-Depth)
+* [Kōtuku Objects](https://github.com/parasol-framework/kotuku/wiki/Kotuku-Objects)
+* [Kōtuku In Depth](https://github.com/parasol-framework/kotuku/wiki/Kotuku-In-Depth)
 * [Coding With AI](https://github.com/parasol-framework/kotuku/wiki/Coding-With-AI)
 
 ### Tiri Guides
