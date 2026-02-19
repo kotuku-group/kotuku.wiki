@@ -2782,7 +2782,7 @@ function testSignals()
    -- Note that the thread code is parsed as a string and can't see any variables without a call to obj.find().
    -- The termination handler on the other hand has access to signal the objects directly.
 
-   thread.script([[
+   async.script([[
       msg('Thread is now in session.')
    ]],
    function()
@@ -3061,18 +3061,18 @@ Unescape XML entities (`&lt;`, `&gt;`, `&amp;`, `&quot;`, `&apos;`) in `str`, re
 
 ---
 
-## Thread Interface
+## Async Interface
 
 Tiri supports a simplified threading model so as to minimise the potential problems occurring from their use.  The functionality is as follows:
 
-### thread.script(Statement, Callback)
+### async.script(Statement, Callback)
 
 The `script()` method compiles a statement string and executes it in a separate script state.  The code may not directly share variables with its creator, but it can find existing objects and interact with them by calling `obj.find()`.
 
 The `Callback` parameter is a function that will be executed once the threaded script has returned.  It executes in the space of the caller and not the thread itself, which means it can access local variables safely.
 
 ```
-thread.script([[
+async.script([[
    print('Thread is now in session.')
 ]],
 function()
@@ -3080,9 +3080,9 @@ function()
 end)
 ```
 
-### thread.action|method(Object, Action, Callback, Key, Args...)
+### async.action|method(Object, Action, Callback, Key, Args...)
 
-The `thread.action()` and `thread.method()` interfaces provide a convenient means of executing an object function in a separate thread.  There is some overhead in executing a new thread, but this strategy becomes highly effective when used to perform lengthy processes such as the loading and parsing of data.
+The `async.action()` and `async.method()` interfaces provide a convenient means of executing an object function in a separate thread.  There is some overhead in executing a new thread, but this strategy becomes highly effective when used to perform lengthy processes such as the loading and parsing of data.
 
 Here's an example that reads the first 1Kb of data from a file and prints the content:
 
@@ -3093,7 +3093,7 @@ function on_complete(Action, File, Error, Buffer)
 end
 
 str_buffer = string.rep(1024)
-thread.action(file, AC_Read, on_complete, str_buffer, str_buffer)
+async.action(file, AC_Read, on_complete, str_buffer, str_buffer)
 processing.sleep()
 ```
 
