@@ -3,7 +3,7 @@
 Your Linux system may require a few package dependencies to be installed if a complete build of Kōtuku is desired.  For an Apt based system such as Debian or Ubuntu, execute the following:
 
 ```
-sudo apt-get install libasound2-dev libxrandr-dev libxxf86dga-dev cmake g++ xsltproc
+sudo apt-get install libasound2-dev libxrandr-dev libxxf86dga-dev cmake g++ xsltproc nasm
 ```
 
 The following will configure the build process for a standard install to `/usr` that will be available to all users:
@@ -15,7 +15,7 @@ cmake -S . -B release -DCMAKE_BUILD_TYPE=Release
 The full build and install process can then be performed with:
 
 ```
-cmake --build release -j 8 -- -O
+cmake --build release --parallel -- -O
 sudo cmake --install release
 ```
 

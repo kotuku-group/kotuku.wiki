@@ -206,6 +206,26 @@ result = (a & b) >> 1
 result = a & 0xFF
 ```
 
+### Flag Testing Operator
+
+The `has` operator tests whether a bitwise flag is set:
+
+- `a has b` is equivalent to `a & b != 0`
+
+The result is always a boolean.  Both operands must be numeric.
+
+Examples:
+
+```lua
+permissions = PERMIT_READ | PERMIT_WRITE
+
+if permissions has PERMIT_READ then
+   print('Readable')
+end
+```
+
+When both operands are constants, the expression is folded at compile time.
+
 ### Bitshift Operators
 
 Tiri adds infix bitshift operators for convenience:

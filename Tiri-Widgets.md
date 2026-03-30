@@ -244,6 +244,7 @@ Valid options are:
 |bottom|Viewport on the bottom (B) side.|
 |minA/B|Minimum pixel size of the A or B side.|
 |maxA/B|Maximum pixel size of the A or B side.|
+|offsetA/B|Adjust the coverage of the divider by insetting from the A and B sides respectively.|
 |fixedSize|Set if the divider position should remain fixed when the window is resized (default is proportional).|
 |style|Set to `none`, `default` or `alt` for an alternative divider style.|
 
@@ -725,7 +726,6 @@ Valid options are:
 |:-|:-|
 |aspectRatio|If `true`, enforces the aspect ratio defined by the `minWidth` and `minHeight` values.|
 |client|Readable, defines the client boundaries around the frame.|
-|close|Enables the close widget if `true` (default).|
 |events|A table of event triggers.  Supported events are `show`, `focus`, `lostFocus`, `close`, `minimise` and `maximise`.|
 |focus|If `false`, the window does not automatically receive the focus when displayed.|
 |icon|An icon to display in the titlebar.|
@@ -739,7 +739,7 @@ Valid options are:
 |moveToBack|Enables the move-to-back widget if `true` (default).|
 |orientation|Set to `portrait` or `landspace` to indicate orientation when fullscreen.|
 |popOver|Keep the window in front of this surface.|
-|quit|If `true`, sends a quit message to the client application when the window closes.|
+|quit|If `true` (default), sends a quit message to the client application when the window closes.  Use `false` to explicitly disable.|
 |stickToFront|If `true`, keep the window at the front of the display at all times.|
 |target|Optional reference to a viewport or surface that will contain the window.|
 |title|A label to display in the window titlebar.|
