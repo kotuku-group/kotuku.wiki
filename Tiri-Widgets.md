@@ -50,7 +50,7 @@ The first event argument is normally the widget itself.  The remaining arguments
 
 # Widget Interfaces
 
-## button
+## Button
 
 `gui.button({ Options... })`
 
@@ -75,7 +75,7 @@ Supported methods:
 |:disable()|Disable user interactivity.|
 |:enable()|Enable user interactivity.|
 
-## checkbox
+## Checkbox
 
 `gui.checkbox({ Options... })`
 
@@ -101,7 +101,7 @@ Supported methods:
 |:disable()|Disable user interactivity.|
 |:enable()|Enable user interactivity.|
 
-## colourdialog
+## Colour Dialog
 
 `gui.dialog.colour({ Options... })`
 
@@ -120,7 +120,7 @@ Valid options are:
 |colour|The default colour, accepts a CSS compatible colour string.|
 |title|Give the window a title other than the default.|
 
-## combobox
+## Combobox
 
 `gui.combobox({ Options... })`
 
@@ -150,7 +150,7 @@ Supported methods:
 |:disable()|Disable user interactivity.|
 |:enable()|Enable user interactivity.|
 
-## dialog
+## Dialog
 
 `gui.dialog.message({ Options... })`
 
@@ -219,7 +219,7 @@ gui.dialog.message({
 })
 ```
 
-## divider
+## Divider
 
 `gui.divider({ Options... })`
 
@@ -247,7 +247,7 @@ Valid options are:
 |fixedSize|Set if the divider position should remain fixed when the window is resized (default is proportional).|
 |style|Set to `none`, `default` or `alt` for an alternative divider style.|
 
-## filedialog
+## File Dialog
 
 `gui.dialog.file({ Options... })`
 
@@ -274,7 +274,7 @@ Valid options are:
 |warnExists|If `true`, confirm with the user if the selected file should be overwritten.|
 |feedback|Refers to a function that will receive the user's response to the dialog.  Use the format `function(Dialog, Path, Files)`.  `Path` is the selected folder path.  `Files` is an array of selected file entries, or `nil` if the dialog is cancelled.  When `allowNew` is enabled, the filename entered by the user is returned through `Files`.|
 
-## fileview
+## File View
 
 `gui.fileview(View, { Options... })`
 
@@ -343,7 +343,7 @@ Available methods are:
 |selectionFile()|Returns the currently selected file or folder (fully-qualified).|
 |viewFiles()|Run the default view command for all currently selected files.|
 
-## fontdialog
+## Font Dialog
 
 `gui.dialog.font({ Options... })`
 
@@ -374,7 +374,7 @@ The dialog state consists of the following readable fields:
 |pointSize|The currently selected point size.|
 |style|The currently selected style.|
 
-## icon
+## Icon
 
 `gui.icon({ Options... })`
 
@@ -406,7 +406,7 @@ Valid options are:
 |text|A string to display in the icon.|
 |events|A table of event triggers.  Supported events are `activate` and `show`, in the format `function(Icon, { Parameters... })`.  When the `activate` event is called, A `name` key will be defined that can be one of `click`, `dblclick` and `altclick` (e.g. right mouse button).|
 
-## input
+## Input
 
 `gui.input({ Options... })`
 
@@ -441,7 +441,7 @@ Supported methods:
 |:enable()|Enable user interactivity.|
 |:setText(Text)|Replace the current input text.|
 
-## menu
+## Menu
 
 `gui.menu({ Options... })`
 
@@ -485,7 +485,7 @@ The key-values for the `config` option are as follows:
 
 Custom key values are permitted in the config items and will be ignored by the menu interface.  It is recommended that they are prefixed with `c_` to differentiate them from reserved key values.
 
-## menubar
+## Menubar
 
 `gui.menubar({ Options... })`
 
@@ -538,7 +538,7 @@ Supported menubar methods are:
 |disableItem(ID)|Disable the item identified by `ID`.|
 |enableItem(ID)|Enable the item identified by `ID`.|
 
-## scrollbar
+## Scrollbar
 
 `gui.scrollbar({ Options... })`
 
@@ -582,7 +582,7 @@ The scrollbar state consists of the following readable fields:
 |hbar|Direct reference to the horizontal bar viewport.|
 |vbar|Direct reference to the vertical bar viewport.|
 
-## slider
+## Slider
 
 `gui.slider({ Options... })`
 
@@ -637,7 +637,7 @@ The slider state consists of the following readable fields:
 |value|The current value of the slider.|
 |viewport|The viewport representing the widget interface.|
 
-## toolbar
+## Toolbar
 
 `gui.toolbar({ Options... })`
 
@@ -701,7 +701,7 @@ The returned toolbar interface includes the following read-only key-values:
 |:-|:-|
 |viewport|The viewport representing the widget interface.|
 
-## tooltip
+## Tooltip
 
 `gui.tooltip({ Options... })`
 
@@ -716,7 +716,7 @@ Valid options are:
 
 The surface representing the tooltip will be readable from the `surface` field.  Early termination of the tooltip is possible by calling the `free()` method.
 
-## window
+## Window
 
 `gui.window({ Options... })`
 
@@ -850,7 +850,7 @@ Available methods are:
 |sort(Attrib, Ascending)|Sort items by `Attrib`, which _must_ appear in all items.|
 |invertSelection()|Invert the selection of all items in the view.|
 
-## columnview
+## Column View
 
 `gui.columnView({ Options... })`
 
@@ -889,7 +889,7 @@ Methods specific to the `columnview` interface are:
 |:setColumns(Columns)|Redefines the list of columns that will be displayed.|
 |:sortColumn(Column, Ascending)|Sort all items by the given `Column`, which can be an index number or column name.|
 
-## listview
+## List View
 
 `gui.listView({ Options... })`
 
