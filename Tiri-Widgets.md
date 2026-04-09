@@ -29,7 +29,7 @@ If you require deeper insight on how a certain aspect of a widget works, don't h
 
 ## Events
 
-Many widgets support event triggers through an optional `event` setting.  This can be leveraged to receive notification of events such as user hovering and focus changes.  Here's an example that would work for almost any widget:
+Many widgets support event triggers through an optional `events` setting.  This can be leveraged to receive notification of events such as user hovering and focus changes.  Here's an example that would work for many widgets:
 
 ```
 events = {
@@ -42,7 +42,7 @@ events = {
 }
 ```
 
-Events are standardised, and follow the function protoype `function(Widget, { Event })` where `Event` contains key values relating to what occurred, if applicable.  Standardisation means you are free to use the same function across many different widget types if desired.
+The first event argument is normally the widget itself.  The remaining arguments are widget-specific.  For example, some widgets send an event table, while others send a string or numeric value.  Check the relevant widget section if the callback shape matters for your usage.
 
 # Index
 
@@ -116,9 +116,8 @@ Valid options are:
 |popOver|Place the dialog window over the referenced surface.|
 |target|Open the dialog window within the referenced viewport.|
 |modal|Set to `true` if the dialog box needs to be modal (prevents interaction with other windows).|
-|path|The initial selection path.|
-|feedback|A callback to receive the user's response to the dialog, using the prototype `function(Colour)`.  The Colour will refer to the user's selected colour in RGB string format, e.g. `128,255,64`.  In the event that the dialog is cancelled, the `Colour` is set to `nil`.|
-|colour|The default colour in `R,G,B` format.|
+|feedback|A callback to receive the user's response to the dialog, using the prototype `function(Colour)`.  `Colour` is a GUI RGB table.  If the dialog is cancelled, `Colour` is set to `nil`.|
+|colour|The default colour, accepts a CSS compatible colour string.|
 |title|Give the window a title other than the default.|
 
 ## combobox
@@ -270,11 +269,10 @@ Valid options are:
 |filterList|A list of allowed items for the `fileview` filter, e.g. `{ { name='JPEG Images', ext={ '.jpg', '.jpeg' }, selected=true } }`.  The `ext` can be a string or list of strings.  The selection of more than one item is permitted.|
 |icon|The icon to use for the dialog window.|
 |path|The initial selection path.|
-|selectFolder|Set to `true` if folders can be selected.|
 |multiSelect|Set to `true` if more than one item can be selected.|
-|userInput|Set to `true` if the user can enter custom text.|
+|allowNew|If `true`, show a filename input box so the dialog can be used for save-style workflows.|
 |warnExists|If `true`, confirm with the user if the selected file should be overwritten.|
-|feedback|Refers to a function that will receive the user's response to the dialog.  Use the format `function(Dialog, Files)`.  `Files` refers to an array of the selected file names (full path is not included, refer to `currentPath` for the folder).  If the dialog is cancelled, `Files` will be set to `nil`.|
+|feedback|Refers to a function that will receive the user's response to the dialog.  Use the format `function(Dialog, Path, Files)`.  `Path` is the selected folder path.  `Files` is an array of selected file entries, or `nil` if the dialog is cancelled.  When `allowNew` is enabled, the filename entered by the user is returned through `Files`.|
 
 ## fileview
 
@@ -347,7 +345,7 @@ Available methods are:
 
 ## fontdialog
 
-`gui.dialog.fontdialog({ Options... })`
+`gui.dialog.font({ Options... })`
 
 The font dialog interface provides a standardised way of asking the user to select a font, and/or choosing font style information.  If the dialog box is modal, the call will not return until the user has responded to the dialog.
 
@@ -355,14 +353,13 @@ Valid options are:
 
 |Option|Description|
 |:-|:-|
-|colour|Preset the font colour.  The default is black.|
+|colour|Preset the font colour.|
 |example|Overrides the example text normally printed in the dialog.|
 |face|Preset the font's face and additional details, using the format `Face:Size:Style:Colour`.  Defaults to `Noto Sans`.|
 |feedback|Refers to a function that will receive the user's response to the dialog.  Must be in the format `function(Dialog, Accepted)`.  `Accepted` is `true` if the user did not cancel the dialog.  The receiver can query the `Dialog` state to get the user's selection details.|
 |pointSize|Preset the size of the font, measured in points.|
 |popOver|Place the dialog window over the referenced surface.|
 |modal|Set to `true` if the dialog box needs to be modal (prevents interaction with other windows).|
-|path|The initial selection path.|
 |style|Preset the font's style, e.g. `Bold Italic`.  The default is `Regular`.|
 |target|Open the dialog window within the referenced surface.|
 |title|Set a custom title for the dialog window.|
@@ -371,7 +368,7 @@ The dialog state consists of the following readable fields:
 
 |Field|Description|
 |:-|:-|
-|colour|The font colour, expressed as an rgba table.|
+|colour|The font colour, expressed as an RGBA table.|
 |compactFace|Defined when the user selects a font, this string is in the format `Face:Size:Style:Colour`.|
 |face|The currently selected font face.|
 |pointSize|The currently selected point size.|
@@ -408,7 +405,6 @@ Valid options are:
 |size|The preferred size of the icon, in pixels.|
 |text|A string to display in the icon.|
 |events|A table of event triggers.  Supported events are `activate` and `show`, in the format `function(Icon, { Parameters... })`.  When the `activate` event is called, A `name` key will be defined that can be one of `click`, `dblclick` and `altclick` (e.g. right mouse button).|
-|theme|Set to `light` or `dark` for an appropriately coloured icon.|
 
 ## input
 
@@ -423,8 +419,9 @@ Valid options are:
 |bkgd|Overrides the default fill instruction for the background.|
 |events|A table of event triggers.  Supported events are `activate`, `show`, `cursorEntry`, `cursorExit`, `disable`, `enable`, `focus`, `lostFocus` and `keypress`.|
 |flushEdges|Set to `true` if the box needs to be squared off for flush edges.|
-|inputMask|Restrict input with a pattern that is compliant with Lua 5.1's `string.find()`.|
+|inputMask|Restrict input with a regular expression.|
 |label|A text label for the widget.|
+|shadowLabel|Optional placeholder text shown while the input is empty.|
 |secret|Set to `true` if the input box needs to hide a secret phrase from view.|
 |selected|Set to `true` if the input text should be pre-selected for the user.|
 |target|Required.  Refers to a viewport that will contain the widget.|
@@ -442,6 +439,7 @@ Supported methods:
 |:-|:-|
 |:disable()|Disable user interactivity.|
 |:enable()|Enable user interactivity.|
+|:setText(Text)|Replace the current input text.|
 
 ## menu
 
@@ -673,7 +671,11 @@ Valid options are:
 |groupMargin|The amount of margin space assigned to groups.|
 |iconSize|Optional.  The preferred size of the toolbar icons, in pixels.  This determines the overall size of the toolbar.|
 |orientation|Defaults to `horizontal` (left to right item arrangement).  Set to `vertical` for top to bottom.|
-|theme|Set to `light` or `dark` for appropriately coloured icons.|
+|iconTheme|Override the icon theme used for toolbar items.|
+|iconHighlight|Override the icon theme used for highlighted toolbar items.|
+|hoverFill|Override the background used when hovering toolbar items.|
+|selectFill|Override the background used for selected toolbar items.|
+|groupBorder|Override the stroke used around toolbar groups.|
 |x, y|The x and y coordinates of the toolbar.|
 |xOffset|Optional x offset.  If not defined then the toolbar width is calculated based on the number of items.|
 
@@ -730,7 +732,7 @@ Valid options are:
 |focus|If `false`, the window does not automatically receive the focus when displayed.|
 |icon|An icon to display in the titlebar.|
 |insideWidth, insideHeight|Alternative to width and height; defines the internal size of the window.|
-|invertPalette|If `true` the palette scheme will be inverted.  Thus if the current scheme is light, the window will adopt a dark background.|
+|theme|Sets the theme to apply to the window scene.  If not specified, the current global GUI theme is used.|
 |maximise|Enables the maximise widget if `true` (default).|
 |menubar|Optional configuration for a menubar.|
 |minWidth, minHeight|The minimum acceptable width and height of the client area.|
@@ -784,7 +786,7 @@ The `id`, `group`, `name` and `icon` keys are standard.  The rest are considered
 |group|The name of a common group to which the item belongs, e.g. `file` or `folder`.|
 |name|The name of the item; this will be displayed as the item's name in the view.|
 |icon|An icon to display with the item, in the format `folder/icon`.|
-|colour|An rgba table that declares the colour to use when printing the item's name.|
+|colour|An RGB/RGBA colour table that declares the colour to use when printing the item's name.|
 
 Common initialisation options for all views are:
 
@@ -889,7 +891,7 @@ Methods specific to the `columnview` interface are:
 
 ## listview
 
-`gui.listview({ Options... })`
+`gui.listView({ Options... })`
 
 The following initialisation options are specific to this interface:
 
