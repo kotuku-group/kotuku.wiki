@@ -13,7 +13,7 @@
 
 ### Layout Elements
 
-[a](#link) | [advance](#advance) | [body](#body) | [br](#br) | [div](#div) | [footer](#footer) | [header](#footer) | [image](#image) | [li](#li) | [link](#link) | [list](#list) | [p](#p) | [page](#page) | [svg](#svg) | [use](#use)
+[a](#link) | [advance](#advance) | [body](#body) | [br](#br) | [div](#div) | [footer](#footer) | [header](#header) | [image](#image) | [li](#li) | [link](#link) | [list](#list) | [p](#p) | [page](#page) | [svg](#svg) | [use](#use)
 
 ### Programming Elements
 
@@ -47,8 +47,6 @@ Skips to the end of the current [`repeat`](#repeat) or [`while`](#while) loop, t
 
 Pair with the [`if`](#if) element to execute a branch if former [`if`](#if) and [`elseif`](#elseif) branches haven't executed.
 
-The `else` element can paired with the [`if`](#if) element to execute a branch when former [`if`](#if) and [`elseif`](#elseif) branches haven't executed.
-
 If not declared in series with a previous [`if`](#if) statement, the element is ignored by the parser.
 
 ## elseif
@@ -58,14 +56,14 @@ Pair with the [`if`](#if) element to evaluate a statement and execute a branch -
 |Attrib|Type|Description|
 |:-|:-|:-|
 |exists|object|Tests if the referenced object still exists and executes the branch if it does.|
-|isnull|string|Tests if the value is null.  The test will pass if the value is `0`, an empty string, or only containing whitespace.|
+|isnull|string|Tests if the value is null.  The test will pass if the value is empty or `0`.|
 |not|boolean|Reverses the result of the conditional test.|
-|notnull|string|Tests if the value is not null.  The test will pass if the value is a number other than `0` or has content (whitespace does not count as content).|
+|notnull|string|Tests if the value is not null.  The test will pass if the value is neither empty nor `0`.|
 |statement|string|Tests the conditional statement and executes the branch if it evaluates to `true`.|
 
 The `elseif` element is paired with the [`if`](#if) element to evaluate a conditional and execute its branch - but only if former [`if`](#if) and `elseif` branches haven't executed.
 
-Only one of the `statement`, `exists`, `isnull` and `notnull` attributes may be used for conditional testing.  The `not` attribute can be combined with any of these to reverse the conditional result.
+Only one of the `statement`, `exists`, `isnull`/`null`, and `notnull` attributes should be used for conditional testing.  The `null` attribute is accepted as a synonym for `isnull`.  The `not` attribute can be combined with any of these to reverse the conditional result.
 
 Please refer to the [`if`](#if) element for further documentation.
 
@@ -76,14 +74,14 @@ Evaluates a simple conditional statement and executes the encapsulated code if t
 |Attrib|Type|Description|
 |:-|:-|:-|
 |exists|object|Tests if the referenced object still exists and executes the branch if it does.|
-|isnull|string|Tests if the value is null.  The test will pass if the value is `0`, an empty string, or only containing whitespace.|
+|isnull|string|Tests if the value is null.  The test will pass if the value is empty or `0`.|
 |not|boolean|Reverses the result of the conditional test.|
-|notnull|string|Tests if the value is not null.  The test will pass if the value is a number other than `0` or has content (whitespace does not count as content).|
+|notnull|string|Tests if the value is not null.  The test will pass if the value is neither empty nor `0`.|
 |statement|string|Tests the conditional statement and executes the branch if it evaluates to `true`.|
 
 The if element is used to evaluate conditional statements and then act on the result.  It can be paired with the [`elseif`](#elseif) and [`else`](#else) elements to create complex decision making trees during document processing.
 
-Only one of the `statement`, `exists`, `isnull` and `notnull` attributes may be used for conditional testing.  The `not` attribute can be combined with any of these to reverse the conditional result.
+Only one of the `statement`, `exists`, `isnull`/`null`, and `notnull` attributes should be used for conditional testing.  The `null` attribute is accepted as a synonym for `isnull`.  The `not` attribute can be combined with any of these to reverse the conditional result.
 
 The following example illustrates the construction of a complete if statement and alternative branches:
 
@@ -108,16 +106,18 @@ Repeats a section of code for a specific number of times.
 |Attrib|Type|Description|
 |:-|:-|:-|
 |count|integer|Defines a fixed number of times for the repeat loop to execute.  Overrides the `end` attribute.|
-|end|integer|Defines a non-inclusive end-point at which the repeat loop must stop.  Ignored if the `count` attribute has been set.|
+|end|integer|Defines an inclusive end-point for the loop.  Ignored if the `count` attribute has been set.|
 |index|string|Declares the name of a global variable that will store the repeat loop's index while it is processed.|
 |start|integer|A starting value for the repeat loop may be set with this attribute.  The default is `0`.|
-|step|integer|Sets a stepping value other than the default of `1`.  This is added to the starting index until the loop is satisfied.  Can be negative for reversing the loop.|
+|step|integer|Sets a stepping value other than the default.|
 
-The repeat element is used to repeatedly execute sections of document code for a fixed number of times.  It is useful for data processing and compacting repeated areas of document content.  At a minimum, the `count` or `end` attributes must be defined so that the required number of executions is known to the parser.  A poorly defined repeat loop will be ignored by the parser.
+The repeat element is used to repeatedly execute sections of document code for a fixed number of times.  It is useful for data processing and compacting repeated areas of document content.  At a minimum, the `count` or `end` attributes must be defined so that the required number of executions is known to the parser.
 
-During execution, the parser will store an incrementing index for each pass and this can be accessed with references to `[%index]`.  Sometimes this can cause referencing problems if the loop is nested within other `repeat` or `while` loops.  To resolve this, set the `index` attribute with a name and the index value will now be stored in a named global variable, accessible as `[@your_index_name]`.
+During execution, the parser stores the current loop index in `[%index]`.  If the loop is nested within other `repeat` or `while` loops, set the `index` attribute with a name and the current value will also be written to the named global variable, accessible as `[@your_index_name]`.
 
 A loop can be broken at any time with the [`break`](#break) element, and specific iterations can be skipped with [`continue`](#continue).
+
+The current implementation only executes while the effective start value is less than the effective end value.  Descending loops are therefore not supported, even if a negative `step` is supplied.
 
 This simple example prints the numbers 0 through 9 to the debug log:
 
@@ -132,31 +132,31 @@ This simple example prints the numbers 0 through 9 to the debug log:
 |Attrib|Type|Description|
 |:-|:-|:-|
 |exists|object|Tests if the object referenced in the value still exists.|
-|index|string|Declares the name of a global variable that will store the repeat loop's index while it is processed.|
-|isnull|string|Tests if the value is null.  The test will pass if the value is `0`, an empty string, or only containing whitespace.|
+|isnull|string|Tests if the value is null.  The test will pass if the value is empty or `0`.|
 |not|boolean|Reverses the result of the conditional test.|
-|notnull|string|Tests if the value is not null.  The test will pass if the value is a number other than `0` or has content (whitespace does not count as content).|
-|statement|integer|Tests a conditional statement that must evaluate to `true`, or the loop is broken.|
+|notnull|string|Tests if the value is not null.  The test will pass if the value is neither empty nor `0`.|
+|statement|string|Tests a conditional statement that must evaluate to `true`, or the loop is broken.|
 
 The `while` element is used to repeatedly execute sections of document code for as long as a conditional statement is satisfied.  When the statement is no longer `true`, the loop will be broken.
 
-During execution, the parser will store an incrementing index for each pass and this can be accessed with references to `[%index]`.  Sometimes this can cause referencing problems if the loop is nested within other `repeat` or `while` loops.  To resolve this, set the `index` attribute with a name and the index value will now be stored in a named global variable, accessible as `[@your_index_name]`.
+During execution, the parser stores an incrementing loop index in `[%index]`, starting from `0` for the first pass.  Unlike [`repeat`](#repeat), the `while` element does not support a named `index` attribute.
 
-A while loop can be broken at any time with the `break` element, and portions of the code can be skipped by using `continue`.
+A while loop can be broken at any time with the [`break`](#break) element, and portions of the code can be skipped by using [`continue`](#continue).  The `null` attribute is accepted as a synonym for `isnull`.
 
 # Data Elements
 
 ## info
 
-|Attrib|Type|Description|
-|:-|:-|:-|
-|author|string|The author(s) of the document.|
-|copyright|string|Copyright and licensing information.|
-|description|string|Custom description for the document|
-|keywords|string|Relevant keywords in CSV format.|
-|title|string|The title of the document (can be displayed in the browser window).|
+The `info` element declares document metadata in child elements.  The following elements are supported:
 
-The `info` element declares meta information about the document, such as the author and copyright details.
+|Element|Description|
+|:-|:-|:-|
+|author|The author(s) of the document.|
+|copyright|Copyright and licensing information.|
+|description|Custom description for the document|
+|keywords|Relevant keywords in CSV format.|
+|title|The title of the document (can be displayed in the browser window).|
+
 <!--
 ## xml
 
@@ -197,32 +197,47 @@ When the parser encounters an advance element, it will move the cursor by the nu
 |font-face|string|Defines the default font face.|
 |font-size|unit|Defines the default font size.|
 |font-fill|painter|Defines the default font fill.|
-|line-height|integer|Defines the default line height.|
 |link|painter|The default fill for hyperlinked text can be defined here.  Applies to URI-based hyperlinks only.|
 |select-fill|painter|The default fill operation to use for a hyperlink when it has been selected (e.g. via tab key).|
 |margins|string|The default size of all four page margins can be defined here.  Specify four unit values in clockwise order, `Left Top Right Bottom`.|
 |v-link|painter|The default fill operation for previously visited hyperlinks.|
-|width|dimension|Declares the width of the page, either as a fixed pixel value, or as a percentage of the available viewing area.  The default is 100% of the viewing area.|
+|width|dimension|Declares the width of the page, either as a fixed pixel value or as a percentage of the available viewing area.  `page-width` is accepted as a synonym.|
 
-The body element defines global page body attributes.
+The body element defines page body attributes and the default text style.
 
-If the body contains user defined content, it will be used as a template through which page content may be displayed.  For instance, one might want to create an appealing graphical frame for the borders of a page and display content within it.  This could be achieved by creating a table in the body and then using an [`inject`](#inject) element in the cell where the [`page`](#page) content is to be displayed.
+If a root-level `body` contains user defined content, it will be used as a template through which page content is displayed.  For instance, one might want to create a graphical frame for the borders of a page and display content within it.  This can be achieved by creating a table in the body and then using an [`inject`](#inject) element in the cell where the [`page`](#page) content is to be displayed.
 
-The body is a root-level element and may not be declared inside a [`page`](#page).
+A `body` element may also appear inside a [`page`](#page) to adjust attributes for that page while it is being processed.  In that form it is not treated as a page wrapper template.
 
 ## div
 
-Use `div` to structure the document in a similar way to paragraphs.  Its main difference is that it avoids the insertion of paragraph start and end points and can be used to alter the attributes of an existing paragraph for a particular section of content.
+Use `div` to structure the document in a similar way to paragraphs.  Its main difference is that it avoids the insertion of paragraph start and end points and can be used to alter the active paragraph style for a particular section of content.
 
 Please refer to [p](#p) for the full list of available attributes.
 
 ## footer
 
-The footer is a special template that will be processed when the parser reaches the end of the [`page`](#page).  The footer is a root-level element that will be applied to all pages in the file.  It can be manually turned off for any given page by using the `nofooter` attribute in the `page` element.
+The footer is a special template that is processed after the current [`page`](#page) content.  The footer is a root-level element that will be applied to all pages in the file.  It can be manually turned off for any given page by using the `no-footer` attribute in the `page` element.
 
 ## header
 
-The header is a special template that will be processed when the parser reaches the end of the [`page`](#page).  The header is a root-level element that will be applied to all pages in the file.  It can be manually turned off for any given page by using the `noheader` attribute in the `page` element.
+The header is a special template that is processed before the current [`page`](#page) content.  The header is a root-level element that will be applied to all pages in the file.  It can be manually turned off for any given page by using the `no-header` attribute in the `page` element.
+
+## image
+
+|Attrib|Type|Description|
+|:-|:-|:-|
+|align|lookup|Set to `left`, `right`, or `center`/`middle` to float the image horizontally.|
+|fill|painter|A painter or pattern reference to render.  `src` is accepted as a synonym.|
+|height|unit|Requested height.  If omitted or set to `0`, the parser auto-sizes the image.|
+|padding|string|Outer padding in clockwise order.|
+|src|painter|A painter or pattern reference to render.|
+|v-align|lookup|For inline images, set to `top`, `center`/`middle`, or `bottom`.|
+|width|unit|Requested width.  If omitted or set to `0`, the parser auto-sizes the image.|
+
+Images are inline by default.  Setting `align` turns the image into a floating object positioned relative to the available page width.  Inline images are treated as part of the text flow, and `v-align` controls their position when the line height exceeds the image height.
+
+The `image` element renders any named painter or pattern reference, not just bitmap images.  In practice it is commonly used with resources loaded in an [`svg`](#svg) section.
 
 ## link
 
@@ -242,7 +257,7 @@ If both the `href` and `on-click` attributes have been defined in the element, t
 
 Parameters can be forwarded to a referenced function by attaching them to the link.  All parameters must be listed inside the element and identified with the `@` prefix.  Parameters will be passed to the function in the order in which they are given.  For example: `<link on-click="function" @arg1="hello" @arg2="world"/>`
 
-It is also possible to set global variables when the hyperlink is activated (normally requires use of the [`set`](#set) element).  To set a global variable, use an underscore as a prefix to the variable name.
+It is also possible to set global variables when the hyperlink is activated.  To set a global variable, use an underscore as a prefix to the variable name.
 
 ## list
 
@@ -259,10 +274,15 @@ The list element defines a grouping of paragraphs that are accompanied with a bu
 
 |Attrib|Type|Description|
 |:-|:-|:-|
-|aggregate|bool|For ordered lists only.  If `true`, parent bullet values are prefixed to this one.|
-|value|string|For custom lists, specify each bullet point's custom string value here.|
+|aggregate|bool|For ordered lists only.  If `true`, parent numbering prefixes are added to this item.|
+|indent|unit|Indent the list item content.|
+|line-height|unit|Declares the line-height multiplier used when the item wraps.|
+|no-wrap|boolean|Deactivates word-wrapping for the item.|
+|trim|boolean|Eliminates any leading whitespace found at the start of the content.|
+|v-align|string|`top`, `center`, `bottom`|
+|value|string|For custom lists, specify the bullet text here.|
 
-The li element is used to declare a new [`list`](#list) item with encapsulated content.  It's behaviour matches that of the [`p`](#p) element and inherits the same attributes.  The key difference is the addition of a bullet point that precedes the item content.
+The `li` element is used to declare a new [`list`](#list) item with encapsulated content.  It behaves like a paragraph with automatic list marker handling, but it does not support the full [`p`](#p) attribute set.
 
 If the element belongs to a custom style `list`, the `value` attribute must be set with customised bullet point text.  If not, the bullet point will remain empty.
 
@@ -277,14 +297,13 @@ If the element belongs to a custom style `list`, the `value` attribute must be s
 |font-style|string|Sets the font style to `bold`, `italic` or `bold italic`.|
 |indent|unit|Indent the paragraph by this amount of whitespace.|
 |kerning|unit|TBA|
-|leading|unit|The leading ratio adjusts the amount of vertical white space that is inserted prior to the paragraph content.  It has precedence over the `v-spacing` value.  If no content precedes the paragraph, the `leading` value is ignored.  This makes the leading ratio ideal for headlines, where no space is desirable at the top of the page, but is needed to clearly separate a headline from preceding content.|
+|leading|unit|The leading ratio adjusts the amount of vertical white space that is inserted prior to the paragraph content.  If no content precedes the paragraph, the `leading` value is ignored.  This makes the leading ratio ideal for headlines, where no space is desirable at the top of the page, but is needed to clearly separate a headline from preceding content.|
 |line-height|unit|Declares the vertical advance from one line to the next when a wordwrap occurs.  Expressed as a multiplier, `1.0` is the default.|
 |no-wrap|boolean|Deactivates word-wrapping.|
 |trim|boolean|Eliminates any leading whitespace found at the start of the content.|
 |v-align|string|`top`, `center`, `bottom`|
-|v-spacing|unit|Adjusts the amount of vertical white space from one paragraph to the next.  The value is expressed as a ratio of the _default_ line height, which is specified in the [`body`](#body) element.  For example, a vspacing value of `1.5` is one and a half times the standard lineheight.  The default vspacing value is `1.0`.|
 
-Paragraphs are used to encapsulate content.  Vertical whitespace is inserted before and after the paragraph to separate content between other paragraphs and visuals.  The amount of whitespace is controlled by the `leading` and `v-spacing` attributes.
+Paragraphs are used to encapsulate content.  Vertical whitespace is controlled primarily by the paragraph's own layout behaviour and the `leading` attribute, which applies to the first line of the paragraph.
 
 If a paragraph is embedded within another paragraph element, a new line is inserted at the start of the opening element.  The amount of whitespace is controlled by the newly declared paragraph.
 
@@ -360,11 +379,11 @@ The `debug` element sends messages to the application log during parsing of the 
 |on-change|function|Function to call whenever content changes.|
 |on-enter|function|Function to call when the user activates the editing area (gains focus).|
 |on-exit|function|Function to call when the user leaves the editing area (lost focus).|
-|select-fill|painter|Use this fill operation when content in the editing area is selected.|
-
-*WORK IN PROGRESS*
+|@... / _...|string|Additional arguments that are stored with the edit definition.|
 
 Defines an area that the user can edit with the text cursor.  For use by editable table cells only.
+
+At present, `edit-fonts`, `edit-images`, `edit-tables`, `edit-all`, and `select-fill` are accepted by the parser but are not applied by the current implementation.
 
 ## focus
 
@@ -387,9 +406,12 @@ Use the `include` element to load external RIPL files into your document.  Bear 
 
 |Attrib|Type|Description|
 |:-|:-|:-|
+|hide|boolean|If present, the indexed content is processed but marked invisible.|
 |name|string|The name of the index.|
 
 Indexes are used to create bookmarks in a page.  These bookmarks can be used for quickly advancing to a specific point on the page via hyperlinks.  Another usage is to mark areas in the document that your scripts need to access for content modification purposes (the `FindIndex()` method is used for this purpose).
+
+If `name` is omitted, the parser will try to derive it from the first immediate text node inside the element.
 
 ## inject
 
@@ -409,6 +431,7 @@ For the insertion of plain text, please use the [`print`](#print) element.
 
 |Attrib|Type|Description|
 |:-|:-|:-|
+|src|string|Load plain text from a file.  This is only available when the document is running in unrestricted mode.|
 |value|string|String value to insert into the document stream.|
 
 The print element is used to inject raw text into the document stream during parsing.  This feature is typically used to create or retrieve dynamically generated content that is not constant.
@@ -426,6 +449,7 @@ For the insertion of RIPL markup, please use the [`parse`](#parse) element.
 |persistent|boolean|Declares that the script is persistent.  In this mode, the script will survive refreshes.|
 |src|string|Allows script code to be loaded from an external file source.|
 |type|string|Declares the type of scripting language that is used for the code.  The default is `Tiri`.|
+|@...|string|Pass key/value pairs into the script before activation.|
 
 By default, scripts are automatically compiled and activated when the parser encounters them in the document.  If the script returns a result string, that result is assumed to be valid XML and is processed by the parser as such.
 
@@ -441,13 +465,13 @@ Please refer to the script programming section of the official RIPL reference gu
 |:-|:-|:-|
 |name|string|The name of the template.|
 
-Templates provide a powerful means of creating customised elements in your documents.  Any sequence of code that you frequently use should be placed into a template to keep your code as clean as possible.  An additional benefit of doing this is that any modifications that you need to make to your code can now be made at a single location, rather than through the entire document.  Templates are commonly used for managing document aesthetics, for instance headlines and other forms of styling are often implemented as templates.  In cases where you might use CSS in HTML, you'll want to use templates in RIPL.
+Templates provide a powerful means of creating customised elements in your documents.  Repetitive code sequences are excellent candidates for templating to write cleaner code.  An additional benefit of doing this is that any modifications that you need to make to your code can now be made at a single location, rather than through the entire document.  Templates are commonly used for managing document aesthetics, for instance headlines and other forms of styling are often implemented as templates.  In cases where you might use CSS in HTML, you'll want to use templates in RIPL.
 
 This template example emulates HTML's H1 element.
 
 ```
 <template name="h1">
-  <p leading="2.0"><font face="Helvete" size="18" fill="#404050" style="bold"><inject/></font>
+  <p leading="2.0"><font face="Noto Sans" size="18pt" fill="#404050" style="bold"><inject/></font>
 </template>
 ```
 
@@ -524,16 +548,14 @@ Declares a table row for containing `cell` elements.  The `row` must be a child 
 |Event|Args|Description|
 |:-|:-|:-|
 |align|string|Defines the position of the table within its page area.  Valid values are `left` (default), `center` and `right`|
-|cell-padding|unit|Defines the spacing (margins) inside each cell.|
+|cell-padding|unit|Defines the spacing (margins) inside each cell.  `margins` is accepted as a synonym.|
 |collapsed|bool|If `true`, all spacing is disabled around the edges of the table.|
 |columns|string|A CSV string of column widths, measured in pixels and/or percentages.  When using percentages, the total of all values must not exceed 100%.  Negative numbers are an error.|
 |fill|painter|The fill operation to apply to the table's background.  If not defined, the table is transparent.|
 |h-spacing|unit|Horizontal spacing between cells.|
-|padding|integer|This attribute is a synonym for the margins attribute.|
 |spacing|unit|Defines `v-spacing` and `h-spacing` with one value.|
 |stroke|painter|A stroke operation to apply when drawing the border of the table.|
 |stroke-width|float|The width of the `stroke`.|
-|thin|boolean|Declares a thin table, which results in any horizontal spacing being removed from the left and right sides of the table.  Cells along the edge will be flush against the table borders.|
 |v-spacing|unit|Vertical spacing between cells.|
 |width, height|unit|Define minimum values for the table's width and height.|
 
@@ -674,6 +696,7 @@ Notice how an `image` is included in the `style` that can then be referenced fro
 |label|string|Gives the widget a text label.|
 |label-pos|string|Set to `left` or `right` to define the side that the `label` will appear on.|
 |name|string|A unique name to identify the widget.|
+|secret|boolean|If `true`, the widget stores its value as secret input.|
 |value|string|Preset the input text to this string value.|
 |width|unit|The minimum width of the widget.|
 
