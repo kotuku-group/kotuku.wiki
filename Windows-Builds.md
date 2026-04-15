@@ -38,6 +38,10 @@ To install a release build to the local folder, run `cmake --install visual-stud
 
 Debug builds are created by switching from `--config Release` to `--config Debug` in the above.
 
+## NASM
+
+The libjpeg-turbo library benefits from the installation of the nasm compiler if it is available (but will still work otherwise).  To install nasm from Powershell, run `winget install NASM.NASM`.
+
 ## GCC (MSYS & MinGW)
 
 **DEPRECATED: Due to reliability issues in the MSYS2 and MinGW build environment, the use of GCC is no longer supported.  The following instructions can be followed if you have no other choice for integrating Kōtuku with another project, but the final binary may contain hidden faults.**
