@@ -347,7 +347,6 @@ Note: The RIPL parser treats [`li`](#li) elements as paragraphs, making the two 
 
 |Attrib|Type|Description|
 |:-|:-|:-|
-|hidden|boolean|Marks the page as hidden.  This will prevent `%nextpage` and `%prevpage` from recognising it.|
 |name|string|A page name should be specified here for identification purposes.|
 |no-footer|boolean|Turns off the default footer if one is specified in the document.|
 |no-header|boolean|Turns off the default header if one is specified in the document.|
