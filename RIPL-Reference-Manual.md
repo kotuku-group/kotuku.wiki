@@ -1,15 +1,17 @@
 
 # Table of Contents
 
+### Pretext
+
+[XQuery Support](#xquery-support)
+
 ### Conditional Elements
 
-[break](#break) | [continue](#continue) | [else](#else) | [elseif](#elseif) | [if](#if) | [repeat](#repeat) | [while](#while)
+[break](#break) | [continue](#continue) | [else](#else) | [elseif](#elseif) | [for-each](#for-each) | [if](#if) | [repeat](#repeat) | [while](#while)
 
 ### Data Elements
 
-[info](#info)
-
-<!-- | [xml](#xml) | [xml-raw](#xml_raw) | [xml-translate](#xml_translate) -->
+[data](#data) | [info](#info)
 
 ### Layout Elements
 
@@ -17,7 +19,7 @@
 
 ### Programming Elements
 
-[call](#call) | [debug](#debug) | [editdef](#editdef) | [focus](#focus) | [include](#include) | [index](#index) | [inject](#inject) | [parse](#parse) | [print](#print) | [script](#script) | [template](#template) | [trigger](#trigger)
+[call](#call) | [debug](#debug) | [editdef](#editdef) | [focus](#focus) | [include](#include) | [index](#index) | [inject](#inject) | [let](#let) | [parse](#parse) | [print](#print) | [script](#script) | [template](#template) | [trigger](#trigger)
 
 ### Table Elements
 
@@ -33,15 +35,54 @@
 
 ---
 
+# Pretext
+
+## XQuery Support
+
+RIPL exposes XQuery functionality in its parser.  The current implementation supports the following surfaces:
+
+- `if`, `elseif`, and `while` use `test="..."`.
+- `data`, `for-each`, `let`, `parse`, and `print` use `select="..."`.
+- Most other attributes may use attribute value templates (AVTs) with `{...}` fragments.  Use `{{` and `}}` to emit literal braces.
+
+Relative paths are evaluated against the active XML context.  Inside [`for-each`](#for-each), `.` and relative paths are rebound to the current selected item.  `$page` always refers to the active source [`page`](#page), and `$doc` refers to the parser-local data tree loaded by [`data`](#data).
+
+The following runtime bindings are available to XQuery expressions and AVTs:
+
+|Binding|Type|Description|
+|:-|:-|:-|
+|`$args`|map|Attributes from the current template call.|
+|`$doc`|node sequence|The current parser-local data tree loaded by [`data`](#data).|
+|`$layout`|map|Layout metrics such as `view-width`, `view-height`, `page-width`, and `page-height`.|
+|`$loop`|map|The active loop frame.  Exposes `index`, `iteration`, `start`, `step`, and, when known, `count` and `end`.|
+|`$meta`|map|Document metadata such as `title`, `author`, `description`, `copyright`, `keywords`, `path`, `line-no`, `current-page`, `next-page`, and `prev-page`.|
+|`$page`|node sequence|The active source [`page`](#page) node.|
+|`$params`|map|Document parameters.|
+|`$state`|map|Lexical bindings created by [`let`](#let).|
+|`$style`|map|The current parser font style: `font-face`, `font-style`, `font-fill`, and `font-size`.|
+|`$vars`|map|Document variables and keys.|
+
+The following helper functions are registered automatically for document-side XQuery:
+
+|Function|Description|
+|:-|:-|
+|`kt:object-exists(Name)`|Returns `true` if a named document-visible object currently exists.|
+|`kt:object-id(Name)`|Returns the matching object's ID as a string.|
+|`kt:self-id()`|Returns the current object ID, or the document ID when no narrower context exists.|
+|`kt:uid()`|Returns a refresh-local generated identifier for the document.|
+|`kt:platform()`|Returns the host platform string.|
+|`kt:field(Object, Field)`|Returns an object field as a string value.|
+|`kt:key(Object, Key)`|Returns an object key-value as a string (via GetKey()).|
+
 # Conditional Elements
 
 ## break
 
-Breaks out of any [`repeat`](#repeat) or [`while`](#while) loop.
+Breaks out of the innermost active [`repeat`](#repeat), [`while`](#while), or [`for-each`](#for-each) loop.
 
 ## continue
 
-Skips to the end of the current [`repeat`](#repeat) or [`while`](#while) loop, then re-evaluates the loop conditions before restarting.
+Skips the remainder of the current iteration of the innermost active [`repeat`](#repeat), [`while`](#while), or [`for-each`](#for-each) loop.
 
 ## else
 
@@ -51,53 +92,53 @@ If not declared in series with a previous [`if`](#if) statement, the element is 
 
 ## elseif
 
-Pair with the [`if`](#if) element to evaluate a statement and execute a branch - but only if former [`if`](#if) and [`elseif`](#elseif) branches haven't executed.
+Pair with the [`if`](#if) element to evaluate an XQuery condition and execute a branch, but only if former [`if`](#if) and [`elseif`](#elseif) branches haven't executed.
 
 |Attrib|Type|Description|
 |:-|:-|:-|
-|exists|object|Tests if the referenced object still exists and executes the branch if it does.|
-|isnull|string|Tests if the value is null.  The test will pass if the value is empty or `0`.|
-|not|boolean|Reverses the result of the conditional test.|
-|notnull|string|Tests if the value is not null.  The test will pass if the value is neither empty nor `0`.|
-|statement|string|Tests the conditional statement and executes the branch if it evaluates to `true`.|
+|test|string|Evaluates an XQuery expression.  The branch executes when the expression's effective boolean value is `true`.|
 
-The `elseif` element is paired with the [`if`](#if) element to evaluate a conditional and execute its branch - but only if former [`if`](#if) and `elseif` branches haven't executed.
-
-Only one of the `statement`, `exists`, `isnull`/`null`, and `notnull` attributes should be used for conditional testing.  The `null` attribute is accepted as a synonym for `isnull`.  The `not` attribute can be combined with any of these to reverse the conditional result.
+The `elseif` element is paired with the [`if`](#if) element to evaluate a conditional and execute its branch, but only if former [`if`](#if) and `elseif` branches haven't executed.
 
 Please refer to the [`if`](#if) element for further documentation.
 
-## if
-
-Evaluates a simple conditional statement and executes the encapsulated code if the statement is `true`.
+## for-each
 
 |Attrib|Type|Description|
 |:-|:-|:-|
-|exists|object|Tests if the referenced object still exists and executes the branch if it does.|
-|isnull|string|Tests if the value is null.  The test will pass if the value is empty or `0`.|
-|not|boolean|Reverses the result of the conditional test.|
-|notnull|string|Tests if the value is not null.  The test will pass if the value is neither empty nor `0`.|
-|statement|string|Tests the conditional statement and executes the branch if it evaluates to `true`.|
+|select|string|Required.  Evaluates an XQuery expression that must resolve to a node sequence.|
 
-The if element is used to evaluate conditional statements and then act on the result.  It can be paired with the [`elseif`](#elseif) and [`else`](#else) elements to create complex decision making trees during document processing.
+The `for-each` element iterates over an XQuery node sequence.  The `select` expression is evaluated once, then the child content is parsed once for each selected node.
 
-Only one of the `statement`, `exists`, `isnull`/`null`, and `notnull` attributes should be used for conditional testing.  The `null` attribute is accepted as a synonym for `isnull`.  The `not` attribute can be combined with any of these to reverse the conditional result.
+Inside the loop body, the current item becomes the active XQuery context item.  This means that `.`, relative paths, and attribute lookups such as `@code` resolve against the current node.  The active loop frame is also exposed through `$loop`, with `index` and `iteration` starting at `0`, and `count` fixed to the total number of selected items.
+
+`for-each` only accepts node sequences.  Atomic sequences are rejected.  Both real XML nodes and constructed nodes are supported.  [`break`](#break) and [`continue`](#continue) apply to the innermost active `for-each`.
+
+## if
+
+Evaluates an XQuery condition and executes the encapsulated code if the expression is `true`.
+
+|Attrib|Type|Description|
+|:-|:-|:-|
+|test|string|Evaluates an XQuery expression.  The branch executes when the expression's effective boolean value is `true`.|
+
+The `if` element is used to evaluate a condition and then act on the result.  It can be paired with the [`elseif`](#elseif) and [`else`](#else) elements to create complex decision trees during document processing.
 
 The following example illustrates the construction of a complete if statement and alternative branches:
 
 ```
-<if statement="[@hello] = World">
-  <debug msg="if statement executed."/>
+<if test="1 lt 2">
+  <debug msg="if branch executed."/>
 </if>
-<elseif statement="[@hello] = Hello">
-  <debug msg="elseif statement executed."/>
+<elseif test="starts-with('warning', 'warn')">
+  <debug msg="elseif branch executed."/>
 </elseif>
 <else>
-  <debug msg="else statement executed."/>
+  <debug msg="else branch executed."/>
 </else>
 ```
 
-Currently, only simple conditional statements can be tested.  Supported conditions are `=`, `>`, `<`, `>=`, `<=`, `!=` and `<>`.  Complex conditionals involving parentheses and the use of `and` and `or` operators is not possible.  Numbers can be tested against each other, as can strings.  If more complex decision making is required in your document, we recommended that you use a script on those occasions.
+Full XQuery expressions are supported here, including functions such as `exists()`, `empty()`, `not()`, `matches()`, and the document helper functions listed in [XQuery Support](#xquery-support).
 
 ## repeat
 
@@ -106,24 +147,24 @@ Repeats a section of code for a specific number of times.
 |Attrib|Type|Description|
 |:-|:-|:-|
 |count|integer|Defines a fixed number of times for the repeat loop to execute.  Overrides the `end` attribute.|
-|end|integer|Defines an inclusive end-point for the loop.  Ignored if the `count` attribute has been set.|
-|index|string|Declares the name of a global variable that will store the repeat loop's index while it is processed.|
+|end|integer|Defines an exclusive end-point for the loop.  Ignored if the `count` attribute has been set.|
+|index|string|Declares a legacy alias name for the current repeat index while the loop is active.|
 |start|integer|A starting value for the repeat loop may be set with this attribute.  The default is `0`.|
-|step|integer|Sets a stepping value other than the default.|
+|step|integer|Sets a stepping value other than the default inferred direction.|
 
 The repeat element is used to repeatedly execute sections of document code for a fixed number of times.  It is useful for data processing and compacting repeated areas of document content.  At a minimum, the `count` or `end` attributes must be defined so that the required number of executions is known to the parser.
 
-During execution, the parser stores the current loop index in `[%index]`.  If the loop is nested within other `repeat` or `while` loops, set the `index` attribute with a name and the current value will also be written to the named global variable, accessible as `[@your_index_name]`.
+During execution, the active loop frame is available through `$loop`.  This exposes `index`, `iteration`, `start`, `step`, and, when known, `count` and `end`.
 
 A loop can be broken at any time with the [`break`](#break) element, and specific iterations can be skipped with [`continue`](#continue).
 
-The current implementation only executes while the effective start value is less than the effective end value.  Descending loops are therefore not supported, even if a negative `step` is supplied.
+If `step` is omitted, the parser chooses `1` for ascending loops and `-1` for descending loops.  Descending loops are therefore supported.  Sequence iteration is not supported in `repeat`; use [`for-each`](#for-each) for XQuery node sequences.
 
-This simple example prints the numbers 0 through 9 to the debug log:
+This simple example prints the numbers 0 through 9:
 
 ```
-<repeat count="10" index="counter">
-  <debug msg="[@counter]"/>
+<repeat count="10">
+  <p><print value="{$loop?index}"/></p>
 </repeat>
 ```
 
@@ -131,19 +172,25 @@ This simple example prints the numbers 0 through 9 to the debug log:
 
 |Attrib|Type|Description|
 |:-|:-|:-|
-|exists|object|Tests if the object referenced in the value still exists.|
-|isnull|string|Tests if the value is null.  The test will pass if the value is empty or `0`.|
-|not|boolean|Reverses the result of the conditional test.|
-|notnull|string|Tests if the value is not null.  The test will pass if the value is neither empty nor `0`.|
-|statement|string|Tests a conditional statement that must evaluate to `true`, or the loop is broken.|
+|test|string|Evaluates an XQuery expression.  The loop continues while the expression's effective boolean value is `true`.|
 
-The `while` element is used to repeatedly execute sections of document code for as long as a conditional statement is satisfied.  When the statement is no longer `true`, the loop will be broken.
+The `while` element is used to repeatedly execute sections of document code for as long as a condition is satisfied.  When the condition is no longer `true`, the loop is broken.
 
-During execution, the parser stores an incrementing loop index in `[%index]`, starting from `0` for the first pass.  Unlike [`repeat`](#repeat), the `while` element does not support a named `index` attribute.
+During execution, the active loop frame is available through `$loop`.  `index` and `iteration` both start at `0` for the first pass.  Unlike [`repeat`](#repeat), the `while` element does not support a named `index` attribute.
 
-A while loop can be broken at any time with the [`break`](#break) element, and portions of the code can be skipped by using [`continue`](#continue).  The `null` attribute is accepted as a synonym for `isnull`.
+A while loop can be broken at any time with the [`break`](#break) element, and portions of the code can be skipped by using [`continue`](#continue).
 
 # Data Elements
+
+## data
+
+|Attrib|Type|Description|
+|:-|:-|:-|
+|select|string|Evaluates an XQuery expression and replaces the parser-local data scope with the resulting XML/RIPL fragment or concrete XML node sequence.|
+
+The `data` element loads parser-local XML data without emitting it directly into the output stream.  The resulting tree becomes visible to XQuery as `$doc`.
+
+Each `data` element replaces the previous `$doc` tree; it does not append to it.  The selected result must resolve to parseable XML/RIPL markup with at least one top-level tag, or to a concrete XML node sequence that can be serialised back into such markup.
 
 ## info
 
@@ -157,19 +204,6 @@ The `info` element declares document metadata in child elements.  The following 
 |keywords|Relevant keywords in CSV format.|
 |title|The title of the document (can be displayed in the browser window).|
 
-<!--
-## xml
-
-Used to send XML data to any embedded object created by the document.  Arguments and variable references will be translated beforehand.
-
-## xml-raw
-
-As for `xml`, but does not translate arguments that appear in the data.
-
-## xml-translate
-
-As for `xml`, but peforms a full translation of the data, allowing object references and computations to be resolved.
--->
 # Layout Elements
 
 ## a
@@ -417,26 +451,46 @@ If `name` is omitted, the parser will try to derive it from the first immediate 
 
 For use in templates only.  Injects content from the caller into a specific area in the template.
 
+## let
+
+|Attrib|Type|Description|
+|:-|:-|:-|
+|name|string|Required.  Declares the binding name that will be exposed through `$state`.|
+|select|string|Required.  Evaluates an XQuery expression and stores the resulting value for the duration of the element's child scope.|
+
+The `let` element creates a lexical binding that is visible only to its child content.  Bindings are exposed as entries in `$state`, so `name="label"` is read back as `$state?label`.
+
+Bindings may contain scalar values or preserved node sequences.  Nested `let` elements may shadow earlier bindings, and the outer value is restored automatically when the nested scope ends.
+
 ## parse
 
 |Attrib|Type|Description|
 |:-|:-|:-|
-|value|string|An XML compliant string value to insert into the document stream.|
+|select|string|Evaluates an XQuery expression.  Node results are serialised as XML fragments and reparsed; scalar results must resolve to parseable XML/RIPL markup.|
+|value|string|An XML compliant string value to insert into the document stream.  AVTs may be used to build this value dynamically.|
 
 The `parse` element injects RIPL code into the document stream while it is being processed by the interpreter.  This allows RIPL code to be dynamically generated or retrieved from an external source for inclusion in the document.
 
-For the insertion of plain text, please use the [`print`](#print) element.
+Use `parse` when you want markup or node insertion.  `parse@select` is the node-aware surface: selected XML nodes are
+serialised and reparsed into the document stream.  For the insertion of plain text, please use the [`print`](#print)
+element.
+
+If both `select` and `value` are present, `select` takes precedence.
 
 ## print
 
 |Attrib|Type|Description|
 |:-|:-|:-|
+|select|string|Evaluates an XQuery expression and inserts its string value.  Node results are stringified; they are not emitted as markup.|
 |src|string|Load plain text from a file.  This is only available when the document is running in unrestricted mode.|
-|value|string|String value to insert into the document stream.|
+|value|string|String value to insert into the document stream.  AVTs may be used to build this value dynamically.|
 
 The print element is used to inject raw text into the document stream during parsing.  This feature is typically used to create or retrieve dynamically generated content that is not constant.
 
-For the insertion of RIPL markup, please use the [`parse`](#parse) element.
+Use `print` for text only.  If an XQuery expression yields nodes, `print@select` inserts their string value rather than
+their markup.  For the insertion of RIPL markup or node content, please use the [`parse`](#parse) element.
+
+If both `select` and `value` are present, `select` takes precedence.
 
 ## script
 
