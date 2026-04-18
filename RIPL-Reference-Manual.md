@@ -5,6 +5,8 @@
 
 [XQuery Support](#xquery-support)
 
+[Regex Support](#regex-support)
+
 ### Conditional Elements
 
 [break](#break) | [continue](#continue) | [else](#else) | [elseif](#elseif) | [for-each](#for-each) | [if](#if) | [repeat](#repeat) | [while](#while)
@@ -73,6 +75,34 @@ The following helper functions are registered automatically for document-side XQ
 |`kt:platform()`|Returns the host platform string.|
 |`kt:field(Object, Field)`|Returns an object field as a string value.|
 |`kt:key(Object, Key)`|Returns an object key-value as a string (via GetKey()).|
+|`kt:template-content()`|Returns the current template caller content as a node sequence.  In AVTs this stringifies the caller text; in `parse@select` it re-injects the caller markup.|
+
+## Regex Support
+
+RIPL exposes regex support through its XQuery integration.  When you are working in an XQuery-aware surface such as `test="..."`, `select="..."`, or an AVT fragment like `{...}`, the following XQuery regex functions are available:
+
+|Function|Description|
+|:-|:-|
+|`matches(Input, Pattern[, Flags])`|Returns `true` when the input matches the supplied regex.  Use this for conditional logic.|
+|`replace(Input, Pattern, Replacement[, Flags])`|Applies a regex replacement and returns the resulting string.|
+|`tokenize(Input, Pattern[, Flags])`|Splits a string by regex and returns the resulting sequence of tokens.|
+
+This means regex is currently a document-side text-processing tool inside XQuery:
+
+- use `if test="matches(...)"` and `elseif test="matches(...)"` for regex-based conditions
+- use `print select="replace(...)"` for regex-based text rewriting
+- use `tokenize()` with `string-join()` or sequence processing when a document needs regex-driven splitting
+
+Examples:
+
+```xml
+<if test="matches($state?email, '^[^@]+@[^@]+\.[^@]+$')">
+  <print value="Email address accepted."/>
+</if>
+
+<print select="replace('Alpha   Beta', '\s+', ' ')"/>
+<print select="string-join(tokenize('A,B,C', ','), ' | ')"/>
+```
 
 # Conditional Elements
 
@@ -330,7 +360,6 @@ If the element belongs to a custom style `list`, the `value` attribute must be s
 |font-fill|painter|The fill operation to use when rendering text.|
 |font-style|string|Sets the font style to `bold`, `italic` or `bold italic`.|
 |indent|unit|Indent the paragraph by this amount of whitespace.|
-|kerning|unit|TBA|
 |leading|unit|The leading ratio adjusts the amount of vertical white space that is inserted prior to the paragraph content.  If no content precedes the paragraph, the `leading` value is ignored.  This makes the leading ratio ideal for headlines, where no space is desirable at the top of the page, but is needed to clearly separate a headline from preceding content.|
 |line-height|unit|Declares the vertical advance from one line to the next when a wordwrap occurs.  Expressed as a multiplier, `1.0` is the default.|
 |no-wrap|boolean|Deactivates word-wrapping.|
@@ -365,7 +394,7 @@ To view a page other than the default, the document location needs to be set wit
 
 _This element can only be used once per document._
 
-Use `svg` to execute an SVG document, targeting either the document's page or view according to `placement`.  Inline placement is not possible.
+Use `svg` to process an SVG document, targeting either the document's page or view according to `placement`.  Inline placement is not possible.
 
 The inclusion of SVG support is not intended for direct graphics rendering as such.  Use it to create named resources that can then be referred to in the document (e.g. for fill operations), or via the [`use`](#use) element for symbols.  For inline rendering of embedded SVG graphics, the [`image`](#image) element is suitable for this purpose.
 
@@ -449,6 +478,8 @@ If `name` is omitted, the parser will try to derive it from the first immediate 
 ## inject
 
 For use in templates only.  Injects content from the caller into a specific area in the template.
+
+When the caller content needs to be consumed from a template attribute instead of at element position, use `kt:template-content()` in an XQuery expression or AVT.
 
 ## let
 
@@ -534,7 +565,9 @@ The following code demonstrates how this template would be used:
 
 Notice the use of the `inject` element in the template source.  This tells the parser to inject the content that the user has encapsulated within the `h1` opening and closing elements.
 
-Any attributes that the user includes when referencing a template can be accessed as local variables.  These follow the same format definition as global variables, i.e. `[@attrib]`.
+If the same caller content needs to feed an attribute instead of a child position, `kt:template-content()` provides the injected content as an XQuery node sequence.  For example, `parse select="kt:template-content()"` mirrors the markup behaviour of `<inject/>`, while `value="{kt:template-content()}"` injects the caller's text value into an AVT.
+
+Any attributes that the user includes when referencing a template can be accessed via XQuery `$args`, e.g. `{$args?argname}`.
 
 ## trigger
 
@@ -580,6 +613,7 @@ The following table illustrates the events that you may monitor:
 |select|boolean|Give the cell the user focus (only valid if the cell has editing enabled).|
 |stroke|painter|A stroke operation to apply when drawing the `border` of the cell.  Overrides the table `stroke`.|
 |stroke-width|float|The width of the `stroke`.  Overrides the table `stroke-width`.|
+<!-- padding -->
 
 The `cell` defines a table cell that can encapsulate content.  The `cell` must be a child of a [`row`](#row) element.  Each cell is processed as if it were an independent page within the table.
 
@@ -593,6 +627,7 @@ The `cell` defines a table cell that can encapsulate content.  The `cell` must b
 |fill|painter|The fill operation to apply to the row's background.  If not defined, the row is transparent.|
 |height|float|Minimum height of the row.|
 |stroke|painter|A stroke operation to apply when drawing the row border.|
+<!-- header -->
 
 Declares a table row for containing `cell` elements.  The `row` must be a child of a [`table`](#table) element.
 
@@ -611,6 +646,10 @@ Declares a table row for containing `cell` elements.  The `row` must be a child 
 |stroke-width|float|The width of the `stroke`.|
 |v-spacing|unit|Vertical spacing between cells.|
 |width, height|unit|Define minimum values for the table's width and height.|
+<!--
+layout="auto|fixed"
+table / <col width align v-align fill font-fill font-style no-wrap span>
+-->
 
 Declares a table for arranging content into rows and cells.
 
@@ -721,7 +760,7 @@ It is possible to change the style of the drop-down menu by adding a `<style>` t
 <combobox ...>
   <style>
     <svg placement="background">
-      <rect rx="1%" ry="1%" x="1" y="1" xOffset="1" yOffset="1" fill="rgb(255,0,0)" stroke="rgb(255,255,255)" stroke-width="2"/>
+      <rect rx="1%" ry="1%" x="1" y="1" xOffset="1" yOffset="1" fill="rgb(255,0,0)" stroke="white" stroke-width="2"/>
       <defs>
         <pattern id="Highlight">
           <rect width="100%" height="100%" fill="rgb(128,64,64)"/>
