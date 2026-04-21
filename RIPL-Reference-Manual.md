@@ -59,10 +59,10 @@ The following runtime bindings are available to XQuery expressions and AVTs:
 |`$loop`|map|The active loop frame.  Exposes `index`, `iteration`, `start`, `step`, and, when known, `count` and `end`.|
 |`$meta`|map|Document metadata such as `title`, `author`, `description`, `copyright`, `keywords`, `path`, `line-no`, `current-page`, `next-page`, and `prev-page`.|
 |`$page`|node sequence|The active source [`page`](#page) node.|
-|`$params`|map|Document parameters.|
+|`$params`|map|Document parameters, as set by the user through the URL.|
 |`$state`|map|Lexical bindings created by [`let`](#let).|
 |`$style`|map|The current parser font style: `font-face`, `font-style`, `font-fill`, and `font-size`.|
-|`$vars`|map|Document variables and keys.|
+|`$vars`|map|Access to document key-values, as set by the client through SetKey().|
 
 The following helper functions are registered automatically for document-side XQuery:
 
