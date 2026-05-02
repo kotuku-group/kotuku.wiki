@@ -113,6 +113,7 @@ Tiri was designed with the following goals in mind:
 - [Logging](#logging)
 - [Annotations](#annotations)
   - [Annotation Syntax](#annotation-syntax)
+  - [Documentation Annotation](#documentation-annotation)
   - [Compile-Time Pre-Processor](#compile-time-pre-processor)
   - [Standard Annotations](#standard-annotations)
   - [Test Framework Annotations](#test-framework-annotations)
@@ -4101,6 +4102,80 @@ Annotations work with all function declaration styles:
 @Test global function globalFunc() end
 ```
 
+### Documentation Annotation
+
+The `@Doc` annotation attaches source documentation to a function.  It is primarily intended for tooling such as the Tiri LSP and API documentation extraction.  When `debug.validate(Source, "symbols")` is used, the parser returns a `symbols` table that includes the function signature, source span, annotations, parameter types, result types, and structured documentation parsed from `@Doc(text=...)`.
+
+```lua
+source = [=[
+   @Doc(text=[[
+      Returns a greeting.
+
+      -INPUT-
+      Name: Person to greet
+
+      -RESULTS-
+      str: Greeting text
+
+      -ERRORS-
+      Args: If the name is invalid
+   ]])
+   function greet(Name: str):str
+      return "Hello " .. Name
+   end
+]=]
+
+result = debug.validate(source, "symbols")
+symbol = result.symbols[0]
+
+print(symbol.signature)       -- greet(Name: str):str
+print(symbol.doc.summary)     -- Returns a greeting.
+print(symbol.params[0].type)  -- str
+print(symbol.params[0].doc)   -- Person to greet
+```
+
+Leading whitespace is removed from each documentation line before parsing, so `@Doc` blocks may be indented with the
+function they document.
+
+**Long Form:**
+
+The long form uses marker sections.  Text before the first marker becomes the summary/body text.  Marker names are
+matched exactly.
+
+|Marker|Line Format|Description|
+|-|-|-|
+|`-INPUT-`|`Name: Description`|Documents a parameter.  Signature names and types are merged into the symbol data.|
+|`-RESULTS-`|`type: Description`|Documents a result value.  May be repeated for multi-result functions.|
+|`-ERRORS-`|`Code: Description`|Documents an error code that may be thrown or returned.|
+|`-EXAMPLE-`|free-form text|Provides example code until the next marker or end of the documentation block.|
+
+**Short Form:**
+
+If the first non-empty documentation line starts with `@`, the compact parser is used.  Compact entries are strictly one line each; descriptions and examples cannot span multiple lines.
+
+```lua
+@Doc(text=[[
+   @desc Returns a greeting.
+   @input Name: Person to greet
+   @result str: Greeting text
+   @result str: Additional argument
+   @error Args: If the name is invalid
+   @error Failed: Random failure
+]])
+function greetCompact(Name: str):<str, str>
+   return "Hello " .. Name, "extra"
+end
+```
+
+|Entry|Line Format|Description|
+|-|-|-|
+|`@desc`|`@desc Description`|Sets the function summary.|
+|`@input`|`@input Name: Description`|Documents a parameter.|
+|`@result`|`@result type: Description`|Documents one result value.|
+|`@error`|`@error Code: Description`|Documents one error code.|
+
+For normal script execution, large `@Doc` payloads are omitted from runtime annotation registration unless the script is configured to process documentation.  Tooling that calls `debug.validate(Source, "symbols")` enables documentation processing for that validation pass.
+
 ### Compile-Time Pre-Processor
 
 The `@if ... @end` construct provides a compile-time pre-processor, allowing code to be included or excluded based on conditions evaluated during parsing. This allows you to quickly eliminate the compilation of bytecode that the program doesn't need.
@@ -4158,6 +4233,7 @@ The following annotations are recommended for general-purpose code organisation:
 
 |Annotation|Arguments|Description|
 |-|-|-|
+|`@Doc`|`text:str`|Attaches parser-readable documentation to a function for LSP support and documentation extraction.|
 |`@Deprecated`|`message:str`, `since:str`|Marks a function as deprecated. Tools may emit warnings when deprecated functions are called.|
 |`@Override`|(none)|Indicates that a function overrides a parent implementation. Useful for documentation and tooling.|
 |`@SuppressWarnings`|`<flags>`|Suppresses specific warnings. Flags are bare identifiers: `@SuppressWarnings(unused, deprecated)`|
