@@ -362,7 +362,7 @@ Primitive field types can be augmented with the following additional flags, many
 
 |FDF Flag|Description|
 |:-|:-|
-|CPP|The field is a C++ variant of the declared type.  `STRING` becomes `std::string`; `ARRAY` becomes `pf::vector<>`.|
+|CPP|The field is a C++ variant of the declared type.  `STRING` becomes `std::string`; `ARRAY` becomes `kt::vector<>`.|
 |RESOURCE|When applied in conjunction with the `STRUCT` flag, the field value will be treated as a trackable system resource that can be passed to module functions.|
 |SCALED|The field supports scaled values, typically represented as a multiplier ranging from 0 to 1.0.  For use with the `UNIT` indicator only.|
 |ALLOC|Field is allocated on demand, and terminated with `FreeResource()`.  Must be used in conjunction with a _get_ function.|

@@ -41,7 +41,7 @@ error = InitObject(audio);
 The entire process of creating, configuring and initialising an object can be simplified using decorators, and C++ includes the `Create` class for this purpose.  The basic interface can be used as follows:
 
 ```
-pf::Create<objFile> file = {
+kt::Create<objFile> file = {
    fl::Path("temp:new_file.txt"),
    fl::Flags(FL::WRITE|FL::NEW),
    fl::Permissions(PERMIT::READ|PERMIT::WRITE)
@@ -225,7 +225,7 @@ The following C++ methods simplify the process of getting and setting fields via
 |`ERR set(FIELD UID, T Value)`|Set a field of type T.  All primitive types are supported, while special types include `FRGB`, `FUNCTION`, `std::string` and `Unit`.|
 |`ERR setFields(Args&&... pFields)`|Set one or more field values using field initialisers (same technique as `create()`).|
 |`ERR set(FIELD UID, T *Value, size_t Elements, int Type [Optional])`|Set an array of type T, pointed to by Value and consisting of total Elements.|
-|`ERR set(FIELD UID, ARRAY &Value, int Type [Optional])`|Set an array of any type, where ARRAY can be a std::array<T>, std::vector<T> or pf::vector<T>.  An FD descriptor can be defined in Type if the array type cannot be discerned at compile time.|
+|`ERR set(FIELD UID, ARRAY &Value, int Type [Optional])`|Set an array of any type, where ARRAY can be a std::array<T>, std::vector<T> or kt::vector<T>.  An FD descriptor can be defined in Type if the array type cannot be discerned at compile time.|
 |`ERR get(FIELD UID, T *Value)`|Retrieve a field value of type `T`, which can be an integral, pointer, Unit or CSTRING.|
 |`ERR get(FIELD UID, std::string &Value)`|Copy a field value to a string buffer.  Supports in-built type conversion and array fields are converted to CSV lists.|
 |`ERR get(FIELD UID, T * &Result, int &Elements, bool TypeCheck = true)`|Retrieve a direct pointer to the contents of an array field with elements of type `T`.  The total number of items will be stored in `Elements`.  Set `TypeCheck` to false if `T` is abstracted.|

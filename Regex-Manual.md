@@ -868,9 +868,9 @@ pattern = regex.new('^line', regex.MULTILINE | regex.ICASE)
 
 **C++**:
 ```cpp
-auto pattern = pf::regex("hello", pf::regex::ICASE);
-auto pattern = pf::regex(".*", pf::regex::DOT_ALL);
-auto pattern = pf::regex("^line", pf::regex::MULTILINE | pf::regex::ICASE);
+auto pattern = kt::regex("hello", kt::regex::ICASE);
+auto pattern = kt::regex(".*", kt::regex::DOT_ALL);
+auto pattern = kt::regex("^line", kt::regex::MULTILINE | kt::regex::ICASE);
 ```
 
 ### Flag Effects
