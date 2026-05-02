@@ -266,7 +266,8 @@ Valid options are:
 |modal|Set to `true` if the dialog box needs to be modal (prevents interaction with other windows).|
 |okText|Override the text to display in the OK button.|
 |cancelText|Override the text to display in the Cancel button.|
-|filterList|A list of allowed items for the `fileview` filter, e.g. `{ { name='JPEG Images', ext={ '.jpg', '.jpeg' }, selected=true } }`.  The `ext` can be a string or list of strings.  The selection of more than one item is permitted.|
+|filterList|A list of allowed items for the `fileview` filter, e.g. `{ { name='JPEG Images', ext={ 'jpg', 'jpeg' }, selected=true } }`.  The `ext` can be a string or list of strings.  The selection of more than one item is permitted.|
+|strictFilter|Set to `true` to enforce strict filtering.  The user will be prevented from deselecting all filters (which would otherwise revert to 'show all files').|
 |icon|The icon to use for the dialog window.|
 |path|The initial selection path.|
 |multiSelect|Set to `true` if more than one item can be selected.|
@@ -300,7 +301,8 @@ Valid options are:
 |-|-|
 |autoMode|Automatically perform `open`, `edit` or `view` if a folder or file is activated by the user.|
 |fileSelected|Callback for the user selecting a file, in the format `function(FileView)`.  Use the `selection()`, `selectionFile()` and `selectionPath()` methods for information on the selected item.|
-|filterList|A list of allowed items for the file filter, e.g. `{ { name='JPEG Images', ext={ '.jpg', '.jpeg' }, selected=true } }`.  The `ext` can be a string or list of strings.  The selection of more than one item is permitted.|
+|filterList|A list of allowed items for the file filter, e.g. `{ { name='JPEG Images', ext={ 'jpg', 'jpeg' }, selected=true } }`.  The `ext` can be a string or list of strings.  The selection of more than one item is permitted.|
+|strictFilter|Set to `true` to enforce strict filtering.  The user will be prevented from deselecting all filters (which would otherwise revert to 'show all files').|
 |limitPath|Limit browsing to this folder and its sub-folders.|
 |multiSelect|If `true` the user will be allowed to select more than one file in the file list.|
 |noExtensions|If `true`, file extensions are not displayed when this option is active.|
