@@ -4195,9 +4195,9 @@ If the first non-empty documentation line starts with `@`, the compact parser is
 ```lua
 @Doc(text=[[
    @desc Returns a greeting.
-   @input Name: Person to greet
-   @result str: Greeting text
-   @result str: Additional argument
+   @input Person to greet
+   @result Greeting text
+   @result Additional argument
    @error Args: If the name is invalid
    @error Failed: Random failure
 ]])
@@ -4209,8 +4209,8 @@ end
 |Entry|Line Format|Description|
 |-|-|-|
 |`@desc`|`@desc Description`|Sets the function summary.|
-|`@input`|`@input Name: Description`|Documents a parameter.|
-|`@result`|`@result type: Description`|Documents one result value.|
+|`@input`|`@input Description`|Documents the next parameter in function declaration order.|
+|`@result`|`@result Description`|Documents one result value.  Types are taken from the signature or inferred from the function body, falling back to `any`.|
 |`@error`|`@error Code: Description`|Documents one error code.|
 
 For normal script execution, large `@Doc` payloads are omitted from runtime annotation registration unless the script is configured to process documentation.  Tooling that calls `debug.validate(Source, "symbols")` enables documentation processing for that validation pass.
