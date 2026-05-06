@@ -18,6 +18,7 @@
 * [GUI API](https://github.com/parasol-framework/kotuku/wiki/Tiri-GUI-API)
 * [HTTPServer API](https://github.com/parasol-framework/kotuku/wiki/Tiri-HTTPServer-API)
 * [JSON API](https://github.com/parasol-framework/kotuku/wiki/Tiri-JSON-API)
+* [Options API](https://github.com/parasol-framework/kotuku/wiki/Tiri-Options-API)
 * [URL API](https://github.com/parasol-framework/kotuku/wiki/Tiri-URL-API)
 * [VFX API](https://github.com/parasol-framework/kotuku/wiki/Tiri-VFX-API)
 * [Widgets](https://github.com/parasol-framework/kotuku/wiki/Tiri-Widgets)
