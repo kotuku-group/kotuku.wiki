@@ -14,6 +14,8 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [IO API](./Tiri-IO-API) | [GUI API](./Tiri-GUI-API) | [HTTPServer API](./Tiri-HTTPServer-API) | [JSON API](./Tiri-JSON-API) | [Options API](./Tiri-Options-API) | [URL API](./Tiri-URL-API) | [VFX API](./Tiri-VFX-API)
 
+[Defer Syntax](./Tiri-Defer-Syntax)
+
 [Widgets](./Widgets)
 
 ## RIPL Guides
