@@ -324,6 +324,9 @@ end }
 
 The callback receives the parser, the argument name as supplied, the converted value, and the parameter definition.  Throwing an error from `exec` triggers the same error handling path as a failed type conversion.
 
+> [!TIP]
+> You can use `raise ERR_Terminate` from within an exec function to stop the program silently.  This capability is used for printing help.
+
 # Repeated Values
 
 Parameters with `multiple = true` collect repeated occurrences into an array.  This applies to named options, flags, and positional parameters.
@@ -554,8 +557,6 @@ When `process()` or `tryProcess()` is called with `nil`, the parser reads ordere
 args = parser.process()
 ```
 
-If ordered task parameters are unavailable, the parser falls back to reading named parameters through `arg()`.  Positional parameters are not available through the `arg()` fallback.
-
 ## Explicit Input
 
 Explicit input bypasses task parameters entirely.
@@ -579,9 +580,6 @@ The `Options` table can override the task parameter source:
 ```lua
 -- Use a specific argument array as the task parameter source
 args = parser.process(nil, { taskParameters = array<string> { 'script.tiri', 'file.svg' } })
-
--- Force the arg() fallback by disabling task parameters
-args = parser.process(nil, { taskParameters = false })
 ```
 
 # Source Precedence
@@ -670,7 +668,7 @@ parser = options({
 
 ## Strict Mode
 
-When `strict` is `true` (the default), unknown parameters in the input raise an error.  Setting `strict = false` silently ignores unknown tokens, which is useful during incremental migration from `arg()`.
+When `strict` is `true` (the default), unknown parameters in the input raise an error.  Setting `strict = false` silently ignores unknown tokens.
 
 # Usage Examples
 
