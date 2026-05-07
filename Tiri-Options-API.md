@@ -1,10 +1,38 @@
-The Options library provides first-party command-line option parsing for Tiri scripts.  It replaces ad hoc `arg()` lookups with a declarative parser that handles named options, flags, positional arguments, subcommands, typed value conversion, validation, environment variable lookup, and help generation.
+The Options library provides a standardised means of command-line option parsing for Tiri scripts.  It replaces ad hoc `arg()` lookups with a declarative parser that handles named options, flags, positional arguments, subcommands, typed value conversion, validation, environment variable lookup, and help generation.
 
 It can be loaded with the line:
 
 ```lua
 import 'options'
 ```
+
+# Table of Contents
+
+[Quick Start](#quick-start)
+
+[Creating a Parser](#creating-a-parser)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[Parameter Definitions](#parameter-definitions) | [Built-In Types](#built-in-types) | [Validation](#validation) | [Repeated Values](#repeated-values) | [Subcommands](#subcommands)
+
+[Help Generation](#help-generation)
+
+## Parser Methods
+
+[parser.process()](#parserprocess) | [parser.tryProcess()](#parsertryprocess) | [parser.getUsage()](#parsergetusage) | [parser.getHelp()](#parsergethelp) | [parser.printHelp()](#parserprinthelp) | [parser.addParam()](#parseraddparam)
+
+[parser.getParam()](#parsergetparam) | [parser.addCommand()](#parseraddcommand) | [parser.getCommand()](#parsergetcommand) | [parser.setDefaults()](#parsersetdefaults) | [parser.validate()](#parservalidate)
+
+## Technical Details
+
+[Input Sources](#input-sources)
+
+[Source Precedence](#source-precedence)
+
+[Error Handling](#error-handling)
+
+## Usage Examples
+
+[Usage Examples](#usage-examples)
 
 # Quick Start
 
@@ -77,8 +105,7 @@ parser = options({
 |`strict`|`bool`|`true`|Reject unknown parameters.|
 |`defaults`|`table`|`nil`|Programmatic defaults keyed by parameter name.|
 |`envPrefix`|`str`|`nil`|Prefix for environment variable lookup.|
-|`autoHelp`|`bool`|`true`|Automatically handle `help` and `help=topic` input.|
-|`helpArg`|`str`|`'help'`|Token name used for help requests.|
+|`autoHelp`|`bool`|`true`|Reserve automatic help and print help on empty input.  When `false`, explicit help still works unless the parser declares its own `help` parameter.|
 |`onError`|`function`|`nil`|Error callback for rejected values.|
 |`onHelp`|`function`|`nil`|Help callback, receives generated help text.|
 
@@ -230,91 +257,6 @@ For command-line and environment values, `RawValue` is normally a string.  For d
    return 'prefix:' .. tostring(RawValue)
 end }
 ```
-
-# Input Sources
-
-## Default Input
-
-When `process()` or `tryProcess()` is called with `nil`, the parser reads ordered arguments from `processing.task().parameters`.  Launcher options (such as `--log-warning` and `--set-volume`) and the script path are automatically skipped, so only script-relevant arguments are parsed.
-
-```lua
-args = parser.process()
-```
-
-If ordered task parameters are unavailable, the parser falls back to reading named parameters through `arg()`.  Positional parameters are not available through the `arg()` fallback.
-
-## Explicit Input
-
-Explicit input bypasses task parameters entirely.
-
-**Array input** parses ordered tokens using the same rules as command-line input:
-
-```lua
-args = parser.process(array<string> { 'scene.svg', 'output=preview.png', 'verbose' })
-```
-
-**Table input** parses keyed values, accepting pre-typed values without string conversion:
-
-```lua
-args = parser.process({ input = 'scene.svg', count = 3, enabled = true })
-```
-
-## Task Parameters Option
-
-The `Options` table can override the task parameter source:
-
-```lua
--- Use a specific argument array as the task parameter source
-args = parser.process(nil, { taskParameters = array<string> { 'script.tiri', 'file.svg' } })
-
--- Force the arg() fallback by disabling task parameters
-args = parser.process(nil, { taskParameters = false })
-```
-
-# Source Precedence
-
-When multiple sources provide a value for the same parameter, the highest-priority source wins.  From lowest to highest:
-
-|Priority|Source|Description|
-|:-|:-|:-|
-|1|Parameter `default`|Fallback value declared on the parameter definition.|
-|2|Parser `defaults`|Programmatic defaults from the parser configuration.|
-|3|`setDefaults()`|Runtime defaults set after construction.|
-|4|Environment variable|Values from `envPrefix` environment variables.|
-|5|Input value|Values from explicit input or ordered task parameters.|
-
-```lua
-parser = options({
-   envPrefix = 'MYTOOL',
-   defaults  = { output = 'parser-default.txt' },
-   args = array<table> {
-      { name = 'output', type = 'file', default = 'param-default.txt' }
-   }
-})
-
-parser.setDefaults({ output = 'runtime-default.txt' })
-```
-
-With `MYTOOL_OUTPUT=env.txt` set in the environment, the value `env.txt` is used unless the command line supplies `output=cli.txt`, which takes the highest priority.
-
-## Environment Variables
-
-Setting `envPrefix` enables environment variable lookup for every named option and flag.  The variable name is formed from the prefix, an underscore, and the canonical parameter name converted to upper snake-case.  Aliases do not create additional environment variable names.
-
-```lua
-parser = options({
-   envPrefix = 'APP',
-   args = array<table> {
-      { name = 'logLevel', kind = 'option', type = 'str' },
-      { names = array<string> { 'verbose', 'v' }, kind = 'flag' }
-   }
-})
-```
-
-|Parameter|Environment Variable|
-|:-|:-|
-|`logLevel`|`APP_LOG_LEVEL`|
-|`verbose`|`APP_VERBOSE`|
 
 # Validation
 
@@ -485,15 +427,21 @@ Command aliases dispatch to the canonical command name.  Missing commands raise 
 
 ## Automatic Help
 
-When `autoHelp` is `true` (the default), the parser intercepts `help` and `help=topic` tokens.  Normal help shows the program name, description, usage line, grouped parameters, commands, and metadata.  Detailed help accepts a parameter name, alias, or command name as the topic.
+When `autoHelp` is `true` (the default), the parser reserves the `help` token and prints help if no parameters are
+supplied.  Explicit `help` and `help=topic` requests are also handled.  Set `autoHelp=false` when an empty command line
+should be parsed normally or validated.  In that mode, explicit help still works unless the parser declares its own
+`help` parameter, in which case that parameter owns the token and can decide how to handle it.  Normal help shows the
+program name, description, usage line, grouped parameters, commands, and metadata.  Detailed help accepts a parameter
+name, alias, or command name as the topic.
 
 ```text
-mytool help               -- prints normal help
-mytool help=output        -- prints detailed help for 'output'
-mytool help=build         -- prints detailed help for 'build' command
+mytool help          -- prints normal help
+mytool help=output   -- prints detailed help for 'output'
+mytool help=build    -- prints detailed help for 'build' command
 ```
 
-When automatic help is handled through `process()`, the help text is printed (or dispatched through `onHelp`) and `nil` is returned.  Through `tryProcess()`, help requests return a structured result table without printing.
+When help is handled through `process()`, the help text is printed (or dispatched through `onHelp`) and `nil` is
+returned.  Through `tryProcess()`, help requests return a structured result table without printing.
 
 ## Parser Methods
 
@@ -501,7 +449,7 @@ When automatic help is handled through `process()`, the help text is printed (or
 
 `result = parser.process(Input, Options)`
 
-Parses input and returns a typed argument table, command result table, or `nil` when automatic help is handled.  Parse failures are raised as errors.
+Parses input and returns a typed argument table, command result table, or `nil` when help is handled.  Parse failures are raised as errors.
 
 `Input` may be an array of command-line tokens, a table of keyed values, or `nil` to use the default input source.  `Options` is an optional table; currently `Options.taskParameters` overrides the task parameter source.
 
@@ -509,7 +457,9 @@ Parses input and returns a typed argument table, command result table, or `nil` 
 
 `result, err = parser.tryProcess(Input, Options)`
 
-The non-terminating parsing API.  Returns `result, nil` on success, or `nil, err` on failure.  Automatic help requests return a structured table with `help`, `topic`, and `text` fields instead of printing.
+The non-terminating parsing API.  Returns `result, nil` on success, or `nil, err` on failure.  Help requests return a
+structured table with `help`, `topic`, and `text` fields instead of printing.  The `err` table includes the original
+`ERR` value in `code` and error string in `message`.
 
 ```lua
 result, err = parser.tryProcess(array<string> { 'file=scene.svg' })
@@ -593,6 +543,91 @@ Validates an argument table against the parser's rules.  Converts values, applie
 ```lua
 validated = parser.validate({ output = 'result.txt', count = '10' })
 ```
+
+# Input Sources
+
+## Default Input
+
+When `process()` or `tryProcess()` is called with `nil`, the parser reads ordered arguments from `processing.task().parameters`.  Launcher options (such as `--log-warning` and `--set-volume`) and the script path are automatically skipped, so only script-relevant arguments are parsed.
+
+```lua
+args = parser.process()
+```
+
+If ordered task parameters are unavailable, the parser falls back to reading named parameters through `arg()`.  Positional parameters are not available through the `arg()` fallback.
+
+## Explicit Input
+
+Explicit input bypasses task parameters entirely.
+
+**Array input** parses ordered tokens using the same rules as command-line input:
+
+```lua
+args = parser.process(array<string> { 'scene.svg', 'output=preview.png', 'verbose' })
+```
+
+**Table input** parses keyed values, accepting pre-typed values without string conversion:
+
+```lua
+args = parser.process({ input = 'scene.svg', count = 3, enabled = true })
+```
+
+## Task Parameters Option
+
+The `Options` table can override the task parameter source:
+
+```lua
+-- Use a specific argument array as the task parameter source
+args = parser.process(nil, { taskParameters = array<string> { 'script.tiri', 'file.svg' } })
+
+-- Force the arg() fallback by disabling task parameters
+args = parser.process(nil, { taskParameters = false })
+```
+
+# Source Precedence
+
+When multiple sources provide a value for the same parameter, the highest-priority source wins.  From lowest to highest:
+
+|Priority|Source|Description|
+|:-|:-|:-|
+|1|Parameter `default`|Fallback value declared on the parameter definition.|
+|2|Parser `defaults`|Programmatic defaults from the parser configuration.|
+|3|`setDefaults()`|Runtime defaults set after construction.|
+|4|Environment variable|Values from `envPrefix` environment variables.|
+|5|Input value|Values from explicit input or ordered task parameters.|
+
+```lua
+parser = options({
+   envPrefix = 'MYTOOL',
+   defaults  = { output = 'parser-default.txt' },
+   args = array<table> {
+      { name = 'output', type = 'file', default = 'param-default.txt' }
+   }
+})
+
+parser.setDefaults({ output = 'runtime-default.txt' })
+```
+
+With `MYTOOL_OUTPUT=env.txt` set in the environment, the value `env.txt` is used unless the command line supplies `output=cli.txt`, which takes the highest priority.
+
+## Environment Variables
+
+Setting `envPrefix` enables environment variable lookup for every named option and flag.  The variable name is formed from the prefix, an underscore, and the canonical parameter name converted to upper snake-case.  Aliases do not create additional environment variable names.
+
+```lua
+parser = options({
+   envPrefix = 'APP',
+   args = array<table> {
+      { name = 'logLevel', kind = 'option', type = 'str' },
+      { names = array<string> { 'verbose', 'v' }, kind = 'flag' }
+   }
+})
+```
+
+|Parameter|Environment Variable|
+|:-|:-|
+|`logLevel`|`APP_LOG_LEVEL`|
+|`verbose`|`APP_VERBOSE`|
 
 # Error Handling
 
