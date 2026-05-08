@@ -57,7 +57,7 @@ Run `origo apps/tuku.tiri help` to see the full option table with descriptions.
 |Option|Type|Description|
 |:-|:-|:-|
 |`url`|string|Target HTTP or HTTPS URL. Required unless `version` or `help` is used.|
-|`method`|enum|HTTP method: `get`, `head`, `delete`, `options`, `post`, or `put`. Default: `get`.|
+|`method`|enum|HTTP method: `get`, `head`, `delete`, `options`, `post`, `put`, or `patch`. Default: `get`.|
 |`version`|flag|Print the Tuku version and exit.|
 |`help`|flag|Print usage information and exit.|
 
@@ -68,6 +68,7 @@ Run `origo apps/tuku.tiri help` to see the full option table with descriptions.
 |`output`|file|Save the response body to a file instead of standard output.|
 |`status`|flag|Print the numeric HTTP status code to standard output.|
 |`headers`|flag|Print all response headers as `tuku: header key=value` lines.|
+|`include`|flag|Print response headers before the response body. Alias: `with-headers`.|
 |`silent`|flag|Suppress non-body output.|
 |`verbose`|flag|Print a structured transfer summary after the request completes.|
 |`fail`|flag|Treat HTTP 4xx and 5xx statuses as failures, raising `ERR_Failed`.|
@@ -109,6 +110,8 @@ Only one body option may be used per request. Providing any body option implies 
 |`resume`|flag|Resume a partial download. Requires `output` and `method=get`.|
 |`raw`|flag|Disable HTTP chunk handling.|
 |`no-head`|flag|Do not send a HEAD probe before upload methods.|
+|`follow`|flag|Follow HTTP redirects.|
+|`max-redirects`|integer|Maximum redirects to follow when `follow` is set. Default: `10`.|
 |`debug-socket`|flag|Log request socket headers and data.|
 
 ## Defaults and Implicit Behaviour
@@ -121,6 +124,7 @@ Tuku applies the following defaults when options are not explicitly set:
 - `form` sets `contenttype` to `application/x-www-form-urlencoded` unless `contenttype` is provided.
 - `useragent` defaults to `Tuku/1.0 Kotuku`.
 - `timeout` defaults to 30, `connect-timeout` to 10, and `data-timeout` to 30.
+- `max-redirects` defaults to 10 and must be at least 1.
 - All timeout values must be greater than zero.
 
 ## Exit Behaviour
@@ -220,6 +224,26 @@ origo apps/tuku.tiri url=https://example.com headers status
 
 Each header is printed as `tuku: header key=value`, one per line. When combined with `verbose`, response headers are included in the verbose summary instead.
 
+Print response headers before the response body:
+
+```
+origo apps/tuku.tiri url=https://example.com include
+```
+
+When `output` is set, `include` prints headers to standard output and writes the response body to the file.
+
+### Following Redirects
+
+Follow HTTP redirects:
+
+```
+origo apps/tuku.tiri url=https://example.com/old-path follow
+```
+
+Tuku follows `301`, `302`, `303`, `307`, and `308` redirects when `follow` is set.  `301`, `302`, and `303`
+redirects switch the next request to `GET`; `307` and `308` preserve the current method and body.  Use
+`max-redirects=N` to limit redirect chains.
+
 ### Resuming Downloads
 
 Resume a partially downloaded file. Tuku reads the existing file size and issues a `Range` header:
@@ -268,7 +292,7 @@ tuku: error: type=TYPE [status=NNN] [code=NNN] message=DESCRIPTION
 
 |Field|Description|
 |:-|:-|
-|`type`|Error category: `argument`, `transport`, `http`, or `runtime`.|
+|`type`|Error category: `argument`, `transport`, `http`, `redirect`, or `runtime`.|
 |`status`|HTTP status code, present for `http` errors.|
 |`code`|Internal error code, present for `transport` and `runtime` errors.|
 |`message`|Human-readable description of the error.|
