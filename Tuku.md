@@ -83,6 +83,7 @@ Only one body option may be used per request. Providing any body option implies 
 |`datafile`|file|Read the request body from a file.|
 |`json`|string|Send a JSON string as the request body. Implies `contenttype=application/json`.|
 |`form`|array|Send form fields as `name=value` entries. Implies `contenttype=application/x-www-form-urlencoded`.|
+|`multipart`|array|Send multipart form fields as `name=value` or file fields as `name=@path`. Implies a `multipart/form-data` content type with a generated boundary.|
 |`contenttype`|string|Explicitly set the Content-Type request header, overriding implicit defaults.|
 
 ### Request Headers
@@ -119,9 +120,10 @@ Only one body option may be used per request. Providing any body option implies 
 Tuku applies the following defaults when options are not explicitly set:
 
 - `method` defaults to `get`.
-- When any body option (`data`, `datafile`, `json`, or `form`) is present, `method` defaults to `post`.
+- When any body option (`data`, `datafile`, `json`, `form`, or `multipart`) is present, `method` defaults to `post`.
 - `json` sets `contenttype` to `application/json` unless `contenttype` is provided.
 - `form` sets `contenttype` to `application/x-www-form-urlencoded` unless `contenttype` is provided.
+- `multipart` sets `contenttype` to `multipart/form-data` with a generated boundary unless `contenttype` is provided.
 - `useragent` defaults to `Tuku/1.0 Kotuku`.
 - `timeout` defaults to 30, `connect-timeout` to 10, and `data-timeout` to 30.
 - `max-redirects` defaults to 10 and must be at least 1.
@@ -184,6 +186,20 @@ Multiple values use Origo array syntax:
 
 ```
 origo apps/tuku.tiri url=https://example.com/login form={"username=ada","password=secret"}
+```
+
+### Multipart Uploads
+
+Send multipart text fields:
+
+```
+origo apps/tuku.tiri url=https://example.com/profile multipart={name=Ada,role=Engineer}
+```
+
+Upload a file by prefixing the field value with `@`:
+
+```
+origo apps/tuku.tiri url=https://example.com/upload multipart={doc=@report.pdf}
 ```
 
 ### Custom Headers
