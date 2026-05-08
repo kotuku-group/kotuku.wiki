@@ -30,6 +30,7 @@
 ### Tools
 
 * [Origo](https://github.com/parasol-framework/kotuku/wiki/Origo)
+* [Tuku HTTP Client](https://github.com/parasol-framework/kotuku/wiki/Tuku)
 * [Flute / Unit Testing](https://github.com/parasol-framework/kotuku/wiki/Unit-Testing)
 
 ### Doc & API Generation
