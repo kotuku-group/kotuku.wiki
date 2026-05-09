@@ -104,6 +104,7 @@ parser = options({
 |`commands`|`array<table>`|`{}`|Subcommand definitions.|
 |`strict`|`bool`|`true`|Reject unknown parameters.|
 |`defaults`|`table`|`nil`|Programmatic defaults keyed by parameter name.|
+|`userConfig`|`str`|`nil`|JSON config file path to load as user defaults when the file exists.|
 |`envPrefix`|`str`|`nil`|Prefix for environment variable lookup.|
 |`autoHelp`|`bool`|`true`|Reserve automatic help and print help on empty input.  When `false`, explicit help still works unless the parser declares its own `help` parameter.|
 |`onError`|`function`|`nil`|Error callback for rejected values.|
@@ -430,12 +431,7 @@ Command aliases dispatch to the canonical command name.  Missing commands raise 
 
 ## Automatic Help
 
-When `autoHelp` is `true` (the default), the parser reserves the `help` token and prints help if no parameters are
-supplied.  Explicit `help` and `help=topic` requests are also handled.  Set `autoHelp=false` when an empty command line
-should be parsed normally or validated.  In that mode, explicit help still works unless the parser declares its own
-`help` parameter, in which case that parameter owns the token and can decide how to handle it.  Normal help shows the
-program name, description, usage line, grouped parameters, commands, and metadata.  Detailed help accepts a parameter
-name, alias, or command name as the topic.
+When `autoHelp` is `true` (the default), the parser reserves the `help` token and prints help if no parameters are supplied.  Explicit `help` and `help=topic` requests are also handled.  Set `autoHelp=false` when an empty command line should be parsed normally or validated.  In that mode, explicit help still works unless the parser declares its own `help` parameter, in which case that parameter owns the token and can decide how to handle it.  Normal help shows the program name, description, usage line, grouped parameters, commands, and metadata.  Detailed help accepts a parameter name, alias, or command name as the topic.
 
 ```text
 mytool help          -- prints normal help
@@ -443,8 +439,7 @@ mytool help=output   -- prints detailed help for 'output'
 mytool help=build    -- prints detailed help for 'build' command
 ```
 
-When help is handled through `process()`, the help text is printed (or dispatched through `onHelp`) and `nil` is
-returned.  Through `tryProcess()`, help requests return a structured result table without printing.
+When help is handled through `process()`, the help text is printed (or dispatched through `onHelp`) and `nil` is returned.  Through `tryProcess()`, help requests return a structured result table without printing.
 
 ## Parser Methods
 
@@ -460,9 +455,7 @@ Parses input and returns a typed argument table, command result table, or `nil` 
 
 `result, err = parser.tryProcess(Input, Options)`
 
-The non-terminating parsing API.  Returns `result, nil` on success, or `nil, err` on failure.  Help requests return a
-structured table with `help`, `topic`, and `text` fields instead of printing.  The `err` table includes the original
-`ERR` value in `code` and error string in `message`.
+The non-terminating parsing API.  Returns `result, nil` on success, or `nil, err` on failure.  Help requests return a structured table with `help`, `topic`, and `text` fields instead of printing.  The `err` table includes the original `ERR` value in `code` and error string in `message`.
 
 ```lua
 result, err = parser.tryProcess(array<string> { 'file=scene.svg' })
@@ -590,9 +583,10 @@ When multiple sources provide a value for the same parameter, the highest-priori
 |:-|:-|:-|
 |1|Parameter `default`|Fallback value declared on the parameter definition.|
 |2|Parser `defaults`|Programmatic defaults from the parser configuration.|
-|3|`setDefaults()`|Runtime defaults set after construction.|
-|4|Environment variable|Values from `envPrefix` environment variables.|
-|5|Input value|Values from explicit input or ordered task parameters.|
+|3|`userConfig` JSON defaults|Defaults loaded from the selected JSON config file.|
+|4|`setDefaults()`|Runtime defaults set after construction.|
+|5|Environment variable|Values from `envPrefix` environment variables.|
+|6|Input value|Values from explicit input or ordered task parameters.|
 
 ```lua
 parser = options({
@@ -607,6 +601,24 @@ parser.setDefaults({ output = 'runtime-default.txt' })
 ```
 
 With `MYTOOL_OUTPUT=env.txt` set in the environment, the value `env.txt` is used unless the command line supplies `output=cli.txt`, which takes the highest priority.
+
+## JSON User Config
+
+Setting `userConfig` injects a normal `config` path option with the supplied path as its default.  The selected path is resolved using normal precedence, so `defaults.config`, `setDefaults({ config = ... })`, an environment variable, or `config=...` input can choose a different file.
+
+```lua
+parser = options({
+   userConfig = 'user:config/http_server_cfg.json',
+   args = array<table> {
+      { name = 'folder', type = 'folder', exists = true, required = true },
+      { name = 'port', type = 'int', default = 8080 }
+   }
+})
+```
+
+If the selected file exists, it must be a JSON object.  Its fields are parsed like `setDefaults()` values, so unknown parameter names fail in the same way as unknown runtime defaults.  Missing config files are skipped without error.  Automatic help requests do not load the config file.
+
+If `userConfig` is set as `true` then no default path applies, and the user must provide one by setting the `config` parameter on the command line.
 
 ## Environment Variables
 
