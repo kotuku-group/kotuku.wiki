@@ -79,6 +79,7 @@ Constructs a parser from a configuration table.  The returned parser object expo
 ```lua
 parser = options({
    name        = 'mytool',
+   cmdName     = 'mytool',
    description = 'A short description of the tool.',
    epilog      = 'See the wiki for more information.',
    copyright   = 'Copyright 2026 Example Corp',
@@ -96,6 +97,7 @@ parser = options({
 |Option|Type|Default|Description|
 |:-|:-|:-|:-|
 |`name`|`str`|`'script'`|Program name shown in usage and help.|
+|`cmdName`|`str`|lower-case `name`|Script name shown in generated usage lines.  Derived from `name` if not specified.|
 |`description`|`str`|`nil`|Long description shown before options in help.|
 |`epilog`|`str`|`nil`|Text shown after options in help.|
 |`copyright`|`str`|`nil`|Copyright text appended to help.|
