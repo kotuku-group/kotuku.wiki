@@ -1,5 +1,3 @@
-## Tuku HTTP Client
-
 Tuku is a command-line HTTP/HTTPS client for Tiri workflows. It provides a curl-like feature set using Origo-style `name=value` arguments, built on the Kotuku HTTP class. Tuku is designed for scripting, automation, and quick manual requests from the terminal.
 
 ```

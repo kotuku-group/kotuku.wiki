@@ -1,6 +1,4 @@
-## HTTP Server
-
-The HTTPServer interface provides a comprehensive HTTP service that runs in the background of the calling application. It supports static file serving, directory indexing, security headers, rate limiting, and comprehensive request handling.
+The HTTP Server library provides a comprehensive HTTP service that runs in the background of the calling application. It supports static file serving, directory indexing, security headers, rate limiting, and comprehensive request handling.
 
 The server is designed for security and reliability, implementing features such as path validation, directory traversal protection, rate limiting, and proper error handling.
 
