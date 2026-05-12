@@ -592,9 +592,7 @@ local HTTP_METHOD = enum {
 }
 
 assert(HTTP_METHOD_GET is 0)
-assert(HTTP_METHOD_POST is 1)
-assert(HTTP_METHOD_DELETE is 3)
-assert(debug.locality('HTTP_METHOD') is 'nil')  -- No prefix binding is created
+assert(HTTP_METHOD_PUT is 2)
 ```
 
 The `local`, `global`, and bare assignment forms are supported:
