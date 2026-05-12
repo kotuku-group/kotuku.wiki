@@ -35,6 +35,7 @@ Tiri was designed with the following goals in mind:
   - [Continue Statement](#continue-statement)
   - [To-Be-Closed Variables](#to-be-closed-variables)
   - [Constant Variables](#constant-variables)
+  - [Enum Declarations](#enum-declarations)
   - [Safe Navigation Operator](#safe-navigation-operator)
   - [Type Annotations](#type-annotations)
 - [Sticky Types (Type Inference)](#sticky-types-type-inference)
@@ -565,6 +566,74 @@ do
 end
 -- Outer x is still 1 and still const
 ```
+
+### Enum Declarations
+
+Enum declarations generate a group of numeric constants from a shared prefix.  The enum prefix is used only to build the
+generated names; it does not create a runtime table or value.
+
+**Syntax:**
+
+```lua
+[global|local] PREFIX = enum {
+   MEMBER = 0,
+   NEXT_MEMBER,
+}
+```
+
+Each generated constant is named `PREFIX_MEMBER` and is immutable.  For example:
+
+```lua
+local HTTP_METHOD = enum {
+   GET = 0,
+   POST,
+   PUT,
+   DELETE,
+}
+
+assert(HTTP_METHOD_GET is 0)
+assert(HTTP_METHOD_POST is 1)
+assert(HTTP_METHOD_DELETE is 3)
+assert(debug.locality('HTTP_METHOD') is 'nil')  -- No prefix binding is created
+```
+
+The `local`, `global`, and bare assignment forms are supported:
+
+```lua
+MODE = enum { FAST, SLOW }             -- Local constants
+local STATE = enum { IDLE, RUNNING }   -- Local constants
+global ERR = enum { OKAY = 0, FAIL }   -- Global constants
+```
+
+If the first member has no explicit value, it starts at `0`.  Later members without explicit values increment from the
+previous member value:
+
+```lua
+local SAMPLE = enum {
+   FIRST,        -- SAMPLE_FIRST = 0
+   SECOND,       -- SAMPLE_SECOND = 1
+   CUSTOM = 10,  -- SAMPLE_CUSTOM = 10
+   AFTER,        -- SAMPLE_AFTER = 11
+}
+```
+
+Explicit values must be integer literals.  Signed decimal and hexadecimal forms are accepted:
+
+```lua
+local MASK = enum {
+   NONE = 0x0,
+   READ = 0x1,
+   WRITE = 0x2,
+   ALL = 0x3,
+}
+```
+
+Enum prefixes and member names must use uppercase identifier style.  The declaration must have a single prefix name,
+must contain at least one member, and cannot use a prefix type annotation or `<close>` attribute.  A redundant
+`<const>` attribute on the prefix is accepted but unnecessary because generated enum constants are always immutable.
+
+The `enum` word is contextual.  It is only treated as an enum declaration when it appears on the right-hand side of a
+matching declaration followed by `{`; otherwise it remains available as a normal identifier or field name.
 
 ## Safe Navigation Operator
 
