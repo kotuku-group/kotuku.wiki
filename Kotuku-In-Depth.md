@@ -91,7 +91,7 @@ Note that it is compulsory that referenced globals use the `static` keyword, as 
 Here's the XML module's declaration of `KOTUKU_MOD()`:
 
 ```
-KOTUKU_MOD(MODInit, NULL, NULL, MODExpunge, MOD_IDL, &glStructures)
+KOTUKU_MOD(MODInit, nullptr, nullptr, MODExpunge, MOD_IDL, &glStructures)
 ```
 
 The `Init` and `Expunge` functionality deserves a closer look.  The XML module takes a copy of the `CoreBase` reference, which it needs in order to make function calls to the Core API.  It then creates the `XML` class by declaring its specifications, which is detailed elsewhere in this manual.
@@ -121,7 +121,7 @@ static ERR MODInit(OBJECTPTR pModule, struct CoreBase *pCore)
 
 static ERR MODExpunge(void)
 {
-   if (clXML) { FreeResource(clXML); clXML = NULL; }
+   if (clXML) { FreeResource(clXML); clXML = nullptr; }
    return ERR::Okay;
 }
 ```
@@ -144,12 +144,12 @@ The `glFunctions` array, excerpt below, is auto-generated from the Network modul
 
 ```cpp
 FDEF argsAddressToStr[] = { { "Result", FD_STR|FD_ALLOC }, { "IPAddress:IPAddress", FD_PTR|FD_STRUCT }, { 0, 0 } };
-FDEF argsHostToLong[] = { { "Result", FD_LONG|FD_UNSIGNED }, { "Value", FD_LONG|FD_UNSIGNED }, { 0, 0 } };
-FDEF argsHostToShort[] = { { "Result", FD_LONG|FD_UNSIGNED }, { "Value", FD_LONG|FD_UNSIGNED }, { 0, 0 } };
-FDEF argsLongToHost[] = { { "Result", FD_LONG|FD_UNSIGNED }, { "Value", FD_LONG|FD_UNSIGNED }, { 0, 0 } };
-FDEF argsSetSSL[] = { { "Error", FD_LONG|FD_ERROR }, { "NetSocket", FD_OBJECTPTR }, { "Tags", FD_TAGS }, { 0, 0 } };
-FDEF argsShortToHost[] = { { "Result", FD_LONG|FD_UNSIGNED }, { "Value", FD_LONG|FD_UNSIGNED }, { 0, 0 } };
-FDEF argsStrToAddress[] = { { "Error", FD_LONG|FD_ERROR }, { "String", FD_STR }, { "IPAddress:Address", FD_PTR|FD_STRUCT }, { 0, 0 } };
+FDEF argsHostToLong[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { 0, 0 } };
+FDEF argsHostToShort[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { 0, 0 } };
+FDEF argsLongToHost[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { 0, 0 } };
+FDEF argsSetSSL[] = { { "Error", FD_INT|FD_ERROR }, { "NetSocket", FD_OBJECTPTR }, { "Tags", FD_TAGS }, { 0, 0 } };
+FDEF argsShortToHost[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { 0, 0 } };
+FDEF argsStrToAddress[] = { { "Error", FD_INT|FD_ERROR }, { "String", FD_STR }, { "IPAddress:Address", FD_PTR|FD_STRUCT }, { 0, 0 } };
 
 const struct Function glFunctions[] = {
    { (APTR)netStrToAddress, "StrToAddress", argsStrToAddress },
@@ -159,7 +159,7 @@ const struct Function glFunctions[] = {
    { (APTR)netShortToHost, "ShortToHost", argsShortToHost },
    { (APTR)netLongToHost, "LongToHost", argsLongToHost },
    { (APTR)netSetSSL, "SetSSL", argsSetSSL },
-   { NULL, NULL, NULL }
+   { nullptr, nullptr, nullptr }
 };
 ```
 
@@ -275,13 +275,13 @@ static const struct FieldDef clXMLFlags[] = {
    { "WellFormed", 0x00000001 },
    { "IncludeComments", 0x00000002 },
    ...
-   { NULL, 0 }
+   { nullptr, 0 }
 };
 
-FDEF maSetAttrib[] = { { "Index", FD_LONG }, { "Attrib", FD_LONG }, { "Name", FD_STR }, { "Value", FD_STR }, { 0, 0 } };
-FDEF maSerialise[] = { { "Index", FD_LONG }, { "Flags", FD_LONG }, { "Result", FD_STR|FD_ALLOC|FD_RESULT }, { 0, 0 } };
-FDEF maInsertXML[] = { { "Index", FD_LONG }, { "Where", FD_LONG }, { "XML", FD_STR }, { "Result", FD_LONG|FD_RESULT }, { 0, 0 } };
-FDEF maGetContent[] = { { "Index", FD_LONG }, { "Buffer", FD_BUFFER|FD_STR }, { "Length", FD_LONG|FD_BUFSIZE }, { 0, 0 } };
+FDEF maSetAttrib[] = { { "Index", FD_INT }, { "Attrib", FD_INT }, { "Name", FD_STR }, { "Value", FD_STR }, { 0, 0 } };
+FDEF maSerialise[] = { { "Index", FD_INT }, { "Flags", FD_INT }, { "Result", FD_STR|FD_ALLOC|FD_RESULT }, { 0, 0 } };
+FDEF maInsertXML[] = { { "Index", FD_INT }, { "Where", FD_INT }, { "XML", FD_STR }, { "Result", FD_INT|FD_RESULT }, { 0, 0 } };
+FDEF maGetContent[] = { { "Index", FD_INT }, { "Buffer", FD_BUFFER|FD_STR }, { "Length", FD_INT|FD_BUFSIZE }, { 0, 0 } };
 
 static const struct MethodEntry clXMLMethods[] = {
    { -1, (APTR)XML_SetAttrib, "SetAttrib", maSetAttrib, sizeof(struct xmlSetAttrib) },
@@ -299,7 +299,7 @@ static const struct ActionArray clXMLActions[] = {
    { AC::GetKey, XML_GetKey },
    { AC::Init, XML_Init },
    ...
-   { 0, NULL }
+   { AC::NIL, nullptr }
 };
 
 #undef MOD_IDL
@@ -314,9 +314,9 @@ The structure of a new class is declared by with an array of `FieldArray` values
 
 ```cpp
 static const FieldArray clFields[] = {
-   { "Path",       FDF_STRING|FDF_RW, NULL, SET_Path },
+   { "Path",       FDF_STRING|FDF_RW, nullptr, SET_Path },
    { "Source",     FDF_OBJECT|FDF_RI },
-   { "Flags",      FDF_LONGFLAGS|FDF_RW, NULL, NULL, &clXMLFlags },
+   { "Flags",      FDF_LONGFLAGS|FDF_RW, nullptr, nullptr, &clXMLFlags },
    { "Start",      FDF_LONG|FDF_RW },
    { "Modified",   FDF_LONG|FDF_R },
    { "ParseError", FDF_LONG|FD_PRIVATE|FDF_R },
@@ -325,7 +325,7 @@ static const FieldArray clFields[] = {
    { "ReadOnly",   FDF_LONG|FDF_RI, GET_ReadOnly, SET_ReadOnly },
    { "Src",        FDF_STRING|FDF_SYNONYM|FDF_RW, GET_Path, SET_Path },
    { "Statement",  FDF_STRING|FDF_ALLOC|FDF_RW, GET_Statement, SET_Statement },
-   { "Tags",       FDF_ARRAY|FDF_STRUCT|FDF_R, GET_Tags, NULL, "XMLTag" },
+   { "Tags",       FDF_ARRAY|FDF_STRUCT|FDF_R, GET_Tags, nullptr, "XMLTag" },
    END_FIELD
 };
 ```
@@ -434,8 +434,8 @@ A Kōtuku class can inherit the features of its _local_ objects by using the `CL
 
 ```cpp
 static const FieldArray clFields[] = {
-   { "Bitmap", FDF_LOCAL|FDF_R, NULL, NULL, ID_BITMAP },
-   { "Mask",   FDF_LOCAL|FDF_R, NULL, NULL, ID_BITMAP },
+   { "Bitmap", FDF_LOCAL|FDF_R, nullptr, nullptr, ID_BITMAP },
+   { "Mask",   FDF_LOCAL|FDF_R, nullptr, nullptr, ID_BITMAP },
    ...
 };
 
@@ -468,7 +468,7 @@ static const struct ActionArray clXMLActions[] = {
    { AC::Reset,        XML_Reset },
    { AC::SaveToObject, XML_SaveToObject },
    { AC::SetKey,       XML_SetKey },
-   { 0, NULL }
+   { 0, nullptr }
 };
 
 clXML = objMetaClass::create::global(
@@ -512,9 +512,9 @@ Kōtuku supports methods in the traditional OO sense, with the caveat that the r
 Declaring methods is largely similar to that of actions.  A key difference is that more documentation is required, and the method will need to declare its parameters.  Here's a shortened excerpt from the XML class that declares its methods:
 
 ```cpp
-FDEF maSetAttrib[] = { { "Index", FD_LONG }, { "Attrib", FD_LONG }, { "Name", FD_STR }, { "Value", FD_STR }, { 0, 0 } };
-FDEF maSerialise[] = { { "Index", FD_LONG }, { "Flags", FD_LONG }, { "Result", FD_STR|FD_ALLOC|FD_RESULT }, { 0, 0 } };
-FDEF maInsertXML[] = { { "Index", FD_LONG }, { "Where", FD_LONG }, { "XML", FD_STR }, { "Result", FD_LONG|FD_RESULT }, { 0, 0 } };
+FDEF maSetAttrib[] = { { "Index", FD_INT }, { "Attrib", FD_INT }, { "Name", FD_STR }, { "Value", FD_STR }, { 0, 0 } };
+FDEF maSerialise[] = { { "Index", FD_INT }, { "Flags", FD_INT }, { "Result", FD_STR|FD_ALLOC|FD_RESULT }, { 0, 0 } };
+FDEF maInsertXML[] = { { "Index", FD_INT }, { "Where", FD_INT }, { "XML", FD_STR }, { "Result", FD_INT|FD_RESULT }, { 0, 0 } };
 ...
 
 static const struct MethodEntry clXMLMethods[] = {
@@ -593,7 +593,7 @@ static ActionArray clActions[] = {
    { AC::Init,      JPEG_Init },
    { AC::Query,     JPEG_Query },
    { AC::SaveImage, JPEG_SaveImage },
-   { 0, NULL }
+   { 0, nullptr }
 };
 
 ...
