@@ -1,210 +1,241 @@
-This guide describes the formatting that we use to document Kōtuku's class and module functionality.  By following the standard, it is possible to use our tools to not only produce documentation, but the header files that will allow languages to utilise your work.
+Embedded Document Formatting, or EDF, is the source-comment format used by the Kōtuku IDL tools to generate API
+documentation, C/C++ declarations and run-time interface metadata.  EDF sections are written next to the code they
+describe, so documentation can stay close to module functions, class fields, actions and methods even when an API is
+implemented across several source files.
 
-A benefit of our approach is that you will be able to intersperse documentation throughout your code, targeting the areas where it is needed.  It is not an issue if your code and documentation is split across multiple source files.  The parsing tools can read everything from one folder if necessary.
-
-Documentation can be written for a class-based API or a module-based API.  The tools will not accept a mixture of both in one file, nor can two or more of either type be processed in one session.
-
-The type of documentation that you are writing is determined by the first 'mark', which must be either a `-MODULE-` or `-CLASS-` mark.  This is followed by the API's name and a short description.  The full introduction to the API can then follow as a series of paragraphs.
-
-Here's an example header for the Config class:
+To be parsed correctly, EDF source files must be referenced by a TDL file that represents a Kōtuku module.  The [TDL Reference Manual](./TDL-Reference-Manual.md) has more information on their construction, but the `module()` and `class()` declarations are pivotal in making the EDF—TDL connection.  Consider the following TDL example:
 
 ```
+module({ name="Vector", src={ "vector_functions.cpp", "vector_readpainter.cpp" } }, function()
+   class("Vector", { src="vectors/vector.cpp" }, [[
+      ...
+   ]])
+
+   ...
+end)
+```
+
+The `module()` declaration uses the `src` option to identify source files that contain `-MODULE-` and `-FUNCTION-` headers.
+
+The `class()` declaration uses the `src` option to identify the source files that contain `-CLASS-`, `-FIELD-`, `-ACTION-` and `-METHOD-` headers.
+
+The first recognised header in a source file determines whether the file contributes module documentation or class
+documentation.  It must be either `-MODULE-` or `-CLASS-`.  The tools do not accept a mixture of module and class API
+headers in one processing session.
+
+The parser reads recognised headers from C/C++ block comments.  Each header starts with `-NAME-` marker, followed by sub-headers and can then either be terminated with `-END-` or the appearance of a new header.
+
+## API Headers
+
+Use `-MODULE-` for a module API and `-CLASS-` for a class API.  The first content line gives the public API name and a
+short summary.  Longer introductory paragraphs can follow.
+
+```text
 -CLASS-
 Config: Manages the reading and writing of configuration files.
 
-The Config class is provided for reading text based key-values in a simple structured format.
-
-...
+The Config class reads text-based key-value data from a simple structured format.
 
 -END-
 ```
 
-The documentation tools will consume as much recognisable paragraph content as possible until the next marker is reached, in this case `-END-`.  Terminating the introduction with an `-END-` marker is recommended so that the parser doesn't consume unintended content.
+The name in a `-CLASS-` header must match the name supplied to the corresponding `class()` declaration in the TDL file.
+The same rule applies to `-MODULE-` headers and `module()` declarations.
 
-## Documenting Functions
+## Module Functions
 
-Standard module interfaces will typically export one or more public functions. Documenting a function is achieved as follows:
+Document each exported module function with `-FUNCTION-`.  The function name is written without any private C++
+implementation prefix, because the documented name is the public API name exposed through the IDL.
 
-```
+```text
 -FUNCTION-
-[name]:   A short description of the function's purpose.
-Category: Optional category name
-Status:   Can be set to 'Internal' if the function is not to appear in official documentation.
+HostToLong: Converts a 32-bit unsigned integer from host byte order to network byte order.
+Category: Byte Order
+Status:   Internal
 
-...Long description follows...
-```
+Converts a host-order integer to the network byte order required by socket APIs.
 
-If a function accepts input, an `-INPUT-` marker is defined that is followed by each parameter in their correct order.  The type of each parameter must be specified with the name.  Here's an example:
-
-```
 -INPUT-
-double XCoord: Defines horizontal placement.
-double YCoord: Defines vertical placement.
-```
+uint Value: Integer value in host byte order.
 
-#### Types
-
-The following table lists the base types that are recognised for declaring input and results:
-
-|Type|C Type|Description|
-|:-|:-|:-|
-|array(Type)|Type []|An array of `Type`.  _Must_ be followed by `arraysize`.|
-|arraysize|int|Specifies the size of the preceding array.|
-|buf(Type)|Type *|Pointer to a buffer of `Type`.  _Must_ be followed by a `bufsize` or `structsize` in the next parameter.|
-|bufsize|int|Parameter specifies the byte-size of the preceding buffer.|
-|char|char|8 bit value.|
-|cid|CLASSID|Class UID.|
-|cptr|const void *|Pointer to untyped const data.|
-|cstr|CSTRING|Pointer to an immutable C-style character string.|
-|double|double|64 bit floating point value.|
-|eid|EVENTID|Event UID.|
-|error|ERROR|Error value.|
-|ext|OBJECTPTR|Pointer to an object.|
-|fid|FIELD|Field UID|
-|flags|int|32 bit int representing bit flags.|
-|float|float|32 bit floating point value.|
-|func|FUNCTION|Callback function.|
-|fptr(Synopsis)|APTR|C function pointer.  The `Synopsis` must start by declaring the result value (which can be void) followed by the input parameters, if any.|
-|hhandle|HANDLE|A host-specific resource handle.  Could be an int or pointer, and has meaning to the host operating system only.|
-|int|int|32 bit value.|
-|int(Ref)|int|32 bit value referring to a named type|
-|large|int64_t|64 bit value.|
-|maxint|int (32) / int64_t (64)|32 or 64 bit value depending on target CPU.|
-|mem|MEMORYID|Memory UID.|
-|obj|OBJECTPTR|Pointer to an object.|
-|oid|OBJECTID|Object UID.|
-|ptr|APTR|Pointer to an untyped data buffer.|
-|ptr(Type)|APTR|Pointer to a typed resource, where `Type` is one of those in this table.|
-|resource|APTR|Reference to a system resource.|
-|short|int16_t|16 bit value.|
-|str|STRING|Pointer to a C-style character string.|
-|struct(Name)|Name|Reference to a struct identified by Name.|
-|struct(*Name)|Name *|A pointer referring to a struct identified by Name.|
-|structsize|int|Byte-size of the preceding struct reference.|
-|uchar|uint8_t|Unsigned 8 bit value.|
-|uint|uint32_t|Unsigned 32 bit value.|
-|ushort|uint16_t|Unsigned 16 bit value.|
-|void|void|Untyped|
-
-Further to the above, if a typed parameter is a pointer that receives a result, prefix the type with `&`.  For instance, the C type `int *` can be represented as `&int`.  If the result is an allocated resource pointer that can be terminated with `FreeResource()`, use `!` instead of `&`.  This will allow the resource to be terminated by Tiri so that it cannot be leaked.
-
-If a parameter refers to a buffer that will be modified by the function, it must be prefixed with `^` to mark it as mutable.
-
-### Results
-
-If the function returns an `ERR` code, you are expected to list the returnable codes in a `-RESULT-` section as in the following example:
-
-```
 -RESULT-
-Okay:
-AllocMemory:      Reason(s) for memory failure.
-InvalidDimension: Reason(s) why dimension values can fail checks.
+uint: Integer value in network byte order.
+-END-
 ```
 
-It is not an absolute requirement that a reason is given for each code.  When no reason is specified, a default explanation for that error code will be provided.
+Supported function header fields are:
 
-In all other cases, the result can be specified in the form of this example with a declaration of the correct type:
+| Field | Description |
+|:-|:-|
+| `Category` | Optional category name.  A preceding `-CATEGORY-` section can also set the current category for following functions. |
+| `Status` | Optional visibility state.  Use `Internal` or `Private` for functions that should not appear in public documentation. |
+| `ExtPrototype` | Optional external prototype override for functions whose generated prototype needs explicit control. |
+| `Attribute` | Optional generated declaration attribute. |
 
+Use `-INPUT-` when the function accepts parameters.  Parameter lines must appear in call order and use the format
+`type Name: Description`.
+
+Use `-RESULT-` only for functions that return a non-error value.  Functions that return `ERR` must use `-ERRORS-`
+instead:
+
+```text
+-ERRORS-
+Okay
+AllocMemory: Memory could not be allocated for the result buffer.
+Args: A required pointer was `NULL`.
+-END-
 ```
--RESULT-
-int: Description of what the int value represents.
-```
+
+Descriptions after error names are optional.  When no description is supplied, the generator uses the standard message
+for that `ERR` value.
 
 ## Class Fields
 
-When documenting a class, all fields declared in the class blueprint must be documented.  The template for each field is as follows:
+Every public field declared in a class blueprint should have a matching `-FIELD-` section.  The field name must match
+the class field name declared in TDL or discovered from the compiled class metadata.
 
-```
+```text
 -FIELD-
-[name]: A short description of the field's purpose.
-Lookup: Can refer to a named const type declared in the API's TDL.
-Private: If true, the field will not appear in generated documentation.
+Path: Location of the configuration file.
+Lookup: CFG
+Status: private
 
-...Long description follows...
+Stores the source path used when reading or writing configuration data.
+-END-
 ```
 
-## Class Methods and Actions
+Supported field header fields are:
 
-All methods and actions declared by a class will need to be documented.  The template for both is largely similar, except that actions do not require an `-INPUT-` section:
+| Field | Description |
+|:-|:-|
+| `Lookup` | Names a lookup, flag or constant type declared in the API's TDL.  The generated documentation includes the value table. |
+| `Status` | Use `private` for fields that should be hidden from public documentation.  A summary beginning with `Private` is also treated as private. |
 
-```
--METHOD|ACTION-
-[name]: A short description of the provided functionality.
+For lookup or flag fields, keep the prose brief.  The generator inserts the value breakdown from the TDL declaration.
 
-...Long description follows...
+## Class Actions and Methods
+
+Actions and methods use the same documentation shape.  Methods normally include `-INPUT-`; actions only include it when
+their contract declares arguments.  Both use `-ERRORS-` for returnable `ERR` values.
+
+```text
+-METHOD-
+SetAttrib: Adds, updates and removes XML attributes.
+
+Updates the selected XML tag by changing an existing attribute, creating a new attribute or removing an attribute.
 
 -INPUT-
-type Name: Description of input value.
-...
+int Index: Identifies the tag to update.
+int(XMS) Attrib: Attribute index to update, or `NEW` to create an attribute.
+cstr Name: New attribute name.  If `NULL`, the existing name is preserved.
+cstr Value: New attribute value.  If `NULL`, the attribute is removed.
 
--RESULT-
-ErrorCode: Optional description of error code.
-...
+-ERRORS-
+Okay
+Args: Required arguments were invalid.
+OutOfRange: `Index` or `Attrib` is outside the valid range.
+ReadOnly: The XML object is read-only.
+-END-
 ```
 
-## Markup Features
+The method or action name can also be supplied with explicit fields:
 
-There are a number of markup features available when writing long descriptions, and these can be used to enhance the experience for the reader.  This section documents these features in detail.
+```text
+-ACTION-
+Name: Clear
+Comment: Clears all data held by the object.
 
-### Links
-
-#### Referencing Classes
-
-Use `@ClassName` to refer to another class.  For example, `@VectorRectangle` will generate the word `VectorRectangle` and provide a hyperlink that takes the user directly to the class document.  Indexing is possible by appending a `.` suffix with the name of a supported field, action or method.  For instance, `@VectorRectangle.RX` or `@VectorRectangle.Init()`.
-
-#### Local References
-
-The `#` symbol can be used to link to attributes of a class.  For instance, a class can refer to refer to its own actions and methods with `#Name()`, e.g. `#Activate()`.
-References to fields can be achieved with `#FieldName`, e.g. `#Src`.
-
-#### Function References
-
-The `~` symbol is used to link to the functions exported by a module.  E.g. `~AllocMemory()`.
-When documenting a class, or when a module needs to reference the function of another, use the format `~ModuleName.Function()` ,
-e.g. `~Core.AllocMemory()`.
-
-### Constant References
-
-Use `&Name` to link to constants and struct definitions declared in the module's TDL file.
-
-There is a special usage in which `&Name` can be declared on a single line with no other content. This results in the entire definition being pulled into the document and represented in a table.
-
-### Backticks
-
-Embedded backticks are supported for writing text with a monotype font.  This is suitable for declaring code, constants, numeric values and so forth.
-
-### Code
-
-To write multiple lines of preformatted code, use `<pre>` on one line, follow this with the code, then end with `</pre>` on its own line.
-
-### Headings
-
-Headings can be written inside a `<header>` tag on a single line, e.g. `<header>Technical Notes</header>`
-
-### Lookup Injection
-
-To insert tabulated documentation for a registered struct, enum or flag, use the `!` character followed by the name of the type, for example `!AudioLoop`, `!LOOP` or `!LTYPE`.  The parser expects this feature to be invoked on a single line, on which the reference is the only token.
-
-### Lists
-
-Ordered lists can be written by starting a line with `<list type="ordered">`, followed by a series of `<li>` tags, one per line.  For example:
-
+An optional long description can be written here.
+-END-
 ```
+
+## Parameter Types
+
+The following base types are recognised in `-INPUT-` and `-RESULT-` declarations.
+
+| EDF Type | C/C++ Type | Description |
+|:-|:-|:-|
+| `array(Type)` | `Type *` | Pointer to an unsized array of `Type`.  Use `array(Type,Size)` for fixed-size arrays. |
+| `arraysize` | `int` | Element count for the preceding array parameter. |
+| `buf(Type)` | `Type *` | Pointer to a buffer of `Type`.  Follow with `bufsize` or `structsize`. |
+| `bufsize` | `int` | Byte size of the preceding buffer. |
+| `char` | `int8_t` | Signed 8-bit value. |
+| `cid` | `CLASSID` | Class identifier. |
+| `cptr` | `const void *` | Pointer to untyped constant data. |
+| `cstr` | `CSTRING` | Pointer to an immutable C-style string. |
+| `double` | `double` | 64-bit floating point value. |
+| `eid` | `EVENTID` | Event identifier. |
+| `error` | `ERR` | Error value. |
+| `ext` | `OBJECTPTR` | Pointer to an object implementation. |
+| `fid` | `FIELD` | Field identifier. |
+| `flags` | `int` | 32-bit integer representing bit flags. |
+| `float` | `float` | 32-bit floating point value. |
+| `func` | `FUNCTION` | Callback function descriptor. |
+| `fptr(Synopsis)` | `APTR` | C function pointer.  The synopsis starts with the result type, followed by parameters. |
+| `hhandle` | `HOSTHANDLE` | Host-specific resource handle. |
+| `int` | `int` | 32-bit integer. |
+| `int(Ref)` | `int` | 32-bit integer associated with a named lookup or flag type. |
+| `large` | `int64_t` | 64-bit integer. |
+| `maxint` | `MAXINT` | Maximum native integer size for the target. |
+| `mem` | `MEMORYID` | Memory identifier. |
+| `obj` | `OBJECTPTR` | Pointer to an object. |
+| `oid` | `OBJECTID` | Object identifier. |
+| `ptr` | `APTR` | Pointer to untyped data. |
+| `ptr(Type)` | `Type *` | Pointer to typed data. |
+| `resource` | `APTR` | Trackable resource reference. |
+| `short` | `int16_t` | Signed 16-bit value. |
+| `str` | `STRING` | Mutable C-style string. |
+| `strview` | `std::string_view &` | String view parameter for C++ API calls. |
+| `struct(Name)` | `APTR` | Reference to a named TDL struct. |
+| `struct(*Name)` | `Name *` | Pointer to a named TDL struct. |
+| `structsize` | `int` | Byte size of the preceding struct reference. |
+| `tags` | `...` | Tag-list parameter. |
+| `uchar` | `uint8_t` | Unsigned 8-bit value. |
+| `uint` | `uint32_t` | Unsigned 32-bit value. |
+| `ushort` | `uint16_t` | Unsigned 16-bit value. |
+| `va_list` | `va_list` | Variable argument list. |
+| `void` | `void` | No value. |
+| `vtags` | `...` | Variable tag-list parameter. |
+
+Prefix a type with `&` when the parameter is a pointer that receives a result, for example `&int` for `int *`.  Prefix
+the type with `!` when the result is an allocated resource pointer that can be released with `FreeResource()`; this lets
+Tiri manage the resource safely.  Prefix the type with `^` when a buffer is modified by the function.
+
+## Markup
+
+Long descriptions support a small XML-like markup set.  Use these features inside EDF comments rather than Markdown.
+
+| Feature | Syntax | Purpose |
+|:-|:-|:-|
+| Class reference | `@ClassName` | Links to another class document. |
+| External class member | `@ClassName.Field` or `@ClassName.Method()` | Links to a field, method or action on another class. |
+| Local field | `#FieldName` | Links to a field on the current class. |
+| Local action or method | `#Activate()` | Links to an action or method on the current class. |
+| Local function | `~AllocMemory()` | Links to a function in the current module. |
+| External function | `~Core.AllocMemory()` | Links to a function in another module. |
+| Lookup or struct reference | `!LOOP` | Links to a named lookup, flag or struct type. |
+| Lookup or struct table | `!LOOP` on its own line | Inserts the full generated value table. |
+| Inline code | `` `ERR::Okay` `` | Renders code, constants or numeric values in monospace. |
+| Preformatted block | `<pre>...</pre>` | Preserves line breaks and spacing. |
+| Heading | `<header>Technical Notes</header>` | Adds a heading inside generated documentation. |
+| Ordered list | `<list type="ordered">` with `<li>` items | Adds a numbered list. |
+| Bullet list | `<list type="bullet">` with `<li>` items | Adds a bullet list. |
+
+Example list:
+
+```text
 <list type="ordered">
-<li>The new owner's class will receive notification via the #NewChild() action.  If the owner rejects the object by sending back an error, SetOwner() will fail immediately.</li>
-<li>The object's class will then receive notification via the #NewOwner() action.</li>
-<li>The resource tracking of the new owner will be modified so that the object is accepted as its child.  This means that if and when the owning object is destroyed, the new child object will be destroyed with it.</li>
+<li>The new owner's class receives notification through #NewChild().</li>
+<li>The object's class receives notification through #NewOwner().</li>
+<li>Resource tracking is updated so the child is destroyed with its owner.</li>
 </list>
 ```
 
-Bullet points can be invoked if the list `type` is set to `bullet`.
+## Processing Tools
 
----
+The IDL documentation parser is implemented in `tools/idl/include/doc.tiri` and is loaded by `tools/idl/idl-c.tiri`.
+It is not a standalone command.  Documentation is generated as part of the IDL processing step, because accurate output
+depends on the TDL file, the source comments and, for class documentation, compiled class metadata.
 
-# Document Processing Tools
-
-The primary tool that we use to produce user documentation is bundled with Kōtuku as `idl-doc.tiri` and can be found in the `scripts\dev\idl\` folder.
-
-Despite it being written as a script, idl-doc is not a stand-alone tool and is instead implemented as an extension of `idl-c.tiri`.  This is because the generation of fully accurate documentation requires inspection of the module's TDL file, as well as the compiled code.
-
-For generating your documentation, please refer to both idl-c and the TDL Reference Manual.
+For command-line options and CMake integration, see [TDL Tools](./TDL-Tools.md).  For the TDL syntax used by `module()`,
+`class()`, `methods()`, constants, flags and structs, see [TDL Reference Manual](./TDL-Reference-Manual.md).
