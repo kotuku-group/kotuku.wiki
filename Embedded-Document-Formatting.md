@@ -49,44 +49,46 @@ The following table lists the base types that are recognised for declaring input
 |Type|C Type|Description|
 |:-|:-|:-|
 |array(Type)|Type []|An array of `Type`.  _Must_ be followed by `arraysize`.|
-|arraysize|LONG|Specifies the size of the preceding array.|
+|arraysize|int|Specifies the size of the preceding array.|
 |buf(Type)|Type *|Pointer to a buffer of `Type`.  _Must_ be followed by a `bufsize` or `structsize` in the next parameter.|
-|bufsize|LONG|Parameter specifies the byte-size of the preceding buffer.|
+|bufsize|int|Parameter specifies the byte-size of the preceding buffer.|
 |char|char|8 bit value.|
 |cid|CLASSID|Class UID.|
 |cptr|const void *|Pointer to untyped const data.|
 |cstr|CSTRING|Pointer to an immutable C-style character string.|
-|double|DOUBLE|64 bit floating point value.|
+|double|double|64 bit floating point value.|
 |eid|EVENTID|Event UID.|
 |error|ERROR|Error value.|
 |ext|OBJECTPTR|Pointer to an object.|
 |fid|FIELD|Field UID|
-|flags|LONG|32 bit int representing bit flags.|
-|float|FLOAT|32 bit floating point value.|
+|flags|int|32 bit int representing bit flags.|
+|float|float|32 bit floating point value.|
 |func|FUNCTION|Callback function.|
 |fptr(Synopsis)|APTR|C function pointer.  The `Synopsis` must start by declaring the result value (which can be void) followed by the input parameters, if any.|
 |hhandle|HANDLE|A host-specific resource handle.  Could be an int or pointer, and has meaning to the host operating system only.|
-|int|LONG|32 bit value.|
-|int(Ref)|LONG|32 bit value referring to a named type|
-|large|LARGE|64 bit value.|
-|maxint|LONG (32) / LARGE (64)|32 or 64 bit value depending on target CPU.|
+|int|int|32 bit value.|
+|int(Ref)|int|32 bit value referring to a named type|
+|large|int64_t|64 bit value.|
+|maxint|int (32) / int64_t (64)|32 or 64 bit value depending on target CPU.|
 |mem|MEMORYID|Memory UID.|
 |obj|OBJECTPTR|Pointer to an object.|
 |oid|OBJECTID|Object UID.|
 |ptr|APTR|Pointer to an untyped data buffer.|
 |ptr(Type)|APTR|Pointer to a typed resource, where `Type` is one of those in this table.|
 |resource|APTR|Reference to a system resource.|
-|short|WORD|16 bit value.|
+|short|int16_t|16 bit value.|
 |str|STRING|Pointer to a C-style character string.|
 |struct(Name)|Name|Reference to a struct identified by Name.|
 |struct(*Name)|Name *|A pointer referring to a struct identified by Name.|
-|structsize|LONG|Byte-size of the preceding struct reference.|
-|uchar|UBYTE|Unsigned 8 bit value.|
-|uint|ULONG|Unsigned 32 bit value.|
-|ushort|UWORD|Unsigned 16 bit value.|
+|structsize|int|Byte-size of the preceding struct reference.|
+|uchar|uint8_t|Unsigned 8 bit value.|
+|uint|uint32_t|Unsigned 32 bit value.|
+|ushort|uint16_t|Unsigned 16 bit value.|
 |void|void|Untyped|
 
-Further to the above, if a typed parameter is a pointer that receives a result, prefix the type with `&`.  For instance, the C type `LONG *` can be represented as `&int`.  If the result is an allocated resource pointer that can be terminated with `FreeResource()`, use `!` instead of `&`.  This will allow the resource to be terminated by Tiri so that it cannot be leaked.
+Further to the above, if a typed parameter is a pointer that receives a result, prefix the type with `&`.  For instance, the C type `int *` can be represented as `&int`.  If the result is an allocated resource pointer that can be terminated with `FreeResource()`, use `!` instead of `&`.  This will allow the resource to be terminated by Tiri so that it cannot be leaked.
+
+If a parameter refers to a buffer that will be modified by the function, it must be prefixed with `^` to mark it as mutable.
 
 ### Results
 
