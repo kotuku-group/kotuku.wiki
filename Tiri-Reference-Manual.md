@@ -569,22 +569,21 @@ end
 
 ### Enum Declarations
 
-Enum declarations generate a group of numeric constants from a shared prefix.  The enum prefix is used only to build the
-generated names; it does not create a runtime table or value.
+Enum declarations generate a group of compile-time numeric constants from a shared prefix.  Their use is favoured over constant variable declarations, as the parser can replace enum references with their numeric value for efficiency.  The enum prefix is used only to build the generated names; it does not create a runtime table, variable, or value.
 
 **Syntax:**
 
 ```lua
-[global|local] PREFIX = enum {
+[global] enum PREFIX {
    MEMBER = 0,
    NEXT_MEMBER,
 }
 ```
 
-Each generated constant is named `PREFIX_MEMBER` and is immutable.  For example:
+Each generated constant is named `PREFIX_MEMBER` and is substituted by the parser as a numeric constant.  For example:
 
 ```lua
-local HTTP_METHOD = enum {
+enum HTTP_METHOD {
    GET = 0,
    POST,
    PUT,
@@ -595,19 +594,18 @@ assert(HTTP_METHOD_GET is 0)
 assert(HTTP_METHOD_PUT is 2)
 ```
 
-The `local`, `global`, and bare assignment forms are supported:
+The bare and `global` forms are equivalent:
 
 ```lua
-MODE = enum { FAST, SLOW }             -- Local constants
-local STATE = enum { IDLE, RUNNING }   -- Local constants
-global ERR = enum { OKAY = 0, FAIL }   -- Global constants
+enum MODE { FAST, SLOW }
+global enum ERR { OKAY = 0, FAIL }
 ```
 
 If the first member has no explicit value, it starts at `0`.  Later members without explicit values increment from the
 previous member value:
 
 ```lua
-local SAMPLE = enum {
+enum SAMPLE {
    FIRST,        -- SAMPLE_FIRST = 0
    SECOND,       -- SAMPLE_SECOND = 1
    CUSTOM = 10,  -- SAMPLE_CUSTOM = 10
@@ -618,7 +616,7 @@ local SAMPLE = enum {
 Explicit values must be integer literals.  Signed decimal and hexadecimal forms are accepted:
 
 ```lua
-local MASK = enum {
+enum MASK {
    NONE = 0x0,
    READ = 0x1,
    WRITE = 0x2,
@@ -626,12 +624,14 @@ local MASK = enum {
 }
 ```
 
-Enum prefixes and member names must use uppercase identifier style.  The declaration must have a single prefix name,
-must contain at least one member, and cannot use a prefix type annotation or `<close>` attribute.  A redundant
-`<const>` attribute on the prefix is accepted but unnecessary because generated enum constants are always immutable.
+#### Restrictions
 
-The `enum` word is contextual.  It is only treated as an enum declaration when it appears on the right-hand side of a
-matching declaration followed by `{`; otherwise it remains available as a normal identifier or field name.
+Enum declarations must appear at the top-level scope of a script or imported file.  They are not permitted inside
+functions or statement blocks, and `local enum` is invalid.
+
+Enum prefixes and member names must use uppercase identifier style.  The declaration must contain at least one member
+and cannot use a prefix type annotation, `<const>`, or `<close>` attribute.  The `enum` word is reserved and cannot be
+used as an identifier.
 
 ## Safe Navigation Operator
 

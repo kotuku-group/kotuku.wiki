@@ -143,13 +143,13 @@ The `FunctionList` declares the list of functions that will be returned to the c
 The `glFunctions` array, excerpt below, is auto-generated from the Network module's `network.tdl` file and names the available functions, with links to function code.  Parameter names and type information is also included.  Taking advantage of the available TDL tools to generate this information eliminates the potential for mistakes as well as reducing development time.  Critically it also ensures that run-time introspection is available and this enables usage from scripting languages like Tiri.
 
 ```cpp
-FDEF argsAddressToStr[] = { { "Result", FD_STR|FD_ALLOC }, { "IPAddress:IPAddress", FD_PTR|FD_STRUCT }, { 0, 0 } };
-FDEF argsHostToLong[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { 0, 0 } };
-FDEF argsHostToShort[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { 0, 0 } };
-FDEF argsLongToHost[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { 0, 0 } };
-FDEF argsSetSSL[] = { { "Error", FD_INT|FD_ERROR }, { "NetSocket", FD_OBJECTPTR }, { "Tags", FD_TAGS }, { 0, 0 } };
-FDEF argsShortToHost[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { 0, 0 } };
-FDEF argsStrToAddress[] = { { "Error", FD_INT|FD_ERROR }, { "String", FD_STR }, { "IPAddress:Address", FD_PTR|FD_STRUCT }, { 0, 0 } };
+FDEF argsAddressToStr[] = { { "Result", FD_STR|FD_ALLOC }, { "IPAddress:IPAddress", FD_PTR|FD_STRUCT }, { nullptr, 0 } };
+FDEF argsHostToLong[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { nullptr, 0 } };
+FDEF argsHostToShort[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { nullptr, 0 } };
+FDEF argsLongToHost[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { nullptr, 0 } };
+FDEF argsSetSSL[] = { { "Error", FD_INT|FD_ERROR }, { "NetSocket", FD_OBJECTPTR }, { "Tags", FD_TAGS }, { nullptr, 0 } };
+FDEF argsShortToHost[] = { { "Result", FD_INT|FD_UNSIGNED }, { "Value", FD_INT|FD_UNSIGNED }, { nullptr, 0 } };
+FDEF argsStrToAddress[] = { { "Error", FD_INT|FD_ERROR }, { "String", FD_STR }, { "IPAddress:Address", FD_PTR|FD_STRUCT }, { nullptr, 0 } };
 
 const struct Function glFunctions[] = {
    { (APTR)netStrToAddress, "StrToAddress", argsStrToAddress },
@@ -185,7 +185,7 @@ uint: The long in network byte order
 
 ***/
 
-ULONG HostToLong(ULONG Value)
+uint32_t HostToLong(uint32_t Value)
 {
    return htonl(Value);
 }
@@ -278,10 +278,10 @@ static const struct FieldDef clXMLFlags[] = {
    { nullptr, 0 }
 };
 
-FDEF maSetAttrib[] = { { "Index", FD_INT }, { "Attrib", FD_INT }, { "Name", FD_STR }, { "Value", FD_STR }, { 0, 0 } };
-FDEF maSerialise[] = { { "Index", FD_INT }, { "Flags", FD_INT }, { "Result", FD_STR|FD_ALLOC|FD_RESULT }, { 0, 0 } };
-FDEF maInsertXML[] = { { "Index", FD_INT }, { "Where", FD_INT }, { "XML", FD_STR }, { "Result", FD_INT|FD_RESULT }, { 0, 0 } };
-FDEF maGetContent[] = { { "Index", FD_INT }, { "Buffer", FD_BUFFER|FD_STR }, { "Length", FD_INT|FD_BUFSIZE }, { 0, 0 } };
+FDEF maSetAttrib[] = { { "Index", FD_INT }, { "Attrib", FD_INT }, { "Name", FD_STR }, { "Value", FD_STR }, { nullptr, 0 } };
+FDEF maSerialise[] = { { "Index", FD_INT }, { "Flags", FD_INT }, { "Result", FD_STR|FD_ALLOC|FD_RESULT }, { nullptr, 0 } };
+FDEF maInsertXML[] = { { "Index", FD_INT }, { "Where", FD_INT }, { "XML", FD_STR }, { "Result", FD_INT|FD_RESULT }, { nullptr, 0 } };
+FDEF maGetContent[] = { { "Index", FD_INT }, { "Buffer", FD_BUFFER|FD_STR }, { "Length", FD_INT|FD_BUFSIZE }, { nullptr, 0 } };
 
 static const struct MethodEntry clXMLMethods[] = {
    { -1, (APTR)XML_SetAttrib, "SetAttrib", maSetAttrib, sizeof(struct xmlSetAttrib) },
@@ -468,7 +468,7 @@ static const struct ActionArray clXMLActions[] = {
    { AC::Reset,        XML_Reset },
    { AC::SaveToObject, XML_SaveToObject },
    { AC::SetKey,       XML_SetKey },
-   { 0, nullptr }
+   { AC::NIL, nullptr }
 };
 
 clXML = objMetaClass::create::global(
@@ -512,9 +512,9 @@ Kōtuku supports methods in the traditional OO sense, with the caveat that the r
 Declaring methods is largely similar to that of actions.  A key difference is that more documentation is required, and the method will need to declare its parameters.  Here's a shortened excerpt from the XML class that declares its methods:
 
 ```cpp
-FDEF maSetAttrib[] = { { "Index", FD_INT }, { "Attrib", FD_INT }, { "Name", FD_STR }, { "Value", FD_STR }, { 0, 0 } };
-FDEF maSerialise[] = { { "Index", FD_INT }, { "Flags", FD_INT }, { "Result", FD_STR|FD_ALLOC|FD_RESULT }, { 0, 0 } };
-FDEF maInsertXML[] = { { "Index", FD_INT }, { "Where", FD_INT }, { "XML", FD_STR }, { "Result", FD_INT|FD_RESULT }, { 0, 0 } };
+FDEF maSetAttrib[] = { { "Index", FD_INT }, { "Attrib", FD_INT }, { "Name", FD_STR }, { "Value", FD_STR }, { nullptr, 0 } };
+FDEF maSerialise[] = { { "Index", FD_INT }, { "Flags", FD_INT }, { "Result", FD_STR|FD_ALLOC|FD_RESULT }, { nullptr, 0 } };
+FDEF maInsertXML[] = { { "Index", FD_INT }, { "Where", FD_INT }, { "XML", FD_STR }, { "Result", FD_INT|FD_RESULT }, { nullptr, 0 } };
 ...
 
 static const struct MethodEntry clXMLMethods[] = {
@@ -593,7 +593,7 @@ static ActionArray clActions[] = {
    { AC::Init,      JPEG_Init },
    { AC::Query,     JPEG_Query },
    { AC::SaveImage, JPEG_SaveImage },
-   { 0, nullptr }
+   { AC::NIL, nullptr }
 };
 
 ...
