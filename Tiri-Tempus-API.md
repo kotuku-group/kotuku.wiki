@@ -18,7 +18,16 @@ The library distinguishes between:
 - **Zoned time** — a `ZonedDateTime` pairs an instant with a named time zone, correctly handling daylight saving transitions.
 - **Durations and Periods** — a `Duration` is an exact span of seconds and nanoseconds; a `Period` is a calendar span of years, months, weeks, and days.
 
-All value types support `tostring()` to produce ISO 8601 text, and the standard comparison operators (`is`, `<`, `<=`).
+All value types support `tostring()` to produce ISO 8601 text.  Value equality uses `is`.  Ordered comparisons with
+`<` and `<=` are available for instant, duration, offset, local date/time, offset date-time, and zoned date-time
+values.
+
+Equality is type-specific.  `OffsetDateTime` equality requires the same instant and the same offset, while
+`ZonedDateTime` equality requires the same instant and the same zone.  Use `instantEquals()` when only the represented
+instant matters.
+
+Unless a type section explicitly documents readable fields, use methods rather than direct field access.  Period
+component fields are public; the storage layout of other values should be treated as implementation detail.
 
 ## Type Checking
 
@@ -39,6 +48,18 @@ tempus.isInterval(value)
 tempus.isClock(value)
 tempus.isResolver(value)
 ```
+
+## Errors
+
+Tempus functions raise ordinary Tiri exceptions for invalid input and failed time-zone lookups:
+
+|Error|Raised when|
+|:-|:-|
+|`ERR_InvalidValue`|A field, operand, type, range, or value combination is invalid.|
+|`ERR_Syntax`|Text cannot be parsed as the requested Tempus type, or a format pattern is invalid.|
+|`ERR_Search`|A named time zone cannot be found.|
+|`ERR_LimitedSuccess`|A resolver rejects a skipped or ambiguous local date-time.|
+|`ERR_OutOfRange`|A time-zone lookup uses an instant or local date-time outside the supported year range.|
 
 ## Convenience Functions
 
@@ -72,18 +93,19 @@ An `Instant` represents a single point on the UTC timeline with nanosecond preci
 
 ### Creating Instants
 
-```lua
--- From epoch seconds and optional nanoseconds
-instant = tempus.instant(EpochSecond, [Nano])
+#### `instant = tempus.instant(EpochSecond, [Nano])`
 
--- From Unix timestamps
-instant = tempus.instant.fromUnixSeconds(Seconds)
-instant = tempus.instant.fromUnixMillis(Millis)
-instant = tempus.instant.fromUnixNanos(Nanos)
+Create instant from epoch seconds and optional nanoseconds
 
--- Parse ISO 8601 instant text
-instant = tempus.instant.parse('2024-06-15T10:30:00Z')
-```
+#### `instant = tempus.instant.fromUnixSeconds(Seconds)`
+#### `instant = tempus.instant.fromUnixMillis(Millis)`
+#### `instant = tempus.instant.fromUnixNanos(Nanos)`
+
+Create instant from a Unix epoch timestamp.
+
+#### `instant = tempus.instant.parse(String)`
+
+Parse ISO 8601 instant text, e.g. `2024-06-15T10:30:00Z`.
 
 ### Methods
 
@@ -120,6 +142,18 @@ print(a + tempus.duration.seconds(3600))  -- 2024-01-01T01:00:00Z
 A `Duration` represents an exact time span measured in seconds and nanoseconds.
 
 ### Creating Durations
+
+Signatures:
+
+`dur = tempus.duration(KV)`
+
+`dur = tempus.duration.seconds(Seconds)`
+
+`dur = tempus.duration.millis(Millis)`
+
+`dur = tempus.duration.nanos(Nanos)`
+
+`dur = tempus.duration.parse(Text)`
 
 ```lua
 -- From a table of fields
@@ -169,6 +203,16 @@ An `Offset` represents a fixed UTC offset in the range -18:00 to +18:00.
 
 ### Creating Offsets
 
+Signatures:
+
+`offset = tempus.offset(Seconds)`
+
+`offset = tempus.offset.hours(Hours)`
+
+`offset = tempus.offset.utc()`
+
+`offset = tempus.offset.parse(Text)`
+
 ```lua
 -- From total seconds
 offset = tempus.offset(Seconds)
@@ -212,6 +256,14 @@ print(-offset)               -- -05:00
 A `LocalDate` represents a date without a time or time zone, such as `2024-06-15`.
 
 ### Creating Dates
+
+Signatures:
+
+`date = tempus.localDate(Year, Month, Day)`
+
+`date = tempus.localDate.from(KV)`
+
+`date = tempus.localDate.parse(Text)`
 
 ```lua
 -- Direct construction
@@ -269,6 +321,14 @@ A `LocalTime` represents a time of day without a date or time zone, such as `14:
 
 ### Creating Times
 
+Signatures:
+
+`time = tempus.localTime(Hour, [Minute], [Second], [Nano])`
+
+`time = tempus.localTime.from(KV)`
+
+`time = tempus.localTime.parse(Text)`
+
 ```lua
 -- Direct construction (minute, second, nano are optional)
 time = tempus.localTime(Hour, [Minute], [Second], [Nano])
@@ -319,6 +379,14 @@ print(evening)  -- 20:30:00
 A `LocalDateTime` combines a `LocalDate` and a `LocalTime` without any time zone information.
 
 ### Creating Local Date-Times
+
+Signatures:
+
+`ldt = tempus.localDateTime(Year, Month, Day, [Hour], [Minute], [Second], [Nano])`
+
+`ldt = tempus.localDateTime.from(KV)`
+
+`ldt = tempus.localDateTime.parse(Text)`
 
 ```lua
 -- Direct construction (hour through nano are optional)
@@ -378,6 +446,14 @@ An `OffsetDateTime` pairs a `LocalDateTime` with a fixed UTC offset.
 
 ### Creating Offset Date-Times
 
+Signatures:
+
+`odt = tempus.offsetDateTime(LocalDateTime, Offset)`
+
+`odt = tempus.offsetDateTime.from(KV)`
+
+`odt = tempus.offsetDateTime.parse(Text)`
+
 ```lua
 -- Direct construction
 odt = tempus.offsetDateTime(LocalDateTime, Offset)
@@ -433,6 +509,14 @@ A `ZonedDateTime` pairs an `Instant` with a named time `Zone`, correctly account
 
 ### Creating Zoned Date-Times
 
+Signatures:
+
+`zdt = tempus.zonedDateTime(Instant, Zone)`
+
+`zdt = tempus.zonedDateTime.from(KV)`
+
+`zdt = tempus.zonedDateTime.parse(Text)`
+
 ```lua
 -- From an instant and zone
 zdt = tempus.zonedDateTime(Instant, Zone)
@@ -472,6 +556,10 @@ zdt = tempus.zonedDateTime.parse('2024-06-15T10:30:00+12:00[Pacific/Auckland]')
 |`-`|`Period`|`ZonedDateTime`|
 |`-`|`ZonedDateTime`|`Duration`|
 
+Duration arithmetic preserves elapsed time by adding to or subtracting from the underlying instant.  Period arithmetic
+changes the local date-time first, then resolves the result back into the same zone with the default compatible
+resolver.  These operations can produce different local results around daylight-saving transitions.
+
 ### Example
 
 ```lua
@@ -496,6 +584,20 @@ print(a - b)  -- -PT12H (12 hours difference)
 A `Period` represents a calendar-based span of years, months, weeks, and days.
 
 ### Creating Periods
+
+Signatures:
+
+`period = tempus.period(KV)`
+
+`period = tempus.period.years(Years)`
+
+`period = tempus.period.months(Months)`
+
+`period = tempus.period.weeks(Weeks)`
+
+`period = tempus.period.days(Days)`
+
+`period = tempus.period.parse(Text)`
 
 ```lua
 -- From a table
@@ -556,6 +658,14 @@ An `Interval` represents a half-open range between two `Instant` values (inclusi
 
 ### Creating Intervals
 
+Signatures:
+
+`interval = tempus.interval(Start, Stop)`
+
+`interval = tempus.interval.from(KV)`
+
+`interval = tempus.interval.fromStartAndDuration(Start, Duration)`
+
 ```lua
 -- From two instants
 interval = tempus.interval(Start, Stop)
@@ -601,9 +711,19 @@ print(morning:overlaps(interval))  -- true
 
 ## Zone
 
-A `Zone` represents a named time zone such as `Pacific/Auckland` or `UTC`.
+A `Zone` represents a named time zone such as `Pacific/Auckland` or `UTC`.  Time-zone lookups are supported for years
+1601 through 9999; methods that resolve or query zone rules raise `ERR_OutOfRange` for instants or local date-times
+outside that range.
 
 ### Creating Zones
+
+Signatures:
+
+`zone = tempus.zone(ZoneID)`
+
+`zone = tempus.zone.local()`
+
+`zone = tempus.zone.utc()`
 
 ```lua
 -- Named zone (IANA identifier)
@@ -630,6 +750,10 @@ zone = tempus.zone.utc()
 |`nextTransition(Instant)`|Return the next transition `Instant`, or `nil`.|
 |`previousTransition(Instant)`|Return the previous transition `Instant`, or `nil`.|
 
+`source()` identifies the time-zone data provider used by the underlying Core time query.  `isFallback()` returns
+`true` when fallback zone data is being used instead of the preferred platform data.  The native ID, source name, and
+display names are platform dependent.
+
 ### Example
 
 ```lua
@@ -654,6 +778,14 @@ end
 A `Clock` provides controlled access to the current instant, supporting system time, fixed instants for testing, and offset clocks.
 
 ### Creating Clocks
+
+Signatures:
+
+`clock = tempus.clock.system()`
+
+`clock = tempus.clock.fixed(Instant)`
+
+`clock = tempus.clock.offset(BaseClock, Duration)`
 
 ```lua
 -- System clock (real time)
@@ -728,6 +860,28 @@ end
 
 ---
 
+## Parsing
+
+Tempus parsers accept a narrow ISO-style subset.  Calendar and clock ranges are validated after the text shape is
+matched.
+
+|Type|Accepted text|
+|:-|:-|
+|`LocalDate`|`YYYY-MM-DD`, with at least four year digits and optional leading `+` or `-`.|
+|`LocalTime`|`HH:MM`, `HH:MM:SS`, or `HH:MM:SS.Fraction`, where `Fraction` has 1 to 9 digits.|
+|`LocalDateTime`|A `LocalDate`, the literal `T`, and a `LocalTime`, with no offset or zone suffix.|
+|`Instant`|A `LocalDateTime` followed by `Z`.|
+|`Offset`|`Z`, `+HH:MM`, or `-HH:MM`.|
+|`OffsetDateTime`|A `LocalDateTime` followed by `Z`, `+HH:MM`, or `-HH:MM`.|
+|`ZonedDateTime`|An `OffsetDateTime` followed by `[ZoneID]`, for example `2024-06-15T10:30:00+12:00[Pacific/Auckland]`.|
+|`Duration`|Optional leading `-`, then `PT` with one or more `H`, `M`, or `S` time components; fractional values are accepted only on seconds.|
+|`Period`|Optional leading `-`, then `P` with one or more `Y`, `M`, `W`, or `D` date components.|
+
+Unsupported ISO 8601 variants, such as ordinal dates, week dates, offsets without a colon, date-based durations, and
+comma decimal separators, raise `ERR_Syntax`.
+
+---
+
 ## Formatting
 
 All date/time types support a `format(Pattern)` method.  The pattern uses the following tokens:
@@ -756,7 +910,8 @@ zdt = tempus.localDateTime(2024, 6, 15, 14, 30):inZone(tempus.zone('Pacific/Auck
 print(zdt:format("dd/MM/yyyy HH:mm VV"))  -- 15/06/2024 14:30 Pacific/Auckland
 ```
 
-Not all tokens are available for every type.  For example, `VV` is only available for `ZonedDateTime` values, and `XXX` requires an offset or zoned type.  Using an unavailable token raises an error.
+Not all tokens are available for every type.  For example, `VV` is available for `Instant` and `ZonedDateTime` values,
+and `XXX` requires an instant, offset, or zoned type.  Using an unavailable token raises an error.
 
 |Type|Available tokens|
 |:-|:-|
