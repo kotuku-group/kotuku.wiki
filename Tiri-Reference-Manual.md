@@ -1519,7 +1519,7 @@ The following `ERR` codes will not raise an exception: `Okay`, `False`, `Limited
 
 `raise` will raise an exception immediately from an `ERR` code; for example `raise ERR_Failed`.  Unlike `check`, all codes have coverage, including minor codes.  The error code will also be propagated to the Script object's `Error` field for reporting back to the C/C++ client program.
 
-Raise also accepts an optional second parameter for a custom error message, e.g. `raise ERR_Failed, 'Operation failed due to X'`.
+Raise also accepts an optional second parameter for a custom error message, e.g. `raise ERR_Failed, 'Operation failed due to X'`.  If you only want to supply a message, use `raise 'Operation failed due to X'`; the error code defaults to `ERR_Exception`.
 
 The raise and check keywords will work for custom error codes defined by the client, the only requirement is that they are integer constants.  Use codes in the range 8000 to 10000 to avoid conflicts with Kōtuku system codes.
 
@@ -1770,16 +1770,17 @@ result = "valid" ?? expensive()  -- result is "valid", expensive() is never call
 
 **If-Empty Conditional Shorthand**
 
-The `??` operator can be used as a conditional operator for routines and control flow.  For instance `if not value then error() end` can now be written as simply as:
+The `?!` operator can be used as a conditional operator for routines and control flow.  For instance `if not value then error() end` can now be written as simply as:
 
 ```lua
-value ?? error('Value is empty')
+value ?! error('Value is empty')
 ```
 
-It also works as a guard for controlling program flow with `return`, `break` and `continue`:
+Use `?!` when the same extended falsey check should guard control flow with `return`, `break`, `continue`,
+`raise` or `check`:
 
 ```lua
-user_input ?? return ERR_InvalidInput
+user_input ?! return ERR_InvalidInput
 ```
 
 **Notes**
@@ -1963,7 +1964,7 @@ Returns the range as an array of integers that match its sequencing and step att
 The `range.slice()` function provides a unified API for slicing arrays, tables and strings.  It is the underlying
 implementation used by the `t[{range}]` and `s[{range}]` index syntax, as well as `table.slice()`.
 
-`Object` is an an array, table or string to slice.  `Range` is a range object (literal or constructed) specifying the slice bounds.
+`Object` is an array, table or string to slice.  `Range` is a range object (literal or constructed) specifying the slice bounds.
 
 **Examples:**
 
@@ -1977,6 +1978,7 @@ result = range.slice(t, {0...4})     -- {10, 20, 30, 40, 50}
 s = "Hello, World!"
 result = range.slice(s, {0..5})      -- "Hello"
 result = range.slice(s, {-6...-1})   -- "World!"
+result = range.slice(s, {-6..-1})    -- "World"
 
 -- With stepped ranges (requires constructor)
 t = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
@@ -2209,7 +2211,8 @@ s = "Hello, World!"
 assert(s[{0..5}]   is "Hello")   -- Exclusive: indices 0..4
 assert(s[{7..12}]  is "World")   -- Exclusive: indices 7..11
 assert(s[{0...4}]  is "Hello")   -- Inclusive: indices 0..4
-assert(s[{-6..-1}] is "World!")  -- Negative indices (always inclusive)
+assert(s[{-6...-1}] is "World!") -- Negative inclusive: indices 7..12
+assert(s[{-6..-1}]  is "World")  -- Negative exclusive: indices 7..11
 ```
 
 Out‑of‑bounds and empty ranges behave predictably:
@@ -2230,20 +2233,23 @@ t = {10, 20, 30, 40, 50}
 subset = t[{1..4}]    -- Returns {20, 30, 40} (exclusive)
 subset = t[{1...3}]   -- Returns {20, 30, 40} (inclusive)
 subset = t[{0..5}]    -- Returns {10, 20, 30, 40, 50} (full table)
-subset = t[{-3..-1}]  -- Returns {30, 40, 50} (negative indices, always inclusive)
+subset = t[{-3...-1}] -- Returns {30, 40, 50} (negative inclusive)
+subset = t[{-3..-1}]  -- Returns {30, 40} (negative exclusive)
 ```
 
 **Negative Indices:**
 
-When either the start or stop index is negative, the range is interpreted as inclusive regardless of the `..` or `...`
-syntax used.  Negative indices count backwards from the end of the table.
+Negative indices count backwards from the end of the table.  The range operator still controls the stop point:
+`...` includes the resolved stop index and `..` excludes it.
 
 ```lua
 t = {10, 20, 30, 40, 50}
 
-t[{-2..-1}]   -- Returns {40, 50} (inclusive due to negative indices)
-t[{1...-1}]   -- Returns {20, 30, 40, 50} (inclusive due to negative stop)
-t[{-3...4}]   -- Returns {30, 40, 50} (inclusive due to negative start)
+t[{-2...-1}]  -- Returns {40, 50} (inclusive)
+t[{-2..-1}]   -- Returns {40} (exclusive)
+t[{1...-1}]   -- Returns {20, 30, 40, 50} (inclusive)
+t[{1..-1}]    -- Returns {20, 30, 40} (exclusive)
+t[{-3...4}]   -- Returns {30, 40, 50} (inclusive)
 ```
 
 **Reverse Slicing:**
@@ -3870,7 +3876,8 @@ arr = array<int, 10>
 for i = 0, 9 do arr[i] = i * 10 end  -- {0, 10, 20, 30, 40, 50, 60, 70, 80, 90}
 sub = arr:slice({2..5})   -- {20, 30, 40}
 sub = arr:slice({5...2})  -- {50, 40, 30, 20} Reverse slice
-sub = arr:slice({-3..-1}) -- {70, 80, 90}  Negative indices (from end)
+sub = arr:slice({-3...-1}) -- {70, 80, 90}  Negative inclusive slice
+sub = arr:slice({-3..-1})  -- {70, 80}      Negative exclusive slice
 ```
 
 ### array.concat()
