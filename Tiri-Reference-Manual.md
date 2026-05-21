@@ -3549,7 +3549,7 @@ names = array<string, 100>  -- Pre-allocate 100 string slots
 points = array<table> { {x=0, y=0}, {x=1, y=1} }
 
 -- Chain methods directly on the result
-result = array<int> { 1, 2, 3 }:concat('%d', ', ')  -- Returns '1, 2, 3'
+result = array<int> { 1, 2, 3 }:concat(', ', '%d')  -- Returns '1, 2, 3'
 
 -- Pre-allocated with initial values (size > values count)
 buffer = array<int, 10> { 1, 2, 3 }  -- {1, 2, 3, 0, 0, 0, 0, 0, 0, 0}
@@ -3882,44 +3882,28 @@ sub = arr:slice({-3..-1})  -- {70, 80}      Negative exclusive slice
 
 ### array.concat()
 
-`str = arr:concat(Format, [Separator])`
+`str = arr:concat([Separator], [Format], [Start], [End])`
 
-Concatenates array elements into a string.  `Format` is a printf-style format string for each element (e.g., `'%d'`, `'%.2f'`).  `Separator` is a string to insert between elements (default: empty string).  A string containing all formatted elements is returned.
-
-Note that for simple string concatenation (unformatted), use `array.join()` instead in order to maximise performance.
+Concatenates array elements into a string.  `Separator` is a string to insert between elements (default: empty string).
+`Format` is an optional printf-style format string for each element (e.g., `'%d'`, `'%.2f'`).  If `Format` is not
+specified, the most efficient conversion path is used.  `Start` and `End` are optional zero-based, inclusive indexes
+that limit the elements to concatenate.
 
 ```lua
 arr = array<int, 5>
 for i = 0, 4 do arr[i] = i * 10 end
 
-str = arr:concat('%d', ', ') -- Result: '0, 10, 20, 30, 40'
+str = arr:concat(', ', '%d') -- Result: '0, 10, 20, 30, 40'
 
 farr = array<double> { 1.5, 2.75, 3.125 }
-str = farr:concat('%.2f', ' | ') -- Result: '1.50 | 2.75 | 3.13'
-```
+str = farr:concat(' | ', '%.2f') -- Result: '1.50 | 2.75 | 3.13'
 
-### array.join()
-
-`str = arr:join([Separator])`
-
-Concatenates array elements into a string, inserting an optional separator between elements. This is the complement to
-`string.split()` which returns arrays, and is simpler than `concat()` as it doesn't require a format string.
-
-For string arrays, elements are concatenated directly. For non-string types (integers, floats, etc.), elements are
-converted to their string representation automatically.
-
-```lua
--- String array joining
-parts = array<string> { 'hello', 'world', '!' }
-str = parts:join(' ') -- Result: 'hello world !'
-
--- Join with comma separator
 names = array<string> { 'apple', 'banana', 'cherry' }
-str = names:join(', ') -- Result: 'apple, banana, cherry'
+str = names:concat(', ') -- Result: 'apple, banana, cherry'
 
--- Integer array (automatic conversion)
 numbers = array<int> { 1, 2, 3, 4, 5 }
-str = numbers:join('-') -- Result: '1-2-3-4-5'
+str = numbers:concat('-') -- Result: '1-2-3-4-5'
+str = numbers:concat('-', nil, 1, 3) -- Result: '2-3-4'
 ```
 
 ### array.clone()
