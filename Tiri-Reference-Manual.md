@@ -1884,22 +1884,27 @@ r1 = {0 to 5}          -- Exclusive: 0,1,2,3,4
 r2 = {0 into 5}         -- Inclusive: 0,1,2,3,4,5
 r3 = {10 to 1}         -- Reverse exclusive: 10,9,8,...,2
 r4 = {5 into 1}         -- Reverse inclusive: 5,4,3,2,1
+r5 = {0 to 10 by 2}     -- Exclusive with step: 0,2,4,6,8
+r6 = {10 into 0 by -2}  -- Reverse inclusive with step: 10,8,6,4,2,0
 ```
 
 Rules:
 
 - `{Start to Stop}` creates an exclusive range.
 - `{Start into Stop}` creates an inclusive range.
+- `{Start to Stop by Step}` and `{Start into Stop by Step}` create stepped ranges.
 - Reverse ranges (where `Start > Stop`) automatically infer a negative `step`.
+- Explicit steps are used exactly as written.  Use a negative step for reverse stepped ranges.
 - Negative indices are supported and behave as expected for interval math.
 - Variable references are supported.
-- Expressions are not supported, e.g. `{x+1 to y*2}` is invalid.
+- Expressions are supported in the start, stop and step positions.
 
 Literal ranges are fully compatible with the constructor:
 
 ```lua
 assert({0 to 5} is range(0, 5))
 assert({0 into 5} is range(0, 5, true))
+assert({0 to 10 by 2} is range(0, 10, false, 2))
 ```
 
 Invalid literal operands (non‑numeric or `nil`) will raise an error at runtime when the underlying `range()` call is evaluated.
@@ -1949,6 +1954,14 @@ For constructor‑based ranges, the iterator is obtained in the same way:
 ```lua
 for i in range(0, 10, false, 2)() do
    -- i = 0,2,4,6,8
+end
+
+for i in {0 to 10 by 2} do
+   -- i = 0,2,4,6,8
+end
+
+for i in {10 into 0 by -2} do
+   -- i = 10,8,6,4,2,0
 end
 ```
 
@@ -2266,16 +2279,19 @@ t[{3 to 1}]    -- Returns {40, 30} (reverse partial)
 
 **Step Support:**
 
-For stepped ranges, use the `range()` constructor.  Range literals (`{start to stop}`) do not support the step parameter.
+Stepped ranges can use either the range literal `by` clause or the `range()` constructor.  The explicit step is used
+exactly as written, so reverse stepped ranges should use a negative step.
 
 ```lua
 t = {10, 20, 30, 40, 50, 60, 70}
 
-r = range(0, 7, true, 2)    -- Every 2nd element
+r = {0 into 6 by 2}         -- Every 2nd element
 t[r]                        -- Returns {10, 30, 50, 70}
 
-r = range(6, 0, true, -2)   -- Reverse with step
+r = {6 into 0 by -2}        -- Reverse with step
 t[r]                        -- Returns {70, 50, 30, 10}
+
+r = range(0, 7, true, 2)    -- Constructor form remains available
 ```
 
 **Out-of-Bounds and Empty Ranges:**
