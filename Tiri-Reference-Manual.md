@@ -1811,7 +1811,7 @@ The use of a single `?` can be complemented with a C-style ternary conditional o
 
 `result = condition ? true_expr :> false_expr`
 
-The full ternary evaluates `condition` using falsey semantics. If truthy, it returns `true_expr`; if falsey, it returns `false_expr`. Only one branch is evaluated to ensure run-time efficiency.
+The standard ternary evaluates `condition` using the same falsey semantics as `if`: only `nil` and `false` are falsey. If truthy, it returns `true_expr`; if falsey, it returns `false_expr`. Only one branch is evaluated to ensure run-time efficiency.
 
 ```lua
 status = user ? "logged in" :> "guest"
@@ -1819,9 +1819,15 @@ max = a > b ? a :> b
 msg = error ? "Error: " .. error :> "Success"
 ```
 
+Use `?? :>` when the condition should use extended falsey semantics, matching the `??` operator: `nil`, `false`, `0`, `""`, and empty arrays are falsey.
+
+```lua
+status = value ?? "present" :> "empty"
+```
+
 **Notes:**
 - Short-circuit evaluation: only the selected branch is evaluated
-- Precedence: same as `or`, `and`, `?` (lowest priority)
+- Precedence: same as `or`, `and`, `?`, and `??` (lowest priority)
 - Right-associative: `a ? b :> c ? d :> e` parses as `a ? b :> (c ? d :> e)`
 - Use parentheses in expression lists: `local a, b = (cond ? x :> y), z`
 
@@ -1861,14 +1867,12 @@ Range properties and helpers:
 
 - `r.start` / `r.stop` / `r.step` / `r.inclusive` — access range parameters.
 - `#r` or `r.length` — number of elements in the range.
-- `range.check(Value)` — returns `true` when `Value` is a range; `false` otherwise.
 
 Ranges report their type as `range`:
 
 ```lua
 r = range(0, 5)
 assert(type(r) is "range")
-assert(range.check(r) is true)
 ```
 
 ### Range Literals
