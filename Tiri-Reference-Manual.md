@@ -243,7 +243,8 @@ Precedence and associativity:
 
 ### Unicode Operators
 
-Tiri supports Unicode alternatives for multi-character ASCII operators as well as Unicode arithmetic operators. These provide a cleaner visual appearance in editors with good Unicode font support.
+Tiri supports Unicode alternatives for some multi-character ASCII operators as well as Unicode arithmetic operators.
+These provide a cleaner visual appearance in editors with good Unicode font support.
 
 #### Comparison and Logical Operators
 
@@ -255,7 +256,6 @@ Tiri supports Unicode alternatives for multi-character ASCII operators as well a
 |`«`|`<<`|Left shift|
 |`»`|`>>`|Right shift|
 |`‥`|`..`|Concatenation|
-|`…`|`...`|Varargs (horizontal ellipsis)|
 |`⁇`|`??`|Null coalescing (if-empty)|
 |`▷`|`:>`|Ternary separator|
 |`⧺`|`++`|Increment|
@@ -278,11 +278,6 @@ name  = user ⁇ 'Anonymous'  -- null coalescing
 max   = a ≥ b ? a ▷ b       -- comparison with ternary
 msg   = 'Hello' ‥ ' World'  -- concatenation
 flags = 1 « 4               -- left shift
-
--- Varargs
-function process(…)
-   return {…}
-end
 
 -- Arithmetic operators
 result = 10 × 5 ÷ 2         -- 25 (multiplication and division)
@@ -431,7 +426,7 @@ on_click = () => do
    return true
 end
 
-numbers = {1..10} |> map(i => i * 3) |> filter(i => i > 10)
+numbers = {1 to 10} |> map(i => i * 3) |> filter(i => i > 10)
 ```
 
 Arrow bodies bind loosely, so the expression after `=>` extends as far right as possible.
@@ -441,7 +436,7 @@ Arrow bodies bind loosely, so the expression after `=>` extends as far right as 
 Tiri adds a `continue` statement for all loop forms:
 
 ```lua
-for {1..10} do
+for {1 to 10} do
   if i % 2 is 0 then continue end
   -- odd numbers only
 end
@@ -830,7 +825,7 @@ fixing (which is lazy), parameter annotations are checked at call-time:
 
 ```lua
 function greet(Name: str, Times: num)
-   for i in {1...Times} do
+   for i in {1 into Times} do
       print("Hello, " .. Name)
    end
 end
@@ -1168,11 +1163,11 @@ local safe_value = tonumber(arg('value', '50')) |> clamp(0, 100)
 When the left-hand side of a pipe is a range literal, the pipe automatically iterates, calling the right-hand function for each value:
 
 ```lua
-{1..5} |> print           -- Prints 1, 2, 3, 4
-{1...5} |> print          -- Prints 1, 2, 3, 4, 5
+{1 to 5} |> print           -- Prints 1, 2, 3, 4
+{1 into 5} |> print          -- Prints 1, 2, 3, 4, 5
 
 -- With anonymous function
-{0..10} |> function(i)
+{0 to 10} |> function(i)
    if i % 2 is 0 then print(i, 'is even') end
 end
 ```
@@ -1180,7 +1175,7 @@ end
 The pipe returns the original range, enabling chaining:
 
 ```lua
-{1..10} |> i => log('Processing', i)
+{1 to 10} |> i => log('Processing', i)
         |> i => validate(i)
         |> i => store(i)
 ```
@@ -1188,7 +1183,7 @@ The pipe returns the original range, enabling chaining:
 Return `false` from the callback to terminate early:
 
 ```lua
-{1..1000} |> i => do
+{1 to 1000} |> i => do
    if found_target(i) then
       print('Found at', i)
       return false  -- Stop iterating
@@ -1197,9 +1192,9 @@ end
 ```
 
 **Pipe Iteration Notes:**
-- Only range literals (`{start..stop}`) trigger automatic iteration at parse time
+- Only range literals (`{start to stop}`) trigger automatic iteration at parse time
 - For ranges stored in variables, use the `:each()` method directly: `r:each(func)`
-- Chained pipes continue iteration: `{1..5} |> func1 |> func2` calls both functions for each value
+- Chained pipes continue iteration: `{1 to 5} |> func1 |> func2` calls both functions for each value
 
 ### Result Filter Operator
 
@@ -1446,7 +1441,7 @@ function find_value()
    end
 end
 
-for i in {0..10} do
+for i in {0 to 10} do
    try
       if i is 5 then break end      -- Exits loop
       if i % 2 is 0 then continue end  -- Skips to next iteration
@@ -1868,39 +1863,39 @@ Range properties and helpers:
 - `#r` or `r.length` — number of elements in the range.
 - `range.check(Value)` — returns `true` when `Value` is a range; `false` otherwise.
 
-Ranges report their type as userdata:
+Ranges report their type as `range`:
 
 ```lua
 r = range(0, 5)
-assert(type(r) is "userdata")
+assert(type(r) is "range")
 assert(range.check(r) is true)
 ```
 
 ### Range Literals
 
-Tiri adds literal syntax for constructing ranges using braces and dot notation:
+Tiri adds literal syntax for constructing ranges using braces and word separators:
 
 ```lua
-r1 = {0..5}          -- Exclusive: 0,1,2,3,4
-r2 = {0...5}         -- Inclusive: 0,1,2,3,4,5
-r3 = {10..1}         -- Reverse exclusive: 10,9,8,...,2
-r4 = {5...1}         -- Reverse inclusive: 5,4,3,2,1
+r1 = {0 to 5}          -- Exclusive: 0,1,2,3,4
+r2 = {0 into 5}         -- Inclusive: 0,1,2,3,4,5
+r3 = {10 to 1}         -- Reverse exclusive: 10,9,8,...,2
+r4 = {5 into 1}         -- Reverse inclusive: 5,4,3,2,1
 ```
 
 Rules:
 
-- `{Start..Stop}` creates an exclusive range.
-- `{Start...Stop}` creates an inclusive range.
+- `{Start to Stop}` creates an exclusive range.
+- `{Start into Stop}` creates an inclusive range.
 - Reverse ranges (where `Start > Stop`) automatically infer a negative `step`.
 - Negative indices are supported and behave as expected for interval math.
 - Variable references are supported.
-- Expressions are not supported, e.g. `{x+1..y*2}` is invalid.
+- Expressions are not supported, e.g. `{x+1 to y*2}` is invalid.
 
 Literal ranges are fully compatible with the constructor:
 
 ```lua
-assert({0..5} is range(0, 5))
-assert({0...5} is range(0, 5, true))
+assert({0 to 5} is range(0, 5))
+assert({0 into 5} is range(0, 5, true))
 ```
 
 Invalid literal operands (non‑numeric or `nil`) will raise an error at runtime when the underlying `range()` call is evaluated.
@@ -1910,19 +1905,19 @@ Invalid literal operands (non‑numeric or `nil`) will raise an error at runtime
 Ranges support Tiri's generic `for` loops via a special iterator protocol.  The recommended style is to use range literals directly in the loop header:
 
 ```lua
-for i in {1..6} do
+for i in {1 to 6} do
    print(i)       -- 1,2,3,4,5
 end
 
-for i in {1...5} do
+for i in {1 into 5} do
    print(i)       -- 1,2,3,4,5
 end
 
-for i in {5..1} do
+for i in {5 to 1} do
    print(i)       -- 5,4,3,2   (exclusive)
 end
 
-for i in {5...1} do
+for i in {5 into 1} do
    print(i)       -- 5,4,3,2,1 (inclusive)
 end
 ```
@@ -1930,7 +1925,7 @@ end
 Anonymous loops omit the need for a variable store:
 
 ```
-for {0..10} do
+for {0 to 10} do
    count++
 end
 ```
@@ -1938,7 +1933,7 @@ end
 You can also iterate using a range stored in a variable by calling it to obtain the iterator triple:
 
 ```lua
-r = {0..5}
+r = {0 to 5}
 sum = 0
 for i in r() do
    sum += i      -- 0+1+2+3+4
@@ -1971,14 +1966,14 @@ implementation used by the `t[{range}]` and `s[{range}]` index syntax, as well a
 ```lua
 -- Table slicing
 t = {10, 20, 30, 40, 50}
-result = range.slice(t, {1..4})      -- {20, 30, 40}
-result = range.slice(t, {0...4})     -- {10, 20, 30, 40, 50}
+result = range.slice(t, {1 to 4})      -- {20, 30, 40}
+result = range.slice(t, {0 into 4})     -- {10, 20, 30, 40, 50}
 
 -- String slicing
 s = "Hello, World!"
-result = range.slice(s, {0..5})      -- "Hello"
-result = range.slice(s, {-6...-1})   -- "World!"
-result = range.slice(s, {-6..-1})    -- "World"
+result = range.slice(s, {0 to 5})      -- "Hello"
+result = range.slice(s, {-6 into -1})   -- "World!"
+result = range.slice(s, {-6 to -1})    -- "World"
 
 -- With stepped ranges (requires constructor)
 t = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
@@ -1986,7 +1981,7 @@ r = range(0, 9, true, 2)
 result = range.slice(t, r)           -- {0, 2, 4, 6, 8}
 
 -- Reverse slicing
-result = range.slice(t, {9...0})     -- {9, 8, 7, 6, 5, 4, 3, 2, 1, 0}
+result = range.slice(t, {9 into 0})     -- {9, 8, 7, 6, 5, 4, 3, 2, 1, 0}
 ```
 
 ### Functional Iteration with each()
@@ -1996,7 +1991,7 @@ invoked once for each value in the range:
 
 ```lua
 sum = 0
-{1..6}:each(Value => sum += Value)
+{1 to 6}:each(Value => sum += Value)
 -- sum is now 15 (1+2+3+4+5)
 ```
 
@@ -2008,7 +2003,7 @@ The callback can return `false` to terminate iteration early:
 
 ```lua
 sum = 0
-r = {1..100}
+r = {1 to 100}
 r:each(Value => do
    if Value > 5 then return false end
    sum += Value
@@ -2023,7 +2018,7 @@ Returning `true` or `nil` (no return) continues iteration normally.
 The `each()` method returns the original range object, enabling method chaining:
 
 ```lua
-r = {1..6}
+r = {1 to 6}
 r:each(Value => print(Value))
  :each(Value => process(Value))
 ```
@@ -2037,7 +2032,7 @@ The `each()` method works with both range literals and constructor-based ranges:
 range(0, 10, false, 2):each(Value => print(Value))
 
 -- With literal (must store in variable first due to parser limitations)
-r = {0..10}
+r = {0 to 10}
 r:each(Value => print(Value))
 ```
 
@@ -2052,11 +2047,11 @@ Returns an array containing only values for which the predicate function returns
 
 ```lua
 -- Get even numbers from 1 to 10
-evens = {1..11}:filter(i => i % 2 is 0)
+evens = {1 to 11}:filter(i => i % 2 is 0)
 -- evens = {2, 4, 6, 8, 10}
 
 -- Filter with more complex logic
-scores = {0..100}:filter(function(score)
+scores = {0 to 100}:filter(function(score)
    return score >= 60 and score <= 80
 end)
 ```
@@ -2067,15 +2062,15 @@ Folds all values in the range into a single accumulated result:
 
 ```lua
 -- Sum numbers 1 through 5
-sum = {1...5}:reduce(0, (acc, i) => acc + i)
+sum = {1 into 5}:reduce(0, (acc, i) => acc + i)
 -- sum = 15
 
 -- Calculate factorial of 5
-factorial = {1...5}:reduce(1, (acc, i) => acc * i)
+factorial = {1 into 5}:reduce(1, (acc, i) => acc * i)
 -- factorial = 120
 
 -- Build a comma-separated string
-csv = {1..4}:reduce("", function(acc, i)
+csv = {1 to 4}:reduce("", function(acc, i)
    if acc is "" then return tostring(i) end
    return acc .. "," .. tostring(i)
 end)
@@ -2088,15 +2083,15 @@ Returns an array with each value transformed by the given function:
 
 ```lua
 -- Double each value
-doubled = {1..6}:map(i => i * 2)
+doubled = {1 to 6}:map(i => i * 2)
 -- doubled = {2, 4, 6, 8, 10}
 
 -- Convert to strings with formatting
-labels = {1..4}:map(i => "Item " .. tostring(i))
+labels = {1 to 4}:map(i => "Item " .. tostring(i))
 -- labels = {"Item 1", "Item 2", "Item 3"}
 
 -- Calculate squares
-squares = {1...5}:map(i => i * i)
+squares = {1 into 5}:map(i => i * i)
 -- squares = {1, 4, 9, 16, 25}
 ```
 
@@ -2106,15 +2101,15 @@ Returns a table containing the first `Count` values from the range:
 
 ```lua
 -- Get first 3 values
-first3 = {1..100}:take(3)
+first3 = {1 to 100}:take(3)
 -- first3 = {1, 2, 3}
 
 -- Works with reverse ranges
-last3 = {10..0}:take(3)
+last3 = {10 to 0}:take(3)
 -- last3 = {10, 9, 8}
 
 -- If count exceeds range length, returns all available values
-all = {1..4}:take(10)
+all = {1 to 4}:take(10)
 -- all = {1, 2, 3}
 ```
 
@@ -2124,15 +2119,15 @@ Returns `true` if any value in the range satisfies the predicate (short-circuits
 
 ```lua
 -- Check if any value is greater than 5
-hasLarge = {1..10}:any(i => i > 5)
+hasLarge = {1 to 10}:any(i => i > 5)
 -- hasLarge = true
 
 -- Check if any value is negative
-hasNegative = {0..100}:any(i => i < 0)
+hasNegative = {0 to 100}:any(i => i < 0)
 -- hasNegative = false
 
 -- Efficient: stops at first match
-found = {1..1000000}:any(i => i is 42)
+found = {1 to 1000000}:any(i => i is 42)
 -- Only checks values 1 through 42
 ```
 
@@ -2142,15 +2137,15 @@ Returns `true` if all values in the range satisfy the predicate (short-circuits 
 
 ```lua
 -- Check if all values are positive
-allPositive = {1..10}:all(i => i > 0)
+allPositive = {1 to 10}:all(i => i > 0)
 -- allPositive = true
 
 -- Check if all values are less than 5
-allSmall = {1..10}:all(i => i < 5)
+allSmall = {1 to 10}:all(i => i < 5)
 -- allSmall = false (fails at 5)
 
 -- Empty ranges return true (vacuous truth)
-emptyCheck = {5..5}:all(i => false)
+emptyCheck = {5 to 5}:all(i => false)
 -- emptyCheck = true
 ```
 
@@ -2160,19 +2155,19 @@ Returns the first value that satisfies the predicate, or `nil` if none found:
 
 ```lua
 -- Find first value greater than 5
-first = {1..10}:find(i => i > 5)
+first = {1 to 10}:find(i => i > 5)
 -- first = 6
 
 -- Find first even number
-firstEven = {1..10}:find(i => i % 2 is 0)
+firstEven = {1 to 10}:find(i => i % 2 is 0)
 -- firstEven = 2
 
 -- Returns nil when not found
-notFound = {1..10}:find(i => i > 100)
+notFound = {1 to 10}:find(i => i > 100)
 -- notFound = nil
 
 -- Works with reverse ranges
-fromEnd = {10..0}:find(i => i < 5)
+fromEnd = {10 to 0}:find(i => i < 5)
 -- fromEnd = 4
 ```
 
@@ -2193,7 +2188,7 @@ are not ranges.  Use `reduce()` directly on a range for aggregation, or store in
 
 ```lua
 -- Sum of squares of even numbers from 1 to 20
-sum = {1..21}:reduce(0, function(acc, i)
+sum = {1 to 21}:reduce(0, function(acc, i)
    if i % 2 is 0 then return acc + (i * i) end
    return acc
 end)
@@ -2208,11 +2203,11 @@ position; the end index is interpreted according to the range's `inclusive` flag
 ```lua
 s = "Hello, World!"
 
-assert(s[{0..5}]   is "Hello")   -- Exclusive: indices 0..4
-assert(s[{7..12}]  is "World")   -- Exclusive: indices 7..11
-assert(s[{0...4}]  is "Hello")   -- Inclusive: indices 0..4
-assert(s[{-6...-1}] is "World!") -- Negative inclusive: indices 7..12
-assert(s[{-6..-1}]  is "World")  -- Negative exclusive: indices 7..11
+assert(s[{0 to 5}]   is "Hello")   -- Exclusive: indices 0..4
+assert(s[{7 to 12}]  is "World")   -- Exclusive: indices 7..11
+assert(s[{0 into 4}]  is "Hello")   -- Inclusive: indices 0..4
+assert(s[{-6 into -1}] is "World!") -- Negative inclusive: indices 7..12
+assert(s[{-6 to -1}]  is "World")  -- Negative exclusive: indices 7..11
 ```
 
 Out‑of‑bounds and empty ranges behave predictably:
@@ -2230,11 +2225,11 @@ selected elements.
 ```lua
 t = {10, 20, 30, 40, 50}
 
-subset = t[{1..4}]    -- Returns {20, 30, 40} (exclusive)
-subset = t[{1...3}]   -- Returns {20, 30, 40} (inclusive)
-subset = t[{0..5}]    -- Returns {10, 20, 30, 40, 50} (full table)
-subset = t[{-3...-1}] -- Returns {30, 40, 50} (negative inclusive)
-subset = t[{-3..-1}]  -- Returns {30, 40} (negative exclusive)
+subset = t[{1 to 4}]    -- Returns {20, 30, 40} (exclusive)
+subset = t[{1 into 3}]   -- Returns {20, 30, 40} (inclusive)
+subset = t[{0 to 5}]    -- Returns {10, 20, 30, 40, 50} (full table)
+subset = t[{-3 into -1}] -- Returns {30, 40, 50} (negative inclusive)
+subset = t[{-3 to -1}]  -- Returns {30, 40} (negative exclusive)
 ```
 
 **Negative Indices:**
@@ -2245,11 +2240,11 @@ Negative indices count backwards from the end of the table.  The range operator 
 ```lua
 t = {10, 20, 30, 40, 50}
 
-t[{-2...-1}]  -- Returns {40, 50} (inclusive)
-t[{-2..-1}]   -- Returns {40} (exclusive)
-t[{1...-1}]   -- Returns {20, 30, 40, 50} (inclusive)
-t[{1..-1}]    -- Returns {20, 30, 40} (exclusive)
-t[{-3...4}]   -- Returns {30, 40, 50} (inclusive)
+t[{-2 into -1}]  -- Returns {40, 50} (inclusive)
+t[{-2 to -1}]   -- Returns {40} (exclusive)
+t[{1 into -1}]   -- Returns {20, 30, 40, 50} (inclusive)
+t[{1 to -1}]    -- Returns {20, 30, 40} (exclusive)
+t[{-3 into 4}]   -- Returns {30, 40, 50} (inclusive)
 ```
 
 **Reverse Slicing:**
@@ -2260,14 +2255,14 @@ auto-detected based on the resolved indices.
 ```lua
 t = {10, 20, 30, 40, 50}
 
-t[{4..0}]    -- Returns {50, 40, 30, 20} (reverse exclusive)
-t[{4...0}]   -- Returns {50, 40, 30, 20, 10} (reverse inclusive)
-t[{3..1}]    -- Returns {40, 30} (reverse partial)
+t[{4 to 0}]    -- Returns {50, 40, 30, 20} (reverse exclusive)
+t[{4 into 0}]   -- Returns {50, 40, 30, 20, 10} (reverse inclusive)
+t[{3 to 1}]    -- Returns {40, 30} (reverse partial)
 ```
 
 **Step Support:**
 
-For stepped ranges, use the `range()` constructor.  Range literals (`{start..stop}`) do not support the step parameter.
+For stepped ranges, use the `range()` constructor.  Range literals (`{start to stop}`) do not support the step parameter.
 
 ```lua
 t = {10, 20, 30, 40, 50, 60, 70}
@@ -2288,10 +2283,10 @@ t[r]                        -- Returns {70, 50, 30, 10}
 ```lua
 t = {10, 20, 30}
 
-t[{0..10}]   -- Returns {10, 20, 30} (end clipped)
-t[{-10..3}]  -- Returns {10, 20, 30} (start clipped to 0)
-t[{2..2}]    -- Returns {} (empty exclusive range)
-t[{5..10}]   -- Returns {} (beyond table length)
+t[{0 to 10}]   -- Returns {10, 20, 30} (end clipped)
+t[{-10 to 3}]  -- Returns {10, 20, 30} (start clipped to 0)
+t[{2 to 2}]    -- Returns {} (empty exclusive range)
+t[{5 to 10}]   -- Returns {} (beyond table length)
 ```
 
 **Metatable Interaction:**
@@ -2304,7 +2299,7 @@ base metatable fallback.
 t = {10, 20, 30}
 setmetatable(t, { __len = function() return 100 end })
 
-t[{0..3}]    -- Returns {10, 20, 30} (slicing still works)
+t[{0 to 3}]    -- Returns {10, 20, 30} (slicing still works)
 ```
 
 ### Membership Testing
@@ -2313,8 +2308,8 @@ Tiri extends the `in` operator to work with ranges outside of `for` loops.  Memb
 of the range's `contains` method, and always return a boolean.
 
 ```lua
-r  = {0..10}     -- Exclusive: 0–9
-ri = {0...10}    -- Inclusive: 0–10
+r  = {0 to 10}     -- Exclusive: 0–9
+ri = {0 into 10}    -- Inclusive: 0–10
 
 assert(5 in r)
 assert(not (10 in r))  -- 10 excluded
@@ -2326,11 +2321,11 @@ assert(not (11 in ri))
 `in` can be used anywhere a boolean expression is expected, including conditionals:
 
 ```lua
-if 5 in {0..10} then
+if 5 in {0 to 10} then
    print("in range")
 end
 
-if not (11 in {0..10}) then
+if not (11 in {0 to 10}) then
    print("out of range")
 end
 ```
@@ -2998,7 +2993,7 @@ print(f"Pause: {stats.pause}, StepMul: {stats.stepMul}")
 -- Monitor memory before and after allocation
 before = processing.gcStats().memoryMB
 t = {}
-for i in {0..10000} do t[i] = string.rep("x", 100) end
+for i in {0 to 10000} do t[i] = string.rep("x", 100) end
 after = processing.gcStats().memoryMB
 print(f"Allocated: {after - before} MB")
 
@@ -3717,7 +3712,7 @@ Fills array elements with a value.  `Value` is the value to fill with.  `Start` 
 arr = array<int, 10>
 arr:fill(0) -- Fill entire array with zeros
 arr:fill(99, 3, 5) -- Fill elements 3-7 with value 99
-arr:fill(42, {2..6})   -- Fills indices 2, 3, 4, 5
+arr:fill(42, {2 to 6})   -- Fills indices 2, 3, 4, 5
 ```
 
 ### array.insert()
@@ -3814,7 +3809,7 @@ for i = 0, 9 do arr[i] = i * 10 end
 idx = arr:find(50, 6)     -- Returns nil (50 is at index 5)
 
 -- Search within a range
-idx = arr:find(30, {0..5})   -- Returns 3
+idx = arr:find(30, {0 to 5})   -- Returns 3
 ```
 
 ### Array Data Extraction Methods
@@ -3874,10 +3869,10 @@ Creates a new array containing a subset of elements.  `Range` is a range object 
 ```lua
 arr = array<int, 10>
 for i = 0, 9 do arr[i] = i * 10 end  -- {0, 10, 20, 30, 40, 50, 60, 70, 80, 90}
-sub = arr:slice({2..5})   -- {20, 30, 40}
-sub = arr:slice({5...2})  -- {50, 40, 30, 20} Reverse slice
-sub = arr:slice({-3...-1}) -- {70, 80, 90}  Negative inclusive slice
-sub = arr:slice({-3..-1})  -- {70, 80}      Negative exclusive slice
+sub = arr:slice({2 to 5})   -- {20, 30, 40}
+sub = arr:slice({5 into 2})  -- {50, 40, 30, 20} Reverse slice
+sub = arr:slice({-3 into -1}) -- {70, 80, 90}  Negative inclusive slice
+sub = arr:slice({-3 to -1})  -- {70, 80}      Negative exclusive slice
 ```
 
 ### array.concat()
