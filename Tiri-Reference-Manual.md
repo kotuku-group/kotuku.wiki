@@ -62,6 +62,7 @@ Tiri was designed with the following goals in mind:
   - [Deferred Expressions](#deferred-expressions)
   - [Thunks](#thunks)
 - [Equality Operators](#equality-operators)
+  - [Approximate Equality](#approximate-equality)
   - [If-Empty Logical Operator](#if-empty-logical-operator)
   - [If-Empty Postfix Operator](#if-empty-postfix-operator)
   - [Ternary Operator](#ternary-operator)
@@ -251,6 +252,7 @@ These provide a cleaner visual appearance in editors with good Unicode font supp
 |Unicode|ASCII|Description|
 |-|-|-|
 |`≠`|`!=`|Not equal|
+|`≈`|None|Approximate equality|
 |`≤`|`<=`|Less than or equal|
 |`≥`|`>=`|Greater than or equal|
 |`«`|`<<`|Left shift|
@@ -1737,6 +1739,18 @@ If one or more parameters are specified in the thunk signature then this feature
 ---
 
 ## Equality Operators
+
+### Approximate Equality
+
+The `≈` operator compares two numeric values using an inclusive absolute tolerance of `1e-5`. It returns `true` when `Left - Right` is between `-1e-5` and `1e-5`, matching the rule `math.abs(Left - Right) <= 1e-5` without evaluating either operand more than once.
+
+```lua
+if 0.33333 ≈ 1 / 3 then
+   print('close enough')
+end
+```
+
+There is no ASCII alias for this operator. Use `not (a ≈ b)` when an approximate inequality check is required. Operands must be numeric; non-numeric values fail through the normal arithmetic path. `NaN` is never approximately equal, and infinities follow the subtraction rule, so `math.huge ≈ math.huge` is false because the intermediate difference is `NaN`.
 
 ### If-Empty Logical Operator
 
