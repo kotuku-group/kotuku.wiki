@@ -201,6 +201,62 @@ Prefix a type with `&` when the parameter is a pointer that receives a result, f
 the type with `!` when the result is an allocated resource pointer that can be released with `FreeResource()`; this lets
 Tiri manage the resource safely.  Prefix the type with `^` when a buffer is modified by the function.
 
+## Behaviour Tags
+
+Use `-TAGS-` to record behavioural information that is useful to documentation generators, language bindings and static
+analysis tools, but cannot be inferred reliably from the EDF type alone.  Tags are supplied as a comma-separated value
+list.  Whitespace around commas is ignored.
+
+```text
+-FIELD-
+Path: Location of the file.
+
+Returns the resolved path associated with the file object.
+
+-TAGS-
+null-terminated-result, borrowed-result, valid-until-object-change
+-END-
+```
+
+Tags should describe concrete API contracts, not implementation details.  Do not use tags to repeat information already
+expressed by the EDF type, field access flags or `-ERRORS-` section.
+
+| Category | Tag | Comment |
+|:-|:-|:-|
+| Result lifetime | `caller-owns-result` | The caller is responsible for releasing the returned value with FreeResource(). |
+| Result lifetime | `object-owns-result` | The result references storage owned by the object that supplied it, and resource lifetime is linked to the object. |
+| Result lifetime | `static-result` | The result references static storage that remains valid for the process lifetime. |
+| Result lifetime | `volatile-result` | The result is short-lived and must be consumed immediately. |
+| Result lifetime | `api-owns-result` | The result lifetime is linked to the API call, becoming invalid at the next call to the same API, or the owning object is destroyed. |
+| Result shape | `null-terminated-result` | The resulting string view is guaranteed to be NULL terminated (can be assumed for C string pointers). |
+| Nullability | `non-null-result` | A successful call always returns a non-`NULL` pointer. |
+| Nullability | `nullable-result` | A successful call may return `NULL` as a meaningful result. |
+| Input lifetime | `copies-input` | The API copies the supplied input before returning and does not retain the caller's buffer. |
+| Input lifetime | `retains-input` | The API may retain a reference to the supplied input after returning. |
+| Ownership | `does-not-take-ownership` | The API observes the supplied pointer or handle without assuming responsibility for releasing it. |
+| Ownership | `takes-ownership` | The API assumes responsibility for releasing the supplied pointer, handle or resource. |
+| Mutation | `consumes-input` | The API reads from the supplied input and advances, drains or otherwise consumes it. |
+| Mutation | `mutates-input` | The API may modify a supplied pointer, buffer, structure or object parameter. |
+| Mutation | `mutates-object` | The called object's state can be mutated even if the result type appears query-like. |
+| Mutation | `updates-seek-index` | The call changes the current file or stream position as a side effect. |
+| Resource effects | `closes-handle` | The call closes or invalidates an existing host handle or framework handle. |
+| Resource effects | `creates-resource` | The call creates a resource that must be tracked or released according to the documented contract. |
+| Resource effects | `opens-handle` | The call opens a host handle or framework handle that remains open after returning. |
+| Execution | `blocking` | The call may block on I/O, synchronisation, process execution or another external dependency. |
+| Execution | `non-blocking` | The call is expected to return without waiting for external completion. |
+| Threading | `main-thread-only` | The call must be made from the main thread. |
+| Threading | `not-reentrant` | The call must not be re-entered for the same object or subsystem while an earlier call is active. |
+| Threading | `reentrant` | The call can be entered again while an earlier call is active, subject to documented object ownership rules. |
+| Threading | `thread-safe` | The call may be used concurrently from multiple threads under the documented object lifetime rules. |
+| Callback behaviour | `callback-held` | The callback supplied to the API will be recorded and may run at any time after the initiating call returns. |
+| Callback behaviour | `callback-inlines` | A callback supplied to the API may run before the initiating call returns. |
+| Path behaviour | `case-insensitive` | Name or path matching performed by the API is case-insensitive. |
+| Path behaviour | `case-sensitive` | Name or path matching performed by the API is case-sensitive. |
+| Path behaviour | `path-resolved` | Path results are normalised to the host platform's canonical format. |
+| Path behaviour | `path-preserved` | Path text returned or stored by the API preserves the originally supplied string. |
+| Semantic contract | `idempotent` | Repeating the call with the same state and parameters has no additional effect after the first successful call. |
+| Semantic contract | `pure-query` | The call reads state only and has no observable side effects. |
+
 ## Markup
 
 Long descriptions support a small XML-like markup set.  Use these features inside EDF comments rather than Markdown.
