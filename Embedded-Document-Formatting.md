@@ -211,8 +211,8 @@ Long descriptions support a small XML-like markup set.  Use these features insid
 | External class member | `@ClassName.Field` or `@ClassName.Method()` | Links to a field, method or action on another class. |
 | Local field | `#FieldName` | Links to a field on the current class. |
 | Local action or method | `#Activate()` | Links to an action or method on the current class. |
-| Local function | `~AllocMemory()` | Links to a function in the current module. |
-| External function | `~Core.AllocMemory()` | Links to a function in another module. |
+| Local function | `~FunctionName()` | References a local module function (valid in `-FUNCTION-` documentation only). |
+| External function | `~ModuleName.Function()` | References a module function, e.g. `~Core.AllocMemory()`. |
 | Lookup or struct reference | `!LOOP` | Links to a named lookup, flag or struct type. |
 | Lookup or struct table | `!LOOP` on its own line | Inserts the full generated value table. |
 | Inline code | `` `ERR::Okay` `` | Renders code, constants or numeric values in monospace. |

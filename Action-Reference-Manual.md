@@ -347,7 +347,7 @@ If an exclusive lock is active at the time of calling `Free`,  the object will b
 
 `Free` support is essential for all classes that allocate resources.  It is correctly implemented by removing all resources that were created during an object's life-cycle.
 
-Sub-classes need to support this action if their code tracks resources seperately to the base class.  To prevent allocations between a base-class and sub-class from being confused, the fields that reference resources should be driven to `NULL` after their termination.  If your sub-class requires its own private data area for resource management, the `ChildPrivate` field is available for this purpose.
+Derived classes need to support this action if their code tracks resources seperately to the base class.  To prevent allocations between a base class and derived class from being confused, the fields that reference resources should be driven to `NULL` after their termination.  If your derived class requires its own private data area for resource management, the `DerivedPtr` field is available for this purpose.
 
 ## FreeWarning <!-- Private -->
 
@@ -409,7 +409,7 @@ Changing the visible state of a graphics object can trigger a redraw of the disp
 
 This action  initialises objects so that they can be used for their intended purpose. The process of initialisation is   compulsory, and  _you may not use any other actions on an object until it has been initialised_.  Exceptions to this rule only apply to the [`Free`](#Free), [`GetKey`](#GetKey) and [`SetKey`](#SetKey) actions.
 
-If the initialisation of an object fails due to a support problem (for example, if you ask a `Picture` object to load a TIFF image when it only supports PNG), the `Init` action can look for a sub-class that handles the data. If a supporting sub-class exists, a partial transfer of ownership will occur and the object's management will be shared between both the base-class and the sub-class.
+If the initialisation of an object fails due to a support problem (for example, if you ask a `Picture` object to load a TIFF image when it only supports PNG), the `Init` action can look for a derived class that handles the data. If a supporting derived class exists, a partial transfer of ownership will occur and the object's management will be shared between both the base class and the derived class.
 
 Part of the initialisation process is to check a client's configuration settings up-front, and a suitable error code will be returned if these checks are failed.
 
@@ -419,7 +419,7 @@ C++ users can check the initialisation state of an object by calling its `initia
 
 This action is called when a program initialises an object that belongs to your class.  The purpose of this action is to prepare the object for the necessary handling for other actions such as `Draw`, `Activate`, `Show` etc.
 
-Data-centric classes that fail to recognise the source data should always return `ERR::NoSupport` (e.g. a PNG class cannot process a JPEG file).  Your code should also strive to keep the object state untarnished.  The initialisation manager will look for a sub-class that can support the object correctly.  If your class supports the data but initialisation fails due to a system  error or similar, return any error-code other than `ERR::NoSupport` and `ERR::Okay`. This will cause the initialisation process to fail immediately and return to the program.
+Data-centric classes that fail to recognise the source data should always return `ERR::NoSupport` (e.g. a PNG class cannot process a JPEG file).  Your code should also strive to keep the object state untarnished.  The initialisation manager will look for a derived class that can support the object correctly.  If your class supports the data but initialisation fails due to a system  error or similar, return any error-code other than `ERR::NoSupport` and `ERR::Okay`. This will cause the initialisation process to fail immediately and return to the program.
 
 It is a requirement that the object state is sufficiently validated when `Init` is called.  Do not assume that the object is configured correctly by the client.
 
@@ -694,7 +694,7 @@ Setting any of the `Width`, `Height` and `Depth` values to zero is permitted if 
 |Dest|OBJECTPTR|Refers to an object that will receive the encoded image data.|
 |ClassID|CLASSID|The `Picture` class to use for encoding the image data.|
 
-`SaveImage` is used to save an object's graphics to a storage object of your choosing.  The process of saving the image will leverage the `Picture` class, which by default saves images in PNG format.  If an alternative image format provided by a `Picture` sub-class is desired, it can be referenced in the `ClassID` parameter.  For instance, specifying `ID_JPEG` in `ClassID` is sufficient to save an image in JPEG format.
+`SaveImage` is used to save an object's graphics to a storage object of your choosing.  The process of saving the image will leverage the `Picture` class, which by default saves images in PNG format.  If an alternative image format provided by a `Picture` derived class is desired, it can be referenced in the `ClassID` parameter.  For instance, specifying `ID_JPEG` in `ClassID` is sufficient to save an image in JPEG format.
 
 The object referenced in `Dest` must be from a class that supports the [`Write`](#Write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
 
@@ -719,13 +719,13 @@ The SaveSettings action exists to simplify the saving of configuration informati
 |Name|Type|Description|
 |:-|:-|:-|
 |Dest|OBJECTPTR|Refers to an object that will receive the encoded data.|
-|ClassID|CLASSID|Can refer to a sub-class that should be used when encoding the data.|
+|ClassID|CLASSID|Can refer to a derived class that should be used when encoding the data.|
 
 This action will save an object's data to a storage object of your choosing.  The data will be saved in a file format that can be reloaded at a later time using the same class.
 
 The object referenced in `Dest` must be from a class that supports the [`Write`](#Write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
 
-The `ClassID` is optional, and can be used to specify a sub-class that is preferred for encoding the object data.  For example, the `Sound` class supports WAV data by default, but we could save audio in MP3 format if the `MP3` class was referenced here.
+The `ClassID` is optional, and can be used to specify a derived class that is preferred for encoding the object data.  For example, the `Sound` class supports WAV data by default, but we could save audio in MP3 format if the `MP3` class was referenced here.
 
 ### Implementation Details
 

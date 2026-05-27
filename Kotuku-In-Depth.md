@@ -1,4 +1,4 @@
-In this document we get to grips with Kōtuku's object oriented design and how it differs to other systems and frameworks that exist today.  We'll start with the basics, but the latter parts of this document may assume that you have installed the Kōtuku, have successfully run some examples and perhaps experimented with some of the code.
+In this document we get to grips with Kōtuku's object oriented design and how it differs to other systems and frameworks that exist today.  We'll start with the basics, but the latter parts of this document may assume that you have installed Kōtuku, have successfully run some examples and perhaps experimented with some of the code.
 
 ---
 
@@ -23,7 +23,7 @@ In this document we get to grips with Kōtuku's object oriented design and how i
 
 ## Design Overview
 
-Kōtuku follows a modular design.  It has a Core API that must be initialised when a program starts, and provides essential API calls that are needed for a functional development environment.  Non-essential features are broken out into API modules (libraries) that manage a specific feature-set, such as audio, graphics and data management.  Access to the core and modules is achieved via language header files that are auto-generated during the build process.
+Kōtuku follows a modular OO design that we call LOOM, the Live Object Orientation Model.  It has a Core API that must be initialised when a program starts, and provides essential API calls that are needed for a functional development environment.  Non-essential features are broken out into API modules (libraries) that manage a specific feature-set, such as audio, graphics and data management.  Access to the core and modules is achieved via language header files that are auto-generated during the build process.
 
 The exact manner in which the system is boot-strapped is a choice for client, as the Kōtuku build process is highly configurable.  Generally a build will either function as an all-purpose distribution (such as the official release) or a static, custom build that is compiled for a specific program.
 
@@ -191,7 +191,7 @@ uint32_t HostToLong(uint32_t Value)
 }
 ```
 
-*You might have noticed that a call to `HostToLong()` from a C++ program would be `netHostToLong()`.  We leave out the `net` prefix in our module declaration as this is an implementation concern that is specific to the client's chosen language.*
+*You may have noticed that a call to `HostToLong()` from a C++ program would be `net::HostToLong()`.  We leave the namespace prefix out of the module declaration as that is an implementation concern specific to the client's chosen language.  The Tiri equivalent for instance, would be `mNet.HostToLong()`.*
 
 The last requirement is to ensure that the function is named in the [`functionNames()`](./TDL-Reference-Manual.md) declaration in the module's TDL file.  If this is not done then the function will not be exported by our automated tools.
 
@@ -247,11 +247,11 @@ Building a class specification that will be accepted by the `MetaClass` starts w
 
 ```
 methods("xml", "XML", {
-  { id=1,  name="SetAttrib" },
-  { id=2,  name="Serialise" },
-  { id=3,  name="InsertXML" },
-  { id=4,  name="GetContent" },
-  { id=5,  name="Sort" },
+  { id=1, name="SetAttrib" },
+  { id=2, name="Serialise" },
+  { id=3, name="InsertXML" },
+  { id=4, name="GetContent" },
+  { id=5, name="Sort" },
   ...
 })
 
@@ -564,28 +564,29 @@ Method prototypes follow the template `ERR CLASS_MethodName(*Object, struct abvM
 static ERR XML_SetAttrib(extXML *Self, struct xmlSetAttrib *Args);
 ```
 
-### Sub-Classes
+### Derived Classes
 
-Kōtuku supports a unique inheritance concept whereby a class can inherit all aspects of another class and extend it with additional features.  From the perspective of the client, the objects will look no different to that of the original class.  This feature is known as _sub-classing_, whereby the dominant class is referred to as the _base-class_ and the additional features are provided by a _sub-class_.
+Kōtuku supports two different class types - the base class (default) and derived classes (also called sub-classes).  A derived class extends a base class by providing it with additional features, without breaking the support contract defined by the base class.  From the perspective of the client, objects formed from a derived class will thus will be functionally equivalent to the base, but the underlying behaviour can be different.
 
 In this model, the following points are note-worthy:
 
-* The base-class is dominant, and therefore defines the interface contract for the client.  A sub-class cannot change the contract.
-* The purpose of the sub-class should be to augment and improve the capabilities of the base-class.
-* Inheritance is one-to-one.  It isn't possible for two sub-classes to augment an object at the same time.
-* Client code that targets the base-class will be compatible with all its sub-classes.  From the client's perspective, there is no difference between the two types because the interface contract remains consistent.
-* Sub-classes can declare new fields, methods and actions in their spec if necessary.  This can be done without impacting on compatibility with the base-class or the client code that solely targets the base-class.
+* The base-class is dominant, and therefore defines the interface contract for the client.  A derived class cannot change the contract.
+* The purpose of the derived class should be to augment and improve the capabilities of the base-class.
+* Inheritance is one-to-one.  It isn't possible for two derived classes to augment an object at the same time.
+* Client code that targets the base-class will be compatible with all its derived classes.  From the client's perspective, there is no difference between the two types, because the interface contract remains consistent.
+* Derived classes can declare new fields, methods and actions in their spec if necessary.  This can be done without impacting on compatibility with the base-class or the client code that solely targets the base-class.
 
-There are a number of existing classes in the default Kōtuku build that have active sub-classes, such as:
+There are a number of base classes in the default Kōtuku build that have active derived classes, such as:
 
-* Picture: Supports PNG by default, extended by the JPEG sub-class.
-* Sound: Supports WAV by default, extended by the MP3 sub-class.
+* Picture: Supports PNG by default, extended by the JPEG class.
+* Sound: Supports WAV by default, extended by the MP3 class.
+* Script: Defines a contract interface with bare bones functionality, extended by the Tiri class.
 * Vector: Defines a contract interface for supporting common vector graphics features.  Extended by VectorEllipse, VectorRectangle, VectorText and many more.
 * FilterEffect: Defines a contract interface for building graphics filter effects.  Extended by ImageFX, FloodFX, CompositeFX, LightingFX and many more.
 
-Notice that sub-classing is commonly used for two different design approaches; a) Supporting data files; b) Defining interface contracts that can be extended with additional code.
+Notice that derived classes are commonly used for two different design approaches; a) Supporting data files; b) Defining interface contracts that can be extended with additional code.
 
-Sub-classes tend to be very easy to write, and no additional documentation needs to be written if the base-class is not being extended.  Initialisation of the JPEG sub-class looks as follows:
+Interfaces for derived classes can be very easy to write, and no additional documentation needs to be written if the base-class is not being extended.  Initialisation of the JPEG sub-class looks as follows:
 
 ```cpp
 static ActionArray clActions[] = {
@@ -612,9 +613,15 @@ clJPEG = objMetaClass::create::global(
    fl::Path(MOD_PATH));
 ```
 
-Notice that the JPEG class does not need to define a field spec as it will inherit this from the Picture base-class.  It does however define a list of custom actions so that it can hook into the Picture interface and support JPEG encoding.
+Notice that the JPEG class does not need to define a field spec as it will inherit this from the Picture class.  It does however define a list of custom actions so that it can hook into the Picture interface and support JPEG encoding.
 
-A question remains, how is it determined that a file source is supported by a sub-class?  The onus is not placed on the client to figure out what a JPEG is; this would be too onerous and at a loss of run-time dynamism.  The answer lies in the initialisation process, which in the event that the base-class fails with `ERR::NoSupport` will lead to a query of the registered sub-classes to determine if support is available.  Here's a look at the JPEG initialisation process, which supports the creation of new JPEG files and the loading of existing files:
+#### Derived Class Automation
+
+Kōtuku's derived classes were developed with a very specific feature in mind - they should be automatically loaded for their use-cases - and without the need for client intervention.  This means that derived classes can be active on a plug-and-play basis, as long as their library code is registered in the system.
+
+Consider a program that needs to load image files for instance.  The established pattern in Kōtuku is to use the Picture class for that purpose.  The default image format is PNG, but for the majority of use cases, the format of the file data is not an immediate concern of the client application.  It is however, a concern for the user, who may want to load a JPEG image, or potentially something in a more esoteric format.  Derived classes resolve this issue by checking if they support the selected file source, in which case they can step-in and support the base-class in a way that is completely transparent to the client program.
+
+The way that this works is for the base-class to fail with the `ERR::NoSupport` error code on intialisation if it does not recognise the source data.  Kōtuku will respond to the error code by querying the relevant derived classes, and  determine if any of them can provide support.  Here's an example from the JPEG class that demonstrates how it determines if it supports the chosen file source:
 
 ```cpp
 static ERR JPEG_Init(extPicture *Self)
@@ -642,10 +649,10 @@ static ERR JPEG_Init(extPicture *Self)
 }
 ```
 
-Notice how the file header is checked for the byte sequence that would identify the data as JPEG.  If this is not matched, `ERR::NoSupport` is returned so that the initialisation sequence can query the next available sub-class.  Also of note is the `Header` field; this feature is particular to the Picture class design and is intended to save each sub-class from reading the file header independently.
+Notice how the file header is checked for the byte sequence that would identify the data as JPEG.  If this is not matched, `ERR::NoSupport` is returned so that the initialisation sequence can query the next available derived class.  Also of note is the `Header` field; this feature is particular to the Picture class design and is intended to save each derived class from reading the file header independently.
 
 ### Spec Design
 
 Before we leave this chapter on classes, it is worth considering Kōtuku's contractural approach to OO and how that should impact on your class designs.  It is extremely common for classes to use concepts that are generic by nature, for instance a UI widget will typically express an *X*, *Y*, *Width* and *Height*.  A class that loads data may specify a *Path*.  Bit-options may be expressed as *Flags*.  As you spend more time using Kōtuku classes, you will discover that not only does the naming schedule for fields tend to be consistent and predictable, the code rarely differs in these generic areas too.
 
-We do not enforce generic constraints at a field level as this is seen as impractical and can cause issues when deviations are warranted.  We do however strongly encourage observing the terminology and methodologies that are already in place across Kōtuku's interfaces.  Leveraging existing concepts if you do any work at an API level can save time, with less documentation needing to be written, and also for the client in being able to predict behaviour patterns.  If in doubt, check the source code of something that shares some commonality with what you are trying to achieve.
+We do not enforce constraints at a field level (e.g. by associating reserved names against types) due to the impracticality and problems caused when deviations are warranted.  We do however strongly encourage observing the terminology and methodologies that are already in place across Kōtuku's interfaces.  Leveraging existing concepts and patterns can save time, with less documentation needing to be written, and also for the client in being able to predict behaviour patterns.  If in doubt, check the source code of something that shares some commonality with what you are trying to achieve.

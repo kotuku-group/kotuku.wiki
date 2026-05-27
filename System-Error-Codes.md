@@ -168,7 +168,7 @@ The following table lists all common error codes and their associated message.
 |ThreadAlreadyActive|Cannot execute a thread that is already running.|
 |OpenGL|Failure reported from OpenGL.|
 |OutsideMainThread|Operation permitted from the main thread only.|
-|UseSubClass|Requested to use a registered sub-class (not an error).|
+|UseDerived|Requested to use a registered derived class (not an error).|
 |WrongType|The expected type was not provided.|
 |ThreadNotLocked|Thread objects must be locked prior to activation.|
 |MessageOperation|A message queue operation has failed.|

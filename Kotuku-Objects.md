@@ -13,16 +13,16 @@
 
 ## Introduction
 
-Kōtuku objects are run-time instances of class interfaces.  They carry state in the form of a C `struct` and are all backed by a common C++ `class` definition named `Object`.  Kōtuku's objects have inherent features that go beyond those typically found in OO languages.  This includes:
+Kōtuku objects are run-time instances of class interfaces.  Objects are *stateful* and carry embedded information on their runtime status.  Kōtuku's objects have inherent features that go beyond those typically found in static OO languages.  This includes:
 
-* An ownership model - an object is _always_ owned by another object.
+* An ownership model that maintains a living object tree at runtime - an object is _always_ owned by another object.
 * Locking - any object can be locked to prevent conflict with other threads.
 * Identification - all objects have a UID and can optionally be given a name.
 * Discoverability - objects can be found using their names.
 * Resolvability - the pointer to any object can be resolved through their UID.
 * Independent processing - object functions can be run in their own thread, independent from the caller.
 * Messaging - non-urgent object functions can be executed via messages.
-* Context - all operations are carried out in the context of an object, i.e. the equivalent of `this` is tracked at all times, and can be referenced in regular functions.
+* Context - all operations are carried out in the context of an object, i.e. the equivalent of `this` or `self` can be referenced at any time, including within regular functions.
 * Resource tracking - the ownership model ensures that an object can never be left dangling as a resource leak.
 
 The creation of an object can be achieved in numerous ways depending on the programming language, but ultimately all objects are processed through a single Core API function known as `NewObject()`.  For instance:
@@ -190,7 +190,7 @@ public variables and methods is helpful in accelerating development for new user
 |Field|Type|Description|
 |:-|:-|:-|
 |Class|`objMetaClass *`|A direct reference to the class that manages the object, this is defined on creation.|
-|ChildPrivate|`APTR`|For sub-classes only, allows private storage to be allocated and referenced here.|
+|ChildPrivate|`APTR`|For derived classes only, allows private storage to be allocated and referenced here.|
 |CreatorMeta|`APTR`|For client use only, allows custom data of any kind to be stored.  This is the only field that can be written directly by the client.|
 |Owner|`Object *`|A direct reference to the object that has ownership, this is defined on creation.|
 |UID|`OBJECTID`|The unique identifier for this object.|
@@ -201,10 +201,10 @@ The following C++ methods are available for reading `Object` state information.
 |:-|:-|
 |`bool initialised()`|Returns `true` if the object has been initialised.|
 |`bool defined(NF Flags)`|Returns `true` if any of the `NF` type `Flags` are currently defined for this object.|
-|`bool isSubClass()`|Returns `true` if the object is the member of a sub-class.|
+|`bool isDerived()`|Returns `true` if the object is the member of a derived class.|
 |`OBJECTID ownerID()`|Returns the ID of the owner.|
-|`CLASSID classID()`|Returns the ID of the object's class (can be a sub-class).|
-|`CLASSID baseClassID()`|Returns the ID of the object's base-class (never a sub-class).|
+|`CLASSID classID()`|Returns the ID of the object's class (can be a derived class).|
+|`CLASSID baseClassID()`|Returns the ID of the object's base-class (never a derived class).|
 |`NF flags()`|Return all `NF` state flags currently defined for this object.|
 |`CSTRING className()`|Return the name of the class that this object belongs to.|
 |`bool collecting()`|Returns `true` if the object is being collected, or otherwise marked for collection.|

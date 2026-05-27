@@ -259,7 +259,7 @@ Available `Options` are:
 |comment|A short description that will be added to documentation for the collection.|
 |version|Associates a version number (`Version.Revision`) with the struct.|
 |type|For C/C++ only, adds a named `typedef` in conjunction with the struct name.|
-|base|If the spec is for a sub-class, refer to the name of its base class here.|
+|base|If the spec is for a derived class, refer to the name of its base class here.|
 |src|A table of paths that refer to the C++ source file(s) representing the class.|
 |references|An optional table referring to flags, enums and constants that are used by the class.  Only required if said references are not already declared in the Spec section.|
 |output|Specifying a path to an output file will generate C definitions for class methods & actions declared by the class.|
