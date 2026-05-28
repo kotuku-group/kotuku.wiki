@@ -214,7 +214,7 @@ Path: Location of the file.
 Returns the resolved path associated with the file object.
 
 -TAGS-
-null-terminated-result, borrowed-result, valid-until-object-change
+null-terminated-result, object-owns-result
 -END-
 ```
 
@@ -256,6 +256,8 @@ expressed by the EDF type, field access flags or `-ERRORS-` section.
 | Path behaviour | `path-preserved` | Path text returned or stored by the API preserves the originally supplied string. |
 | Semantic contract | `idempotent` | Repeating the call with the same state and parameters has no additional effect after the first successful call. |
 | Semantic contract | `pure-query` | The call reads state only and has no observable side effects. |
+| Metadata | `deprecated` | The API or variable is deprecated. |
+| Metadata | `private` | The API or variable is not intended for client use. |
 
 ## Markup
 
