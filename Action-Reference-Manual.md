@@ -40,7 +40,7 @@ These actions are implemented for use internally, and must never be called from 
 |:-|:-|
 |Sound|Plays audio data.|
 |Script|Runs a scripted program.|
-|Picture|Loads a source image.|
+|Image|Loads a source image.|
 
 It is typical for most classes that support the loading and processing of data to do so in their `Activate` support.
 
@@ -106,7 +106,7 @@ The `CopyData` action is used to copy data between objects.  To execute the copy
 
 ### Implementation Details
 
-The `CopyData` action is provided so that data in one object can be copied across to another.  This may or may not involve data conversion.  For example, copying data between files is a straight forward process of copying a raw binary stream.  However, copying data between two Bitmaps would be more complicated, because we need to consider clipping and colour conversion issues. Copying between different classes is also permitted, for example copying a `Picture` to a `File` could output the image as raw data.
+The `CopyData` action is provided so that data in one object can be copied across to another.  This may or may not involve data conversion.  For example, copying data between files is a straight forward process of copying a raw binary stream.  However, copying data between two Bitmaps would be more complicated, because we need to consider clipping and colour conversion issues. Copying between different classes is also permitted, for example copying an `Image` to a `File` could output the image as raw data.
 
 If you wish to write your routine so that it only supports recognised classes, return `ERR::NoSupport` for those at are unsupported.  To support all classes, include a fallback that uses the [`Write`](#Write) action to stream data to the destination object.
 
@@ -250,7 +250,7 @@ A choice can be made between defining a `path` or `object`.  The `object` must b
 
 `<audio path="[FilePath]" object="[Object]"/>`
 
-A choice can be made between defining a `path` or `object`.  The object must belong to either the `Picture` or `Bitmap` classes.
+A choice can be made between defining a `path` or `object`.  The object must belong to either the `Image` or `Bitmap` classes.
 
 #### DATA::RAW
 
@@ -409,7 +409,7 @@ Changing the visible state of a graphics object can trigger a redraw of the disp
 
 This action  initialises objects so that they can be used for their intended purpose. The process of initialisation is   compulsory, and  _you may not use any other actions on an object until it has been initialised_.  Exceptions to this rule only apply to the [`Free`](#Free), [`GetKey`](#GetKey) and [`SetKey`](#SetKey) actions.
 
-If the initialisation of an object fails due to a support problem (for example, if you ask a `Picture` object to load a TIFF image when it only supports PNG), the `Init` action can look for a derived class that handles the data. If a supporting derived class exists, a partial transfer of ownership will occur and the object's management will be shared between both the base class and the derived class.
+If the initialisation of an object fails due to a support problem (for example, if you ask an `Image` object to load a TIFF image when it only supports PNG), the `Init` action can look for a derived class that handles the data. If a supporting derived class exists, a partial transfer of ownership will occur and the object's management will be shared between both the base class and the derived class.
 
 Part of the initialisation process is to check a client's configuration settings up-front, and a suitable error code will be returned if these checks are failed.
 
@@ -692,19 +692,19 @@ Setting any of the `Width`, `Height` and `Depth` values to zero is permitted if 
 |Name|Type|Description|
 |:-|:-|:-|
 |Dest|OBJECTPTR|Refers to an object that will receive the encoded image data.|
-|ClassID|CLASSID|The `Picture` class to use for encoding the image data.|
+|ClassID|CLASSID|The `Image` class to use for encoding the image data.|
 
-`SaveImage` is used to save an object's graphics to a storage object of your choosing.  The process of saving the image will leverage the `Picture` class, which by default saves images in PNG format.  If an alternative image format provided by a `Picture` derived class is desired, it can be referenced in the `ClassID` parameter.  For instance, specifying `ID_JPEG` in `ClassID` is sufficient to save an image in JPEG format.
+`SaveImage` is used to save an object's graphics to a storage object of your choosing.  The process of saving the image will leverage the `Image` class, which by default saves images in PNG format.  If an alternative image format provided by a `Image` derived class is desired, it can be referenced in the `ClassID` parameter.  For instance, specifying `ID_JPEG` in `ClassID` is sufficient to save an image in JPEG format.
 
 The object referenced in `Dest` must be from a class that supports the [`Write`](#Write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
 
-In some cases, the `SaveImage` and [`SaveToObject`](#SaveToObject) actions will both save image information (for example the `Picture` and `Bitmap` classes will do this) but objects that can be represented as an image and in a native data format will make a clear distinction between the two.
+In some cases, the `SaveImage` and [`SaveToObject`](#SaveToObject) actions will both save image information (for example the `Image` and `Bitmap` classes will do this) but objects that can be represented as an image and in a native data format will make a clear distinction between the two.
 
 ### Implementation Details
 
 This action is provided for classes that wish to make a distinction between the image of an object and the data of an object.  For instance, using `SaveToObject` on a GUI object could store its meta information, while `SaveToImage` can save the object as it is seen by the user.
 
-When supporting this action you must save the image using the `Picture` class so that the data can be saved in the user's preferred format.
+When supporting this action you must save the image using the `Image` class so that the data can be saved in the user's preferred format.
 
 ## SaveSettings
 

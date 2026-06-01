@@ -426,11 +426,11 @@ static ERR SET_Dimension(extMyClass *Self, Unit &Unit)
 
 Sometimes a class may need to allocate an object within its own scope, meaning that the object is not included in the object tree managed by the client.  Such objects are designated as _local_.
 
-If a local object is accessible through a class field, it must be defined with the `FDF_LOCAL` option.  A working example can be seen in the Picture class, which will always allocate a Bitmap object to contain and represent the rendered image.  The Bitmap must be defined as _local_ because the client did not explicitly request its creation.
+If a local object is accessible through a class field, it must be defined with the `FDF_LOCAL` option.  A working example can be seen in the Image class, which will always allocate a Bitmap object to contain and represent the rendered image.  The Bitmap must be defined as _local_ because the client did not explicitly request its creation.
 
-Local objects bring us to the topic of inheritance.  Inheriting the attributes of a local object can be highly beneficial, saving us from having to otherwise duplicate the features already proffered by another class.  The Picture class for instance, is essentially a higher order interface for the Bitmap class.  It needs to provide all the features of a Bitmap, but with the addition of some extra metadata and the ability to decode and encode an image file like a PNG.
+Local objects bring us to the topic of inheritance.  Inheriting the attributes of a local object can be highly beneficial, saving us from having to otherwise duplicate the features already proffered by another class.  The Image class for instance, is essentially a higher order interface for the Bitmap class.  It needs to provide all the features of a Bitmap, but with the addition of some extra metadata and the ability to decode and encode an image file like a PNG.
 
-A Kōtuku class can inherit the features of its _local_ objects by using the `CLF::INHERIT_LOCAL` flag during the MetaClass creation process.  In the Picture class this looks as follows:
+A Kōtuku class can inherit the features of its _local_ objects by using the `CLF::INHERIT_LOCAL` flag during the MetaClass creation process.  In the Image class this looks as follows:
 
 ```cpp
 static const FieldArray clFields[] = {
@@ -439,13 +439,13 @@ static const FieldArray clFields[] = {
    ...
 };
 
-clPicture = objMetaClass::create::global(
+clImage = objMetaClass::create::global(
    fl::Fields(clFields),
    fl::Flags(CLF::INHERIT_LOCAL),
    ...);
 ```
 
-Kōtuku's inheritance is applied on a _run-time_ basis and uses a _top-down_ approach in terms of priority.  For instance, reading the `width` of a Picture object would normally fail because no `width` is declared in the Picture class spec.  Use of local inheritance means that the `Bitmap` object will be checked for the `width` field, and the corresponding value will be returned to client just as if the Picture class had defined `width` for itself.  This all happens seamlessly for the client.  If the Picture did declare its own `width`, that would take precedence and the `Bitmap` `width` would be ignored.
+Kōtuku's inheritance is applied on a _run-time_ basis and uses a _top-down_ approach in terms of priority.  For instance, reading the `width` of an Image object would normally fail because no `width` is declared in the Image class spec.  Use of local inheritance means that the `Bitmap` object will be checked for the `width` field, and the corresponding value will be returned to client just as if the Image class had defined `width` for itself.  This all happens seamlessly for the client.  If the Image did declare its own `width`, that would take precedence and the `Bitmap` `width` would be ignored.
 
 _Inheritance applies to fields only.  Actions and methods are not propagated from local objects._
 
@@ -578,7 +578,7 @@ In this model, the following points are note-worthy:
 
 There are a number of base classes in the default Kōtuku build that have active derived classes, such as:
 
-* Picture: Supports PNG by default, extended by the JPEG class.
+* Image: Supports PNG by default, extended by the JPEG class.
 * Sound: Supports WAV by default, extended by the MP3 class.
 * Script: Defines a contract interface with bare bones functionality, extended by the Tiri class.
 * Vector: Defines a contract interface for supporting common vector graphics features.  Extended by VectorEllipse, VectorRectangle, VectorText and many more.
@@ -599,32 +599,32 @@ static ActionArray clActions[] = {
 
 ...
 
-objModule::create pic = { fl::Name("picture") }; // Load our dependency ahead of class registration
+objModule::create pic = { fl::Name("Image") }; // Load our dependency ahead of class registration
 
 clJPEG = objMetaClass::create::global(
-   fl::BaseClassID(ID_PICTURE),
+   fl::BaseClassID(ID_IMAGE),
    fl::ClassID(ID_JPEG),
    fl::Name("JPEG"),
    fl::Category(CCF::GRAPHICS),
    fl::FileExtension("*.jpeg|*.jpeg|*.jfif"),
-   fl::FileDescription("JPEG Picture"),
+   fl::FileDescription("JPEG Image"),
    fl::FileHeader("[0:$ffd8ffe0]|[0:$ffd8ffe1]|[0:$ffd8fffe]"),
    fl::Actions(clActions),
    fl::Path(MOD_PATH));
 ```
 
-Notice that the JPEG class does not need to define a field spec as it will inherit this from the Picture class.  It does however define a list of custom actions so that it can hook into the Picture interface and support JPEG encoding.
+Notice that the JPEG class does not need to define a field spec as it will inherit this from the Image class.  It does however define a list of custom actions so that it can hook into the Image interface and support JPEG encoding.
 
 #### Derived Class Automation
 
 Kōtuku's derived classes were developed with a very specific feature in mind - they should be automatically loaded for their use-cases - and without the need for client intervention.  This means that derived classes can be active on a plug-and-play basis, as long as their library code is registered in the system.
 
-Consider a program that needs to load image files for instance.  The established pattern in Kōtuku is to use the Picture class for that purpose.  The default image format is PNG, but for the majority of use cases, the format of the file data is not an immediate concern of the client application.  It is however, a concern for the user, who may want to load a JPEG image, or potentially something in a more esoteric format.  Derived classes resolve this issue by checking if they support the selected file source, in which case they can step-in and support the base-class in a way that is completely transparent to the client program.
+Consider a program that needs to load image files for instance.  The established pattern in Kōtuku is to use the Image class for that purpose.  The default image format is PNG, but for the majority of use cases, the format of the file data is not an immediate concern of the client application.  It is however, a concern for the user, who may want to load a JPEG image, or potentially something in a more esoteric format.  Derived classes resolve this issue by checking if they support the selected file source, in which case they can step-in and support the base-class in a way that is completely transparent to the client program.
 
 The way that this works is for the base-class to fail with the `ERR::NoSupport` error code on intialisation if it does not recognise the source data.  Kōtuku will respond to the error code by querying the relevant derived classes, and  determine if any of them can provide support.  Here's an example from the JPEG class that demonstrates how it determines if it supports the chosen file source:
 
 ```cpp
-static ERR JPEG_Init(extPicture *Self)
+static ERR JPEG_Init(extImage *Self)
 {
    ...
 
@@ -638,18 +638,18 @@ static ERR JPEG_Init(extPicture *Self)
    else if (Self->getPtr(FID_Header, &buffer) IS ERR::Okay) {
       if ((buffer[0] IS 0xff) and (buffer[1] IS 0xd8) and (buffer[2] IS 0xff) and
           ((buffer[3] IS 0xe0) or (buffer[3] IS 0xe1) or (buffer[3] IS 0xfe))) {
-         log.msg("The file is a JPEG picture.");
+         log.msg("The file is a JPEG image.");
          if ((Self->Flags & PCF::LAZY) IS PCF::NIL) acActivate(Self);
          return ERR::Okay;
       }
-      else log.msg("The file is not a JPEG picture.");
+      else log.msg("The file is not a JPEG image.");
    }
 
    return ERR::NoSupport;
 }
 ```
 
-Notice how the file header is checked for the byte sequence that would identify the data as JPEG.  If this is not matched, `ERR::NoSupport` is returned so that the initialisation sequence can query the next available derived class.  Also of note is the `Header` field; this feature is particular to the Picture class design and is intended to save each derived class from reading the file header independently.
+Notice how the file header is checked for the byte sequence that would identify the data as JPEG.  If this is not matched, `ERR::NoSupport` is returned so that the initialisation sequence can query the next available derived class.  Also of note is the `Header` field; this feature is particular to the Image class design and is intended to save each derived class from reading the file header independently.
 
 ### Spec Design
 
