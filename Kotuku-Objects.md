@@ -235,7 +235,7 @@ The following C++ methods simplify the process of getting and setting fields via
 
 During Kōtuku's build process, C++ interfaces are automatically generated for classes so that our framework is more closely integrated with the C++ language itself.  These interfaces are not directly documented, but they are intended to be browsed via your IDE, e.g. via the `CTRL + SPACE` convention.
 
-All actions and methods listed for a class get their own C++ stub.  For instance, the `GetKey` action is supported with a stub of `ERR getKey(CSTRING Key, STRING Value, int Size)`.  The parameters will always match those documented for the given action or method.
+All actions and methods listed for a class get their own C++ stub.  For instance, the `GetKey` action is supported with a stub of `ERR getKey(std::string_view Key, std::string &Value)`.  The parameters will always match those documented for the given action or method.
 
 Stubs are also generated for setting fields.  The use of these stubs is encouraged as they are type-checked and eliminate the question of whether to set a field virtually or through a direct write.  Additionally, if the field is virtual then the stub will use an approach that eliminates much of the overhead that result from setting a field by its identifier.  The template generated for each field will be in the format `ERR setName(T Value)`.
 

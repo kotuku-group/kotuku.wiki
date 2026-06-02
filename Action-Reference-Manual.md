@@ -20,13 +20,13 @@ Finally, the `SubscribeAction()` function provides a monitoring feature that wil
 
 # Action Index
 
-[`Activate`](#activate) [`Clear`](#clear) | [`Clipboard`](#clipboard) | [`CopyData`](#copydata) | [`DataFeed`](#datafeed) | [`Deactivate`](#deactivate) | [`Disable`](#disable) | [`DragDrop`](#dragdrop) | [`Draw`](#draw) | [`Enable`](#enable) | [`Flush`](#flush) | [`Focus`](#focus) | [`Free`](#free) | [`GetKey`](#getkey) | [`Hide`](#hide) | [`Init`](#init) | [`Lock`](#lock) | [`Move`](#move) | [`MoveToBack`](#movetoback) | [`MoveToFront`](#movetofront) | [`MoveToPoint`](#movetopoint) | [`Next`](#next) | [`Prev`](#Prev) | [`Query`](#query) | [`Read`](#read) | [`Redimension`](#redimension) | [`Redo`](#redo) | [`Refresh`](#refresh) | [`Rename`](#rename) | [`Reset`](#reset) | [`Resize`](#resize) | [`SaveImage`](#saveimage) | [`SaveSettings`](#savesettings) | [`SaveToObject`](#savetoobject) | [`Seek`](#seek) | [`SetField`](#setfield) | [`SetKey`](#setkey) | [`Show`](#show) | [`Signal`](#signal) | [`Undo`](#undo) | [`Unlock`](#unlock) | [`Write`](#write)
+[`Activate`](#activate) | [`Clear`](#clear) | [`Clipboard`](#clipboard) | [`CopyData`](#copydata) | [`DataFeed`](#datafeed) | [`Deactivate`](#deactivate) | [`Disable`](#disable) | [`DragDrop`](#dragdrop) | [`Draw`](#draw) | [`Enable`](#enable) | [`Flush`](#flush) | [`Focus`](#focus) | [`Free`](#free) | [`GetKey`](#getkey) | [`Hide`](#hide) | [`Init`](#init) | [`Lock`](#lock) | [`Move`](#move) | [`MoveToBack`](#movetoback) | [`MoveToFront`](#movetofront) | [`MoveToPoint`](#movetopoint) | [`Next`](#next) | [`Prev`](#prev) | [`Query`](#query) | [`Read`](#read) | [`Redimension`](#redimension) | [`Redo`](#redo) | [`Refresh`](#refresh) | [`Rename`](#rename) | [`Reset`](#reset) | [`Resize`](#resize) | [`SaveImage`](#saveimage) | [`SaveSettings`](#savesettings) | [`SaveToObject`](#savetoobject) | [`Seek`](#seek) | [`SetField`](#setfield) | [`SetKey`](#setkey) | [`Show`](#show) | [`Signal`](#signal) | [`Undo`](#undo) | [`Unlock`](#unlock) | [`Write`](#write)
 
 # Internal Actions
 
 These actions are implemented for use internally, and must never be called from client code.
 
-[`FreeWarning`](#freewarning) [`LostFocus`](#lostfocus) | [`NewChild`](#newchild) | [`NewObject`](#newobject) | [`NewOwner`](#newowner)
+[`FreeWarning`](#freewarning) | [`LostFocus`](#lostfocus) | [`NewChild`](#newchild) | [`NewObject`](#newobject) | [`NewOwner`](#newowner) | [`NewPlacement`](#newplacement)
 
 ---
 
@@ -68,7 +68,7 @@ The overall state of the object will normally remain intact - so clearing a file
 
 ## Clipboard
 
-`ERR acClipboard(Object, OBJECTID Clipboard, CLIPMODE Mode)`
+`ERR acClipboard(Object, CLIPMODE Mode)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -96,7 +96,7 @@ To paste data from a clipboard into one of your objects, call the `GetFiles()` m
 
 ## CopyData
 
-`ERR acCopyData(Object, OBJECTID Dest)`
+`ERR acCopyData(Object, OBJECTPTR Dest)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -113,10 +113,7 @@ If you wish to write your routine so that it only supports recognised classes, r
 ## DataFeed
 
 ```
-ERR acDataFeed(Object, OBJECTID Object, DATA Datatype, APTR Buffer, INT Size)
-ERR acDataXML(Object, CSTRING Buffer)
-ERR acDataContent(Object, CSTRING Buffer)
-ERR acDataText(Object, CSTRING Buffer)
+ERR acDataFeed(Object, OBJECTPTR Object, DATA Datatype, APTR Buffer, INT Size)
 ```
 
 |Name|Type|Description|
@@ -205,13 +202,13 @@ Support for the `Disable` action should also be matched with support for the [`E
 
 ## DragDrop
 
-`ERR acDragDrop(Object, OBJECTID Source, INT Item, DATA Datatype)`
+`ERR acDragDrop(Object, OBJECTPTR Source, INT Item, STRVIEW Datatype)`
 
 |Name|Type|Description|
 |:-|:-|:-|
 |Source|OBJECTPTR|Refers to the object containing the source data.|
 |Item|INT|An item ID, relevant to the source object.|
-|Datatype|DATA|The type of data represented by the source item.|
+|Datatype|STRVIEW|A sequence of DATA values indicating the types of data supported by the source item.  Priority is given to the first.|
 
 The `DragDrop` action provides the core functionality of a universal drag and drop system.  The process of drag and drop works as follows:
 
@@ -273,7 +270,7 @@ To support drag and drop, do not write a routine specifically targeting the `Dra
 ## Draw
 
 ```
-ERR acDrawArea(Object, INT X, INT Y, DOUBLE INT, INT Height)
+ERR acDrawArea(Object, INT X, INT Y, INT Width, INT Height)
 ERR acDraw(Object)
 ```
 
@@ -361,17 +358,16 @@ If an object is in a `collecting` state, for instance if the app is shutting dow
 
 ## GetKey
 
-`ERR acGetKey(Object, STRING Key, STRING Value, INT Size)`
+`ERR acGetKey(Object, STRVIEW Key, std::string &Value)`
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Key|STRING|The name of a key value.|
-|Value|STRING|Pointer to a buffer space large enough to hold the retrieved value.|
-|Size|INT|Indicates the byte size of the Buffer.|
+|Key|STRVIEW|The name of a key value.|
+|Value|STRING|A reference to a string that will receive the retrieved value.|
 
 The `GetKey` action is used to retrieve custom key-values from an object.  Keys can either be functional, as is the case for `XML`'s xpath support, or they can be created by the client using [`SetKey`](#SetKey).
 
-To retrieve a key-value, set the `Key` and use `Value` to point to a buffer large enough to hold the string that is expected.  The `Size` declares the maximum number of bytes that can be written to `Value`, including the null terminator.
+To retrieve a key-value, set the `Key` and the matching value will be returned in the `Value` string.  If the requested `Key` does not exist, `Value` will be cleared.
 
 `Key` names are case-insensitive unless documented otherwise.  If the requested `Key` doesn't exist, `ERR::UnsupportedField` will typically be returned from the object's class.
 
@@ -382,8 +378,6 @@ If your class design allows for key-values then you will need to support `GetKey
 Keys should be case-insensitive by default.  If this is not the case, document this fact for the client.
 
 If the requested `Key` does not exist, return an error code of `ERR::UnsupportedField`.
-
-Use the `Size` parameter to prevent overwriting the `Value` buffer.  If there is insufficient space, clip the outgoing string and return `ERR::Okay` (a warning message printed to the log may be advised).
 
 Adequate documentation for the client is strongly recommended when supporting this action.
 
@@ -558,6 +552,42 @@ For internal use only.
 
 Returning an error code will cause the object creation process to fail.
 
+## NewPlacement <!-- Private -->
+
+For internal use only.
+
+### Implementation Details
+
+`NewPlacement` is called during the in-place construction of a new object, immediately after the raw memory has been allocated and the `Object` header has been initialised.  It exists for classes that need to construct C++ members in-place before the standard `NewObject` hook runs.
+
+The object context is not yet established at this stage, so allocations that pass through `AllocMemory()` are not permitted; defer any such work to the `NewObject` hook.  Where a derived and base class both provide `NewPlacement` support, the derived class takes priority.
+
+Returning an error code will cause the object creation process to fail.
+
+## Next
+
+`ERR acNext(Object)`
+
+The `Next` and [`Prev`](#Prev) actions are used to traverse a sequence of related objects, such as the entries in a list or a chain of sibling objects.  Calling `Next` advances to the object that follows the target in its sequence.
+
+The meaning of 'next' is defined by the object's class, so consult the class documentation to confirm the behaviour and how the resulting position is reported.  If the target has no successor, `ERR::NothingDone` is typically returned.
+
+### Implementation Details
+
+Support `Next` if your class represents a member of an ordered sequence and forward traversal is meaningful.  Pair it with [`Prev`](#Prev) so that the client can move in either direction.
+
+## Prev
+
+`ERR acPrev(Object)`
+
+The `Prev` and [`Next`](#Next) actions are used to traverse a sequence of related objects.  Calling `Prev` moves to the object that precedes the target in its sequence.
+
+The meaning of 'previous' is defined by the object's class, so consult the class documentation to confirm the behaviour and how the resulting position is reported.  If the target has no predecessor, `ERR::NothingDone` is typically returned.
+
+### Implementation Details
+
+Support `Prev` if your class represents a member of an ordered sequence and backward traversal is meaningful.  Pair it with [`Next`](#Next) so that the client can move in either direction.
+
 ## Query
 
 `ERR acQuery(Object)`
@@ -621,9 +651,13 @@ The `Depth` parameter is typically used for objects supporting a Z-order or Z-ax
 
 ## Redo
 
-`ERR acRedo(Object)`
+`ERR acRedo(Object, INT Steps)`
 
-Calling Redo will reverse previous calls to the [`Undo`](#Undo) action.  This action can be called once for every previous call to Undo.  If there is nothing to undo, `ERR::NothingDone` will be returned.
+|Name|Type|Description|
+|:-|:-|:-|
+|Steps|INT|The number of undo operations to reverse.|
+
+Calling Redo will reverse previous calls to the [`Undo`](#Undo) action.  The `Steps` value defines how many operations to redo and can be set to one for a single step.  This action can be called once for every previous call to Undo.  If there is nothing to redo, `ERR::NothingDone` will be returned.
 
 ## Refresh
 
@@ -641,11 +675,11 @@ If the refresh process fails, avoid allowing the object to fall into an invalid 
 
 ## Rename
 
-`ERR acRename(Object, STRING Name)`
+`ERR acRename(Object, STRVIEW Name)`
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Name|STRING|The new name for the object.|
+|Name|STRVIEW|The new name for the object.|
 
 Objects that support naming conventions will typically support the `Rename` action.   The `File` class is a typical example of a class that provides this kind of support to change filenames.
 
@@ -687,7 +721,7 @@ Setting any of the `Width`, `Height` and `Depth` values to zero is permitted if 
 
 ## SaveImage
 
-`ERR acSaveImage(Object, OBJECTID Dest)`
+`ERR acSaveImage(Object, OBJECTPTR Dest, CLASSID ClassID)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -714,7 +748,7 @@ The SaveSettings action exists to simplify the saving of configuration informati
 
 ## SaveToObject
 
-`ERR acSaveToObject(Object, OBJECTID Dest, CLASSID ClassID)`
+`ERR acSaveToObject(Object, OBJECTPTR Dest, CLASSID ClassID)`
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -736,7 +770,7 @@ It is a requirement that the data being saved can be loaded by the class at a la
 ## Seek
 
 ```
-ERR acSeek(Object, DOUBLE Offset, INT Position)
+ERR acSeek(Object, DOUBLE Offset, SEEK Position)
 ERR acSeekStart(Object, DOUBLE Offset)
 ERR acSeekEnd(Object, DOUBLE Offset)
 ERR acSeekCurrent(Object, DOUBLE Offset)
@@ -745,11 +779,11 @@ ERR acSeekCurrent(Object, DOUBLE Offset)
 |Name|Type|Description|
 |:-|:-|:-|
 |Offset|DOUBLE|The desired offset to seek to, relative to the `Position` parameter.|
-|Position|POS|The position that defines the starting point for `Offset`.|
+|Position|SEEK|The position that defines the starting point for `Offset`.|
 
 The `Seek` action defines the next read/write position for the [`Read`](#read) and [`Write`](#write) actions.  In some cases this can affect live tracking, for instance seeking to a new position in an active `MP3` object has an immediate effect on audio playback.
 
-The `Position` can be set to  `POS::START`, `POS::CURRENT` or `POS::END` to indicate the  relative start position. For example, +20 from `POS::CURRENT` is `20` bytes from the current position, while `-20` would be `20` bytes back from the current position.  In `POS::START` and `POS::END` modes the `Position` should be unsigned; if the value is negative then the sign will be dropped.
+The `Position` can be set to  `SEEK::START`, `SEEK::CURRENT` or `SEEK::END` to indicate the  relative start position. For example, +20 from `SEEK::CURRENT` is `20` bytes from the current position, while `-20` would be `20` bytes back from the current position.  In `SEEK::START` and `SEEK::END` modes the `Position` should be unsigned; if the value is negative then the sign will be dropped.
 
 You cannot seek beyond the 'end' of an object, nor can you seek  to a position less than zero.
 
@@ -761,18 +795,18 @@ A class that supports the `Read` and `Write` actions should support `Seek` where
 
 Your class is required to define a `Position` field that always reflects the current byte position in your object's data.  When the `Seek` action is called, the `Position` must be altered to reflect the absolute byte position that the program has seeked to.
 
-When writing your support routine, you must write code for each of the three different modes - `POS::START`, `POS::CURRENT` and `POS::END`.  `POS::START` refers to the beginning of the data, `POS::CURRENT` refers to the current byte position and `POS::END` refers to the end of the data.  The `Position` parameter can be either negative or positive when used in conjunction with `POS::CURRENT`, but in the `POS::START` and `POS::END` modes the sign of the `Position` is ignored (i.e. read it as an absolute value and then offset in the appropriate direction).
+When writing your support routine, you must write code for each of the three different modes - `SEEK::START`, `SEEK::CURRENT` and `SEEK::END`.  `SEEK::START` refers to the beginning of the data, `SEEK::CURRENT` refers to the current byte position and `SEEK::END` refers to the end of the data.  The `Position` parameter can be either negative or positive when used in conjunction with `SEEK::CURRENT`, but in the `SEEK::START` and `SEEK::END` modes the sign of the `Position` is ignored (i.e. read it as an absolute value and then offset in the appropriate direction).
 
 Seeking beyond the boundaries of an object's data is not permitted.  If the client makes such a request, the new position value must be clamped and `ERR::Okay` should still be returned.
 
 ## SetKey
 
-`ERR acSetKey(Object, STRING Key, STRING Value)`
+`ERR acSetKey(Object, STRVIEW Key, STRVIEW Value)`
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Key|STRING|The name of the target key.|
-|Value|STRING|The string value to associate with `Key`.|
+|Key|STRVIEW|The name of the target key.|
+|Value|STRVIEW|The string value to associate with `Key`.|
 
 The `SetKey` action is used to set custom key-values on an object.  Keys can either be functional, as is the case for `XML`'s xpath support, or they can be created by the client ad-hoc and permanently stored with the object.
 
@@ -816,9 +850,13 @@ Further detail is available in the `WaitForObjects()` documentation.
 
 ## Undo
 
-`ERR acUndo(Object)`
+`ERR acUndo(Object, INT Steps)`
 
-The `Undo` action reverses the last activity performed by the object.  Objects that support this action maintain an internal stack of operations that have been performed since the creation of the object (subject to undo buffer limits).  You may call `Undo` for as many operations as have been recorded on the stack.
+|Name|Type|Description|
+|:-|:-|:-|
+|Steps|INT|The number of recorded operations to reverse.|
+
+The `Undo` action reverses the last activity performed by the object.  The `Steps` value defines how many operations to reverse and can be set to one for a single step.  Objects that support this action maintain an internal stack of operations that have been performed since the creation of the object (subject to undo buffer limits).  You may call `Undo` for as many operations as have been recorded on the stack.
 
 There is no distinction between user and automated operations performed against the object's data - both are treated equally.
 
