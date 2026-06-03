@@ -10,6 +10,30 @@ If you're coding with the `origo` executable to write Tiri scripts exclusively, 
 * Agents will make mistakes.  Enforce testing and code reviews as an essential part of the process.  This will create a feedback loop between what the agent has written and what it expects as a result.  You are also the last arbiter of correctness, and stepping in to make adjustments is a normal part of the process.
 * As of October 2025 our best results have been observed when using Codex, however we use both Claude Code and Codex interchangeably.  Avoid relying on only one agent; learning the strengths and weaknesses of multiple agents is key to unlocking higher productivity.
 
+## Skills
+
+The repository ships a set of reusable *skills* in the `.agents/skills/` folder, which are specially adapted for work on this project.
+
+In Claude Code, a skill can be invoked directly as a slash command (e.g. `/flute-testing`), and the agent will also reach for the relevant skill automatically when a task matches its description.  Codex can directly invoke skills with the `$` prefix.
+
+**Tiri scripting and testing**
+* `tiri-programming` — Use before writing, editing, reviewing, or testing any Tiri code, `.tiri` files, `scripts/gui` modules, examples, or Tiri-facing APIs.
+* `flute-testing` — Use when writing, running, extending, or planning coverage for Flute tests, including creating `test_*.tiri` files, adding `flute_test()` CMake registrations, and debugging Flute failures.
+
+**Code review and quality**
+* `code-quality-reviewer` — Reviews code changes for correctness, maintainability, compile risk, and the project's strict coding standards.  Use after implementing or modifying code and before committing.
+* `bug-sweep <sub-project-name>` — Scans a module or sub-project for bugs using parallel agents and compiles a prioritised report.
+* `code-cleanup-auditor <module-or-file-path>` — Audits C++ modules and their TDL/CMake integration for maintainability cleanups: dead functions, stale helpers, duplicated patterns, and structural anti-patterns.  This is for cleanup, not primary bug hunting.
+
+**Documentation**
+* `doc-enhancer` — Improves, rewrites, or reviews technical documentation, including the embedded C++ API sections, and markdown guides.
+* `doc-reviewer` — Reviews documentation for developer usability, clarity, completeness, and technical accuracy, ensuring a developer can implement functionality without reverse-engineering the source.
+
+**Workflow**
+* `commit` — Commits to the repository using the project's required commit message format.
+
+When you start a task that one of these skills covers, mentioning the skill by name (or letting the agent auto-select it) ensures the project's conventions are applied consistently.
+
 ## Effective Prompting for Kōtuku
 
 When starting a new task, you may need to explicitly remind the agent about Kōtuku-specific requirements:
@@ -18,7 +42,7 @@ When starting a new task, you may need to explicitly remind the agent about Kōt
 * "Build and test after making C++ changes" - Use if the agent is skipping compilation verification.
 
 **When asking for Tiri code:**
-* "Read at least 3 examples from `examples/` or `src/[module]/tests/` before writing code" - This will improve code quality.
+* "Read at least 3 examples from `examples/` or `src/[module]/tests/` before writing code" - This will improve code quality.  The Tiri skill automatically does this for you.
 * Point the agent to specific example files most relevant to your task (e.g., `examples/widgets.tiri` for GUI work).
 
 **When asking for tests:**
