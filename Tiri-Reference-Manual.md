@@ -91,7 +91,6 @@ Tiri was designed with the following goals in mind:
   - [Garbage Collection](#garbage-collection)
   - [Action and Method Calls](#action-and-method-calls)
   - [Field Interface](#field-interface)
-  - [Bit Fields](#bit-fields)
 - [Action & Method Subscriptions](#action--method-subscriptions)
 - [Processing Interface](#processing-interface)
   - [Signals](#signals)
@@ -2829,9 +2828,7 @@ For information about the actions and methods supported by an object class, refe
 
 ### Field Interface
 
-Object fields are accessible by conventional means, i.e. `thing = my_object.field_name` and `my_object.field_name = thing` for get and set respectively.  There are `get()` and `set()` methods that are equivalent to these, and they can be useful in special circumstances such as retrieving a value from an array-based field without first retrieving the entire array:
-
-`item = view.get('item(10)')`
+Object fields are accessible by conventional means, i.e. `value = my_object.field_name` and `my_object.field_name = value` for get and set respectively.  There are `get()` and `set()` methods that are equivalent to these, which allow strings to be used for dynamic field access.  Some classes also support key-values via `getKey()` and `setKey()` methods, which can be used for accessing dynamic field names.
 
 #### object.getKey(), object.setKey()
 
@@ -2842,26 +2839,13 @@ surface.setKey('Title', 'My Window')
 title = surface.getKey('Title', 'UNDEFINED')
 ```
 
+Some classes treat keys as parseable strings that are backed by built-in functionality.  For instance, the following statement retrieves the content from slot 10 of an `item` array:
+
+`item = view.getKey('item[10]')`
 
 #### object._state()
 
 The `_state()` method is a special accessor that attaches a table to the object and returns it.  This allows you to store custom data with the object that is seperate to its definition.  The table will be removed when the object is destroyed.
-
-### Bit Fields
-
-To test for the presence of a bit in a flag-based field, the following template supported by `get()` can be used:
-
-`state = object.get('flagfield.flagname')`
-
-For example:
-
-`state = surface.get('flags.visible')`
-
-If the named flag is set, a value of 1 is returned, otherwise 0.
-
-To get the value of a flag or lookup field in string format, prefix the name of the field with a `$` symbol when using the `get()` method as follows:
-
-`name = object.get('$flags')`
 
 ---
 
