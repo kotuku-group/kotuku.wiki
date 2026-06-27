@@ -459,15 +459,15 @@ Actions are declared during MetaClass creation and utilise the `ActionArray`, as
 
 ```cpp
 static const struct ActionArray clXMLActions[] = {
-   { AC::Clear,        XML_Clear },
-   { AC::DataFeed,     XML_DataFeed },
-   { AC::Free,         XML_Free },
-   { AC::GetKey,       XML_GetKey },
-   { AC::Init,         XML_Init },
-   { AC::NewObject,    XML_NewObject },
-   { AC::Reset,        XML_Reset },
-   { AC::SaveToObject, XML_SaveToObject },
-   { AC::SetKey,       XML_SetKey },
+   { AC::Clear,         XML_Clear },
+   { AC::DataFeed,      XML_DataFeed },
+   { AC::FreePlacement, XML_FreePlacement },
+   { AC::GetKey,        XML_GetKey },
+   { AC::Init,          XML_Init },
+   { AC::NewPlacement,  XML_NewPlacement },
+   { AC::Reset,         XML_Reset },
+   { AC::SaveToObject,  XML_SaveToObject },
+   { AC::SetKey,        XML_SetKey },
    { AC::NIL, nullptr }
 };
 

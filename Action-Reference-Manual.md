@@ -26,7 +26,7 @@ Finally, the `SubscribeAction()` function provides a monitoring feature that wil
 
 These actions are implemented for use internally, and must never be called from client code.
 
-[`FreeWarning`](#freewarning) | [`LostFocus`](#lostfocus) | [`NewChild`](#newchild) | [`NewObject`](#newobject) | [`NewOwner`](#newowner) | [`NewPlacement`](#newplacement)
+[`FreeWarning`](#freewarning) | [`LostFocus`](#lostfocus) | [`NewChild`](#newchild) | [`NewOwner`](#newowner) | [`NewPlacement`](#newplacement)
 
 ---
 
@@ -542,25 +542,15 @@ The `NewOwner` action is used to alert an object that its owner has been changed
 
 The error code returned by your function will have no effect on the `SetOwner()` process.
 
-## NewObject <!-- Private -->
-
-For internal use only.
-
-### Implementation Details
-
-`NewObject` is called when a new object instance from your class has been created.  It is recommended that your support routine performs the bare necessities only, meaning the setting of default values and allocating resources without initialising them.  Anything more important should occur in the `Init` action.
-
-Returning an error code will cause the object creation process to fail.
-
 ## NewPlacement <!-- Private -->
 
 For internal use only.
 
 ### Implementation Details
 
-`NewPlacement` is called during the in-place construction of a new object, immediately after the raw memory has been allocated and the `Object` header has been initialised.  It exists for classes that need to construct C++ members in-place before the standard `NewObject` hook runs.
+`NewPlacement` is called during the in-place construction of a new object, immediately after the raw memory has been allocated and the `Object` header has been initialised.  It is the standard construction hook for classes that need to set up C++ members in-place.
 
-The object context is not yet established at this stage, so allocations that pass through `AllocMemory()` are not permitted; defer any such work to the `NewObject` hook.  Where a derived and base class both provide `NewPlacement` support, the derived class takes priority.
+The object's owner is not assigned until after `NewPlacement` returns, so any work that depends on the owner — including resource allocation through `AllocMemory()` — must be deferred to the `Init` action.  Where a derived and base class both provide `NewPlacement` support, the derived class takes priority.  Base classes must ensure that their own construction logic is visible to derived classes.
 
 Returning an error code will cause the object creation process to fail.
 
