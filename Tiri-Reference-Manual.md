@@ -4214,7 +4214,7 @@ Annotations work with all function declaration styles:
 
 ### Documentation Annotation
 
-The `@Doc` annotation attaches source documentation to a function.  It is primarily intended for tooling such as the Tiri LSP and API documentation extraction.  When `debug.validate(Source, "symbols")` is used, the parser returns a `symbols` table that includes the function signature, source span, annotations, parameter types, result types, and structured documentation parsed from `@Doc(text=...)`.
+The `@Doc` annotation attaches source documentation to a function.  It is primarily intended for tooling such as the Tiri LSP and API documentation extraction.  When `debug.validate(Source, { symbols = true })` is used, the parser returns a `symbols` table that includes the function signature, source span, annotations, parameter types, result types, and structured documentation parsed from `@Doc(text=...)`.
 
 ```lua
 source = [=[
@@ -4235,7 +4235,7 @@ source = [=[
    end
 ]=]
 
-result = debug.validate(source, "symbols")
+result = debug.validate(source, { symbols = true })
 symbol = result.symbols[0]
 
 print(symbol.signature)       -- greet(Name: str):str
@@ -4284,7 +4284,7 @@ end
 |`@result`|`@result Description`|Documents one result value.  Types are taken from the signature or inferred from the function body, falling back to `any`.|
 |`@error`|`@error Code: Description`|Documents one error code.|
 
-For normal script execution, large `@Doc` payloads are omitted from runtime annotation registration unless the script is configured to process documentation.  Tooling that calls `debug.validate(Source, "symbols")` enables documentation processing for that validation pass.
+For normal script execution, large `@Doc` payloads are omitted from runtime annotation registration unless the script is configured to process documentation.  Tooling that calls `debug.validate(Source, { symbols = true })` enables documentation processing for that validation pass.  The older `"symbols"` flag argument and `{ flags = "symbols" }` option are deprecated compatibility forms.
 
 ### Compile-Time Pre-Processor
 
