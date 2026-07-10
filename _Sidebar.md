@@ -16,6 +16,7 @@
 * [Defer Syntax](https://github.com/kotuku-group/kotuku/wiki/Tiri-Defer-Syntax)
 * [IO API](https://github.com/kotuku-group/kotuku/wiki/Tiri-IO-API)
 * [GUI API](https://github.com/kotuku-group/kotuku/wiki/Tiri-GUI-API)
+* [Config API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Config-API)
 * [HTTP Server API](https://github.com/kotuku-group/kotuku/wiki/Tiri-HTTP-Server-API)
 * [JSON API](https://github.com/kotuku-group/kotuku/wiki/Tiri-JSON-API)
 * [Options API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Options-API)

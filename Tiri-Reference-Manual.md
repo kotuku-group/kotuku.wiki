@@ -629,6 +629,10 @@ Enum prefixes and member names must use uppercase identifier style.  The declara
 and cannot use a prefix type annotation, `<const>`, or `<close>` attribute.  The `enum` word is reserved and cannot be
 used as an identifier.
 
+Generated enum constants are immutable registry-backed constants.  They can be shadowed by an explicit `local`,
+function parameter, or loop variable of the same name, but cannot be reassigned with plain assignment or redeclared as
+globals.
+
 ## Safe Navigation Operator
 
 The safe navigation operator (`?.`) provides null-safe access to object fields, methods, and indexes.
@@ -1040,6 +1044,12 @@ Declaring a function with the `global` keyword allows the parent scope to access
 - A local can shadow a global with the same name if explicitly marked `local`
 - Global variables are accessible from nested functions without re-declaration
 - The `global` keyword can appear at any scope level, but the variable becomes globally visible
+- Host-registered built-ins and interface globals such as `tostring`, `table`, `obj`, `io`, and `mSys` cannot be
+  overridden with `global` declarations or direct `_G.name` assignments. Use an explicit local if you need a scoped
+  shadow.
+- Host-registered constants and enum constants such as `ERR_Okay`, `KEY_SPACE`, and generated enum members cannot be
+  assigned or redeclared with `global`. Use an explicit local, function parameter, or loop variable if a scoped shadow is
+  required.
 
 ---
 
@@ -2491,21 +2501,30 @@ end
 
 ### include
 
-The `include` statement is used to load the definitions for an API's functions and classes.  It accepts a series of API names as input, and will load each in sequence, for example:
+The `include` statement loads the definitions for an API's functions, classes, constants and structures.  It accepts
+one or more string-literal API names and loads each in sequence, for example:
 
 ```
 include 'core','xml','display'
 ```
 
-API interfaces are protected from being loaded more than once.  Calls to `mod.load()` result in API definitions being loaded automatically, and may make a call to `include` being unnecessary in that case.
+Parenthesised calls such as `include('xml')` are not supported.  Module names must be string literals; dynamic include
+names are not permitted.  API interfaces are protected from being loaded more than once.  Calls to `mod.load()` result
+in API definitions being loaded automatically, and may make a call to `include` unnecessary in that case.
 
 ### import
 
-`import 'name' [as namespace]`
+```lua
+import 'name'
+import 'name', 'other/name'
+import 'name' as namespace
+```
 
 The `import` statement loads and inlines a Tiri script file at parse time.  Inlining means that the requested script is loaded directly into the call site during compilation, which in turn improves the parser's efficacy at producing optimised code.  Scripts loaded via `import` are often referred to as 'libraries' and are typically designed to be shared.  In that spirit, if a library is imported more than once, all subsequent imports do not result in reloading.
 
 Existing libraries are available in the `scripts:` volume, which is the default search location for the import process.  For instance, `import 'gui'` would load the script at `scripts:gui.tiri`.  In order to ensure that libraries cannot be imported multiple times, import's naming conventions are strict.  Do not include the file extension, nor prefix the file with a full path.  Only alpha-numeric characters are allowed for naming.
+
+Multiple libraries can be imported with a comma-separated list.  List entries must be string literals; dynamic import names are not permitted.  The `as namespace` alias form is only valid for single-item imports, so `import 'gui' as myGui` is valid but `import 'gui' as myGui, 'options'` is rejected.
 
 **Namespaces:**
 
@@ -2523,6 +2542,7 @@ Complex applications can benefit from using `import` to create custom libraries 
 
 - **Top-level only**: The `import` statement can only appear in the outside scope of a script, not inside functions. Attempting to use `import` inside a function results in a parse error.
 - **Parse-time inlining**: The imported code becomes part of the importing script's bytecode. This means imported code executes in the same context as if it were written directly in the importing file.
+- **Import lists**: Comma-separated imports are processed in order and each item is deduplicated by its resolved path, using the same rules as repeated single import statements.
 - **Global exports**: Global variables and functions declared with the `global` keyword in the imported file become accessible to the importing script.
 - **Private locals**: Local variables in the imported file remain private and do not pollute the importing script's namespace.
 

@@ -461,10 +461,10 @@ Actions are declared during MetaClass creation and utilise the `ActionArray`, as
 static const struct ActionArray clXMLActions[] = {
    { AC::Clear,         XML_Clear },
    { AC::DataFeed,      XML_DataFeed },
-   { AC::FreePlacement, XML_FreePlacement },
+   { AC::Free,          XML_Free },
    { AC::GetKey,        XML_GetKey },
    { AC::Init,          XML_Init },
-   { AC::NewPlacement,  XML_NewPlacement },
+   { AC::New,           XML_New },
    { AC::Reset,         XML_Reset },
    { AC::SaveToObject,  XML_SaveToObject },
    { AC::SetKey,        XML_SetKey },
@@ -628,14 +628,14 @@ static ERR JPEG_Init(extImage *Self)
 {
    ...
 
-   Self->get(FID_Location, &path);
+   Self->getPath(path);
 
    if ((!path) or ((Self->Flags & PCF::NEW) != PCF::NIL)) {
       // A JPEG image is being created from scratch (e.g. to save an image to disk).
       ...
       return ERR::Okay;
    }
-   else if (Self->getPtr(FID_Header, &buffer) IS ERR::Okay) {
+   else if (Self->get(FID_Header, &buffer) IS ERR::Okay) {
       if ((buffer[0] IS 0xff) and (buffer[1] IS 0xd8) and (buffer[2] IS 0xff) and
           ((buffer[3] IS 0xe0) or (buffer[3] IS 0xe1) or (buffer[3] IS 0xfe))) {
          log.msg("The file is a JPEG image.");
