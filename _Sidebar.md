@@ -4,6 +4,12 @@
 * [Windows Builds](https://github.com/kotuku-group/kotuku/wiki/Windows-Builds)
 * [Customising Your Build](https://github.com/kotuku-group/kotuku/wiki/Customising-Your-Build)
 
+### Tools
+
+* [Origo](https://github.com/kotuku-group/kotuku/wiki/Origo)
+* [Tuku HTTP Client](https://github.com/kotuku-group/kotuku/wiki/Tuku)
+* [Flute / Unit Testing](https://github.com/kotuku-group/kotuku/wiki/Unit-Testing)
+
 ### Technical Manuals
 
 * [Kōtuku Objects](https://github.com/kotuku-group/kotuku/wiki/Kotuku-Objects)
@@ -14,6 +20,10 @@
 
 * [Tiri Reference Manual](https://github.com/kotuku-group/kotuku/wiki/Tiri-Reference-Manual)
 * [Defer Syntax](https://github.com/kotuku-group/kotuku/wiki/Tiri-Defer-Syntax)
+* [Widgets](https://github.com/kotuku-group/kotuku/wiki/Tiri-Widgets)
+
+### Tiri Libraries
+
 * [IO API](https://github.com/kotuku-group/kotuku/wiki/Tiri-IO-API)
 * [GUI API](https://github.com/kotuku-group/kotuku/wiki/Tiri-GUI-API)
 * [Config API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Config-API)
@@ -24,17 +34,10 @@
 * [Tempus API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Tempus-API)
 * [URL API](https://github.com/kotuku-group/kotuku/wiki/Tiri-URL-API)
 * [VFX API](https://github.com/kotuku-group/kotuku/wiki/Tiri-VFX-API)
-* [Widgets](https://github.com/kotuku-group/kotuku/wiki/Tiri-Widgets)
 
 ### RIPL Guides
 
 * [RIPL Reference Manual](https://github.com/kotuku-group/kotuku/wiki/RIPL-Reference-Manual)
-
-### Tools
-
-* [Origo](https://github.com/kotuku-group/kotuku/wiki/Origo)
-* [Tuku HTTP Client](https://github.com/kotuku-group/kotuku/wiki/Tuku)
-* [Flute / Unit Testing](https://github.com/kotuku-group/kotuku/wiki/Unit-Testing)
 
 ### Doc & API Generation
 
