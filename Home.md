@@ -16,11 +16,27 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Tiri Reference Manual](./Tiri-Reference-Manual)
 
-[Config API](./Tiri-Config-API) | [IO API](./Tiri-IO-API) | [GUI API](./Tiri-GUI-API) | [HTTP Server API](./Tiri-HTTP-Server-API) | [JSON API](./Tiri-JSON-API) | [Options API](./Tiri-Options-API) | [Proxy Server API](./Tiri-Proxy-Server-API) | [Tempus API](./Tiri-Tempus-API) | [URL API](./Tiri-URL-API) | [VFX API](./Tiri-VFX-API)
-
 [Defer Syntax](./Tiri-Defer-Syntax)
 
 [Widgets](./Widgets)
+
+## Tiri Libraries
+
+### Utilities
+
+[IO API](./Tiri-IO-API) | [Options API](./Tiri-Options-API) | [Tempus API](./Tiri-Tempus-API)
+
+### User Interface
+
+[GUI API](./Tiri-GUI-API) | [VFX API](./Tiri-VFX-API)
+
+### Data
+
+[Config API](./Tiri-Config-API) | [JSON API](./Tiri-JSON-API) | 
+
+### Networking
+
+[HTTP Server API](./Tiri-HTTP-Server-API) | [Proxy Server API](./Tiri-Proxy-Server-API) | [URL API](./Tiri-URL-API)
 
 ## RIPL Guides
 
