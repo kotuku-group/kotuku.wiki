@@ -4,6 +4,10 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Linux Builds](./Linux-Builds) | [Windows Builds](./Windows-Builds) | [Customising Your Build](./Customising-Your-Build)
 
+## Tools
+
+[Origo](./Origo) | [Flute / Unit Testing](./Unit-Testing)
+
 ## Technical Guides
 
 [Kōtuku Objects](./Kōtuku-Objects) | [Kōtuku In Depth](./Kōtuku-In-Depth) | [Coding With AI](./Coding-With-AI)
@@ -21,10 +25,6 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 ## RIPL Guides
 
 [RIPL Reference Manual](./RIPL-Reference-Manual)
-
-## Tools
-
-[Origo](./Origo) | [Flute / Unit Testing](./Unit-Testing)
 
 ## Document & API Generation
 
