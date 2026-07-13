@@ -10,7 +10,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ## Technical Guides
 
-[Kōtuku Objects](./Kōtuku-Objects) | [Kōtuku In Depth](./Kōtuku-In-Depth) | [Coding With AI](./Coding-With-AI)
+[Kōtuku Objects](./Kotuku-Objects) | [Kōtuku In Depth](./Kotuku-In-Depth) | [Coding With AI](./Coding-With-AI)
 
 ## Tiri Guides
 
