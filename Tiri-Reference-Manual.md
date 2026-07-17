@@ -3243,27 +3243,75 @@ The structure interface is provided so that Tiri can use C/C++ structures declar
 
 Structures are created using the struct interface's `new()` method.  The prototype is as follows:
 
-`newstruct = struct.new(struct_def, [address])`
+`newstruct = struct.new(struct_def, [fields])`
 
-The struct_def is a reference to a named structure definition declared in the Kōtuku API, or one returned from `MAKESTRUCT()`.  The address is an optional setting for linking a struct to an existing pointer rather than allocating an empty memory block for the structure.  Example:
+The struct_def is the name of a structure definition declared in the Kōtuku API or registered with `MAKESTRUCT()`.
+The optional fields table initialises supported primitive and object fields. Example:
 
-`xmltag = struct.new('XMLTag', address)`
+`point = struct.new('Point', { x=10, y=20 })`
 
-It is possible to manually change the address pointer that is assigned to a struct - this saves on having to create a struct object for every address to be processed.  Example:
+`struct.new()` returns the native Tiri `struct` type. Structures returned by Kōtuku APIs can reference external
+memory. Embedded and pointer sub-structures are non-owning views and must not outlive their parent structure or the
+API resource that owns their memory.
 
-`oldaddress = xmltag.ptr(NewAddress)`
+Structure-valued object fields are also exposed as live `struct` views rather than copied tables. Assigning a field on
+the view immediately updates the object, while assigning a compatible struct to the object field copies its values.
+These views do not support `pairs()` and must not outlive the object that owns the field memory.
 
-To retrieve the current address:
+### Declaring Native Structures
 
-`address = xmltag.ptr()`
+The `struct` statement declares a named native layout at top-level scope.  Fields may use scalar native types, owned
+strings, fixed inline arrays, embedded structures, typed pointers, object references and dynamically sized arrays.
 
-Note that nil is returned if the address is set to zero.
+```lua
+struct Point
+   X: int
+   Y: int
+end
+
+struct Sample
+   Name: string
+   Scores: array<int>
+   Labels: array<string>
+   Points: array<struct<Point>>
+end
+```
+
+Declarations use an `end`-terminated block like other Tiri statements, while structure values retain `{ }` because
+they are constructor expressions.
+
+Instances of a declared structure are created with the explicit `struct<Name>` construction expression, which takes
+an initialiser table.  The initialiser may be empty, in which case every field is zero-initialised:
+
+```lua
+local point = struct<Point> { X=10, Y=20 }
+local blank = struct<Point> { }
+```
+
+A declaration only registers the layout - it does not bind a variable named after the structure, so `Point { X=10 }`
+and `Point()` are not valid construction forms.  `struct.new('Point', { X=10 })` remains available when the
+definition name is only known at runtime.
+
+An `array<T>` field owns a `kt::vector<T>` in the native structure.  Supported scalar element types are `bool`,
+`char`, `byte`, the fixed-width signed and unsigned integer types, `float` and `double`.  `string` and
+`struct<Name>` elements are also supported.  Assigning a native array to the field resizes the vector and copies its
+elements.  Reading the field returns a fixed-length snapshot, so modifying that array does not update the structure;
+assign the complete array back to the field to apply changes.
+
+Struct element types must have a trivial owned layout.  They may contain scalar, pointer and embedded trivial struct
+fields, but cannot contain owned `string` or `array<T>` fields at any depth.  This restriction permits safe byte-wise
+storage while retaining the same element stride as the corresponding C++ structure.  Existing MAKESTRUCT definitions
+with non-trivial vector elements remain readable for native API compatibility, but Tiri rejects assignment, copying
+and cloning through those unsafe legacy layouts.
+
+The borrowed and callable types `cstr`, `ptr`, `obj` and `func` cannot be vector elements.  Nested vectors and fixed
+dimensions such as `array<int>[4]` are also rejected.  Use `int[4]` for fixed inline storage.
 
 ### Additional Functionality
 
-The byte size of a structure can be retrieved with the `structsize()` method, for example:
+The byte size of a structure can be retrieved with the `structSize()` method, for example:
 
-`print('The size of the structure is ' .. xmltag.structsize())`
+`print('The size of the structure is ' .. xmltag.structSize())`
 
 To get the total number of fields in the structure, use `#`, e.g. `#xmltag`.
 
