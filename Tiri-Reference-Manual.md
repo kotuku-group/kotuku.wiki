@@ -182,6 +182,8 @@ The following Lua/LuaJIT features are unsupported or modified:
 - Variables are local by default; use the `global` keyword for globals
 - Arrays are a distinct and performance enhanced type; avoid using tables for sequential data storage
 - Lua patterns deprecated in favour of regex patterns
+- Lua-style numeric loops such as `for i = 0, 8 do`; replaced with range loops such as
+  `for i in {0 into 8} do`
 
 ### Bitwise Operations
 
@@ -712,8 +714,13 @@ end
 |`bool`|Boolean values|
 |`table`|Tables and dictionaries|
 |`func`|Callable values|
-|`thread`|Coroutines|
-|`obj`|Kōtuku objects (userdata)|
+|`array`|Native arrays|
+|`func`|Functions and other values accepted by normal call dispatch|
+|`struct`|Native structures of any layout|
+|`struct<Name>`|Native structures with exactly the named layout|
+|`obj`|Kōtuku objects|
+|`range`|Range userdata with the registered range metatable|
+|`userdata`|Ordinary full userdata and light userdata; specialised ranges are excluded|
 
 Unknown type names raise diagnostics during parsing with the `UnknownTypeName` error code.
 
@@ -780,7 +787,7 @@ local count: num = "text" -- Error: cannot assign 'string' to variable of type '
 ```
 
 The supported type names are: `any`, `nil`, `bool` (or `boolean`), `num` (or `number`), `str` (or `string`), `table`,
-`array`, `func` (or `function`), `obj` (or `object`).
+`array`, `func` (or `function`), `struct`, `obj` (or `object`), `range` and `userdata`.
 
 ### The Any Type
 
@@ -842,6 +849,25 @@ greet(42, 3)              -- ERROR: expected 'string' for parameter 'Name'
 Parameter annotations are particularly important for public APIs and library functions where input validation is
 critical. They provide documentation and runtime safety at the function boundary.
 
+These guards execute inside the called function, so direct calls, aliases, table-held functions, imported functions
+and native callbacks enforce the same contract.  Checks are exact and do not convert values: a numeric string does not
+satisfy `num`, and a number does not satisfy `str`.  `func` includes values accepted through normal callable dispatch.
+Named structure annotations require the exact named layout, and `range` accepts only range userdata.  The `userdata`
+type accepts ordinary full userdata, such as values returned by `newproxy()`, and light userdata exposed by native
+bindings.  A range remains a distinct type and does not satisfy `userdata`.
+
+```lua
+function retain_proxy(Proxy:userdata):userdata
+   return Proxy
+end
+
+local proxy:userdata = retain_proxy(newproxy(true))
+```
+
+By default, `nil` satisfies every parameter annotation.  This includes omitted arguments, which arrive as `nil`.
+Function signatures will be able to mark parameters as required in a future language revision; required syntax is not
+yet exposed.
+
 **Mixing typed and untyped parameters:**
 
 ```lua
@@ -857,6 +883,12 @@ Untyped parameters remain fully dynamic and accept any value, preserving flexibi
 ### Function Return Types
 
 Tiri supports optional return type declarations on functions to enable compile-time validation of returned values.  Additionally, more optimal code can be generated through the narrowing of return types.  Return types are declared after the parameter list using a colon followed by the type (or a tuple of types for multiple returns).
+
+Explicit return declarations are also runtime contracts.  Dynamically produced results are checked before they leave
+the function, after normal cleanup has run.  A fixed declaration constrains the maximum result count: missing declared
+positions are treated as `nil`, while additional undeclared results are truncated.  Because `nil` satisfies contracts
+by default, a missing result is accepted.  For a variadic declaration, the final declared type applies to and preserves
+every additional result.
 
 **Single return type:**
 
@@ -985,6 +1017,13 @@ end
 result = get_count()  -- 'result' is automatically inferred as 'num'
 result = "text"       -- Error: cannot assign 'str' to variable of type 'num'
 ```
+
+### Global and Captured Variable Contracts
+
+An explicitly annotated global is checked whenever it is written.  A typed local retains its contract when captured as
+an upvalue, so writes from nested functions are checked as well.  Inferred mutable globals remain advisory because
+their type can be changed by separately compiled or dynamically loaded code.  Use `any` explicitly, or inherit a
+sticky `any` type, when a binding intentionally accepts values of unrelated types.
 
 ---
 
@@ -1858,9 +1897,9 @@ status = value ?? "present" :> "empty"
 
 ## Ranges
 
-Tiri provides a dedicated `range` type, implemented as userdata, for expressing numeric intervals.  Ranges are
-primarily used for iteration, slicing and membership tests, and integrate with the language via both constructor
-functions and literal syntax.
+Tiri provides a dedicated `range` type, implemented as userdata, for finite numeric sequences.  Ranges are primarily
+used for iteration, slicing and membership tests, and integrate with the language via both constructor functions and
+literal syntax.
 
 Ranges are immutable.  Once created, a range's `start`, `stop`, `step` and `inclusive` properties cannot be modified.
 
@@ -1873,6 +1912,8 @@ r1 = range(0, 5)                -- Exclusive: 0,1,2,3,4
 r2 = range(0, 5, true)          -- Inclusive: 0,1,2,3,4,5
 r3 = range(0, 10, false, 2)     -- Exclusive with step: 0,2,4,6,8
 r4 = range(10, 0)               -- Reverse: 10,9,8,...,1 (step inferred as -1)
+r5 = range(0, 1, false, 0.25)   -- Fractional: 0,0.25,0.5,0.75
+r6 = range(1, 0, true, -0.3)    -- Reverse fractional: 1,0.7,0.4,0.1
 ```
 
 Constructor parameters:
@@ -1882,9 +1923,16 @@ Constructor parameters:
 - `range(Start, Stop, Inclusive)`
   - When `Inclusive` is `true`, the `Stop` value is included.
 - `range(Start, Stop, Inclusive, Step)`
-  - Explicit step value (positive or negative).  `Step` must be a non‑zero integer.
+  - Explicit finite step value (positive or negative).  `Step` must not be positive or negative zero.
 
-All arguments must be integers (or integer‑valued numbers).  Passing non‑integer or `nil` values will raise an error.
+`Start`, `Stop` and `Step` may be integer-valued or fractional numbers, but must be finite.  `nil`, non-numeric values,
+NaN and positive or negative infinity raise an error.  The default step is `1` when `Start <= Stop` and `-1` otherwise.
+An explicit step is used as written; a step pointing away from the stop produces an empty range.
+
+Sequence values are calculated from their zero-based ordinal as `Start + (Ordinal * Step)`, avoiding accumulated
+addition drift.  `to` excludes the boundary and `into` permits it only when the step actually reaches it.  For example,
+`{0 into 1 by 0.3}` contains `0`, `0.3`, `0.6` and `0.9`, not a forced final `1`.  Range lengths must fit Tiri's Lua
+integer type, and materialised ranges must also fit the native array size.
 
 Range properties and helpers:
 
@@ -1909,6 +1957,7 @@ r3 = {10 to 1}         -- Reverse exclusive: 10,9,8,...,2
 r4 = {5 into 1}         -- Reverse inclusive: 5,4,3,2,1
 r5 = {0 to 10 by 2}     -- Exclusive with step: 0,2,4,6,8
 r6 = {10 into 0 by -2}  -- Reverse inclusive with step: 10,8,6,4,2,0
+r7 = {0 to 1 by 0.2}    -- Fractional exclusive: 0,0.2,0.4,0.6,0.8
 ```
 
 Rules:
@@ -1934,7 +1983,16 @@ Invalid literal operands (non‑numeric or `nil`) will raise an error at runtime
 
 ### Iteration with Ranges
 
-Ranges support Tiri's generic `for` loops via a special iterator protocol.  The recommended style is to use range literals directly in the loop header:
+Ranges are the only supported syntax for numeric `for` loops.  Lua-style headers such as `for i = 0, 8 do` are
+rejected; use the inclusive form `for i in {0 into 8} do`.  The `into` separator includes the stop value, while `to`
+excludes it.  Both forms retain the normal `do ... end` block.
+
+An omitted Lua step was always `+1`, while an unstepped range infers its direction.  The exact replacement for a
+descending legacy loop that was intentionally empty is therefore an explicit positive step, such as
+`for i in {8 into 0 by 1} do`.
+
+Ranges support Tiri's generic `for` loops via a special iterator protocol.  Use range literals directly in the loop
+header:
 
 ```lua
 for i in {1 to 6} do
@@ -1990,7 +2048,13 @@ end
 
 ### range.toArray()
 
-Returns the range as an array of integers that match its sequencing and step attributes.
+Returns an array matching the range sequence.  A range whose stored parameters are all safe 32-bit integers produces
+an `array<int>`; a fractional parameter or a parameter outside that domain produces an `array<double>`.  `take()` uses
+the same element-type policy.  `filter()` and `map()` continue to return `array<any>`.
+
+`contains()` first enforces the range boundary and then compares the nearest reconstructed ordinal using a small
+ULP-scaled tolerance.  This means `range(0, 1, false, 0.1):contains(0.3)` is true despite ordinary binary
+floating-point representation error, while the exclusive stop remains excluded.
 
 ### range.slice()
 
@@ -2000,6 +2064,11 @@ The `range.slice()` function provides a unified API for slicing arrays, tables a
 implementation used by the `t[{range}]` and `s[{range}]` index syntax, as well as `table.slice()`.
 
 `Object` is an array, table or string to slice.  `Range` is a range object (literal or constructed) specifying the slice bounds.
+
+Collection indices are a separate contract from numeric sequence values.  String, table and array slices, plus
+range-bounded `array.fill()` and `array.find()`, require `start`, `stop` and `step` to be exactly integer-valued and to
+fit the supported index type.  Whole-valued floating-point parameters such as `range(0.0, 5.0, false, 1.0)` are valid;
+fractional parameters raise an index-range error rather than being truncated or rounded.
 
 **Examples:**
 
@@ -2137,7 +2206,7 @@ squares = {1 into 5}:map(i => i * i)
 
 #### take(Count)
 
-Returns a table containing the first `Count` values from the range:
+Returns an array containing the first `Count` values from the range:
 
 ```lua
 -- Get first 3 values

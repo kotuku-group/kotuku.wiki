@@ -281,7 +281,7 @@ static const struct FieldDef clXMLFlags[] = {
 FDEF maSetAttrib[] = { { "Index", FD_INT }, { "Attrib", FD_INT }, { "Name", FD_STR }, { "Value", FD_STR }, { nullptr, 0 } };
 FDEF maSerialise[] = { { "Index", FD_INT }, { "Flags", FD_INT }, { "Result", FD_STR|FD_ALLOC|FD_RESULT }, { nullptr, 0 } };
 FDEF maInsertXML[] = { { "Index", FD_INT }, { "Where", FD_INT }, { "XML", FD_STR }, { "Result", FD_INT|FD_RESULT }, { nullptr, 0 } };
-FDEF maGetContent[] = { { "Index", FD_INT }, { "Buffer", FD_BUFFER|FD_STR }, { "Length", FD_INT|FD_BUFSIZE }, { nullptr, 0 } };
+FDEF maGetContent[] = { { "Index", FD_INT }, { "Buffer", FDF_SPAN|FD_MUTABLE|FD_BYTE }, { nullptr, 0 } };
 
 static const struct MethodEntry clXMLMethods[] = {
    { -1, (APTR)XML_SetAttrib, "SetAttrib", maSetAttrib, sizeof(struct xmlSetAttrib) },

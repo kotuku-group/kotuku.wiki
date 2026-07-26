@@ -155,10 +155,10 @@ The following base types are recognised in `-INPUT-` and `-RESULT-` declarations
 
 | EDF Type | C/C++ Type | Description |
 |:-|:-|:-|
-| `array(Type)` | `Type *` | Pointer to an unsized array of `Type`.  Use `array(Type,Size)` for fixed-size arrays. |
-| `arraysize` | `int` | Element count for the preceding array parameter. |
-| `buf(Type)` | `Type *` | Pointer to a buffer of `Type`.  Follow with `bufsize` or `structsize`. |
-| `bufsize` | `int` | Byte size of the preceding buffer. |
+| `array(Type)` | `std::span<const Type>` or `Type *` | Read-only callable span, or legacy pointer storage when used as a field. |
+| `^array(Type)` | `std::span<Type>` | Writable, non-owning span used as a function, method or action parameter. |
+| `array(Type,Size)` | `Type[Size]` | Fixed-size array embedded in a structure or class field.  `Size` must be greater than zero. |
+| `array(Type,0)` | `Type *` | Null-terminated pointer-array metadata for structure and class fields. |
 | `char` | `int8_t` | Signed 8-bit value. |
 | `cid` | `CLASSID` | Class identifier. |
 | `cptr` | `const void *` | Pointer to untyped constant data. |
@@ -188,18 +188,27 @@ The following base types are recognised in `-INPUT-` and `-RESULT-` declarations
 | `strview` | `std::string_view &` | String view parameter for C++ API calls. |
 | `struct(Name)` | `APTR` | Reference to a named TDL struct. |
 | `struct(*Name)` | `Name *` | Pointer to a named TDL struct. |
-| `structsize` | `int` | Byte size of the preceding struct reference. |
 | `tags` | `...` | Tag-list parameter. |
 | `uchar` | `uint8_t` | Unsigned 8-bit value. |
 | `uint` | `uint32_t` | Unsigned 32-bit value. |
 | `ushort` | `uint16_t` | Unsigned 16-bit value. |
 | `va_list` | `va_list` | Variable argument list. |
+| `vector(Type)` | `kt::vector<Type>` | Dynamically sized C++ array.  Use this type for array parameters and results in function, method and action declarations. |
 | `void` | `void` | No value. |
 | `vtags` | `...` | Variable tag-list parameter. |
 
+Raw pointer-array forms remain available for stored field metadata.  In callable declarations, unsized `array(Type)`
+uses `FDF_SPAN` (`FD_CPP|FD_ARRAY`) metadata and carries its pointer and element count in `std::span`.  Byte buffers use
+`array(char)`; pointer elements use `array(ptr)`, and record spans use `array(struct(Name))`.
+
+Callable arrays support byte, integer, floating-point, pointer and named-structure elements.  Fixed-extent callable
+arrays, string or object elements, span result parameters and allocated span results are not supported.  Use
+`vector(Type)` for owned or returned collections.
+
 Prefix a type with `&` when the parameter is a pointer that receives a result, for example `&int` for `int *`.  Prefix
 the type with `!` when the result is an allocated resource pointer that can be released with `FreeResource()`; this lets
-Tiri manage the resource safely.  Prefix the type with `^` when a buffer is modified by the function.
+Tiri manage the resource safely.  Prefix `array(Type)` with `^` when the referenced elements may be modified by the
+function.
 
 ## Behaviour Tags
 
