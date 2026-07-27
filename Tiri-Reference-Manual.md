@@ -728,7 +728,9 @@ Unknown type names raise diagnostics during parsing with the `UnknownTypeName` e
 
 ## Sticky Types (Type Inference)
 
-Tiri employs a lazy type inference system that commits local variables to a specific type upon their first meaningful assignment. This approach balances the convenience of dynamic typing with the safety and performance benefits of static type knowledge.
+Tiri employs a lazy type inference system that commits local variables and globals declared with `global` to a
+specific type upon their first meaningful assignment. This approach balances the convenience of dynamic typing with
+the safety and performance benefits of static type knowledge.
 
 Unlike traditional static type systems that require explicit annotations, sticky types work transparently:
 
@@ -745,7 +747,7 @@ Unlike traditional static type systems that require explicit annotations, sticky
 
 ### Implicit Type Fixing
 
-When a local variable is assigned a non-nil value, its type becomes fixed to that value's type:
+When a local variable or declared global is assigned a non-nil value, its type becomes fixed to that value's type:
 
 ```lua
 local count = 0      -- count is fixed to 'number'
@@ -762,11 +764,12 @@ glItems = "list"       -- Error: cannot assign 'string' to variable of type 'tab
 ```
 
 This behaviour is automatic and requires no additional syntax. The compiler infers the type from the first assignment
-and enforces consistency thereafter.
+and enforces consistency thereafter. Declared global contracts persist in the script environment, so code compiled
+later through facilities such as `exec()` observes the same sticky type.
 
 ### Explicit Type Annotations
 
-Type annotations can be added to local variable declarations using the `:type` syntax. This is useful for
+Type annotations can be added to local and global declarations using the `:type` syntax. This is useful for
 pre-declaring variables or documenting intent:
 
 ```lua
@@ -799,9 +802,25 @@ variant = "now a string"
 variant = { key = true }
 variant = nil
 variant = load_json()
+
+global glVariant:any = 'text'
+glVariant = 42       -- Valid because the global explicitly opts out of sticky typing
 ```
 
-The `any` type is the escape hatch when you need flexibility. However it does come with disadvantages: 1. It disables the type safety benefits for that variable; 2. The JIT compiler has fewer optimisation opportunities when dealing with variant types.
+The `any` type is the escape hatch when you need flexibility. In particular, a global initialised with a concrete
+value is sticky unless its declaration explicitly uses `:any`.
+
+An `any` source does not weaken a sticky destination. Its actual value is checked against the destination contract at
+runtime:
+
+```lua
+global glName = 'Alice'
+local dynamic:any = 42
+glName = dynamic          -- Runtime error: the sticky global expects str
+```
+
+Using `any` has two disadvantages: it disables the type safety benefits for that variable, and the JIT compiler has
+fewer optimisation opportunities when dealing with variant types.
 
 ### Nil Semantics
 
