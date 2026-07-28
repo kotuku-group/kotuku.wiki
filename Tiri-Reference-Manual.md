@@ -767,6 +767,12 @@ This behaviour is automatic and requires no additional syntax. The compiler infe
 and enforces consistency thereafter. Declared global contracts persist in the script environment, so code compiled
 later through facilities such as `exec()` observes the same sticky type.
 
+Global contracts are enforced at the environment itself, not merely at the assignment syntax. Every route that writes
+to the global environment — plain assignment, `_G.name`, `_G['name']`, computed `_G[key]`, an alias of `_G`,
+`rawset(_G, ...)` and host API stores — passes through the same runtime policy check. A rejected store raises before
+any mutation occurs, leaving both the previous value and the declared contract intact. Assigning `nil` through any of
+these routes clears the value without clearing the sticky type.
+
 ### Explicit Type Annotations
 
 Type annotations can be added to local and global declarations using the `:type` syntax. This is useful for
@@ -1103,8 +1109,9 @@ Declaring a function with the `global` keyword allows the parent scope to access
 - Global variables are accessible from nested functions without re-declaration
 - The `global` keyword can appear at any scope level, but the variable becomes globally visible
 - Host-registered built-ins and interface globals such as `tostring`, `table`, `obj`, `io`, and `mSys` cannot be
-  overridden with `global` declarations or direct `_G.name` assignments. Use an explicit local if you need a scoped
-  shadow.
+  overridden with `global` declarations or any environment write, including `_G.name`, computed `_G[key]`, aliases of
+  `_G` and `rawset(_G, ...)`. Protection is enforced at runtime as well as during compilation. Use an explicit local
+  if you need a scoped shadow.
 - Host-registered constants and enum constants such as `ERR_Okay`, `KEY_SPACE`, and generated enum members cannot be
   assigned or redeclared with `global`. Use an explicit local, function parameter, or loop variable if a scoped shadow is
   required.
