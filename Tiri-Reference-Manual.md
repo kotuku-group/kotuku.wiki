@@ -67,6 +67,7 @@ Tiri was designed with the following goals in mind:
   - [If-Empty Postfix Operator](#if-empty-postfix-operator)
   - [Ternary Operator](#ternary-operator)
 - [Ranges](#ranges)
+  - [Collection-Aware Generic For](#collection-aware-generic-for)
   - [Range Constructor](#range-constructor)
   - [Range Literals](#range-literals)
   - [Iteration with Ranges](#iteration-with-ranges)
@@ -493,7 +494,9 @@ end
 
 ### Constant Variables
 
-The `<const>` attribute marks local or global variables as constant, preventing reassignment after initialisation. This provides compile-time enforcement of immutability for variable bindings.
+The `<const>` attribute marks local or global variables as constant, preventing reassignment after initialisation.  Local
+bindings are enforced during compilation.  Global constness is also stored with the runtime environment, so separately
+compiled code and indirect environment writes cannot reassign the binding.
 
 **Syntax:**
 
@@ -529,6 +532,10 @@ x = 2                     -- Error: cannot assign to const local 'x'
 global CONFIG <const> = {}
 CONFIG = {}               -- Error: cannot assign to const global 'CONFIG'
 ```
+
+Global constness cannot be removed by redeclaration, including an explicit `:any` declaration.  It also applies to
+environment aliases, `_G` stores, `rawset()` and host global mutation APIs.  These runtime mutation routes raise an error
+before changing the value.
 
 **Table contents are mutable:**
 
@@ -714,7 +721,7 @@ end
 |`bool`|Boolean values|
 |`table`|Tables and dictionaries|
 |`func`|Callable values|
-|`array`|Native arrays|
+|`array<Element>`|Native arrays with the declared member type|
 |`func`|Functions and other values accepted by normal call dispatch|
 |`struct`|Native structures of any layout|
 |`struct<Name>`|Native structures with exactly the named layout|
@@ -723,6 +730,10 @@ end
 |`userdata`|Ordinary full userdata and light userdata; specialised ranges are excluded|
 
 Unknown type names raise diagnostics during parsing with the `UnknownTypeName` error code.
+
+An array annotation must include its member type.  For example, `Value:array<string>` accepts string arrays and rejects
+`array<int>`.  Use `array<any>` when an API deliberately accepts native arrays with different member types.  A bare
+`:array` annotation is invalid.
 
 ---
 
@@ -737,6 +748,7 @@ Unlike traditional static type systems that require explicit annotations, sticky
 - Typeless variables are automatically fixed to the type of their first non-nil value.
 - The `nil` value acts as a placeholder that does not commit the type.
 - Explicit type annotations are optional, primarily useful for pre-declarations or guarding function parameters.
+  Array annotations are written as `array<Element>` because the member type is part of the binding contract.
 - The `any` type annotation opts out of type fixing for variables that genuinely need variant behaviour.
 
 **Benefits:**
@@ -796,7 +808,13 @@ local count: num = "text" -- Error: cannot assign 'string' to variable of type '
 ```
 
 The supported type names are: `any`, `nil`, `bool` (or `boolean`), `num` (or `number`), `str` (or `string`), `table`,
-`array`, `func` (or `function`), `struct`, `obj` (or `object`), `range` and `userdata`.
+`array<Element>`, `func` (or `function`), `struct`, `obj` (or `object`), `range` and `userdata`.
+
+Array annotations retain the exact public member identity.  Consequently, `array<int>` and `array<float>` are
+different binding types even though both expose numeric elements.  `array<any>` is a member wildcard: it accepts any
+native array while continuing to reject non-array values.  `nil` may clear an array binding without clearing its member
+contract.  Nested member specialisation such as `array<array<string>>` is not currently supported; use `array<array>`
+for an array whose immediate members are arrays.
 
 ### The Any Type
 
@@ -954,26 +972,36 @@ end
 
 #### Return Type Inference
 
-When no explicit return type is declared, Tiri infers the return type from the function's `return` statements using a
-"first-wins" rule:
+When no explicit return type is declared, Tiri infers each result position from the function's `return` statements in
+lexical source order using a "first-wins" rule:
 
-1. The first `return` statement with a non-nil value establishes the expected type(s)
-2. Subsequent `return` statements must be consistent with the established types
-3. Returning `nil` is always permitted (it acts as "no value" and doesn't establish a type)
+1. The first statically concrete non-`nil` value establishes the expected type for its position.
+2. Later concrete values in that position must have the same type.
+3. Returning `nil` is always permitted; it does not establish a type.
+4. An `any` or otherwise unknown expression cannot prove compatibility and requires an explicit result declaration.
+5. A returned position with no concrete value by the end of analysis also requires an explicit declaration.
 
 ```lua
-function find_user(Id: num)
-   user = database.lookup(Id)
-   if not user then return nil end  -- nil doesn't establish a type
-   return user                       -- First non-nil return: fixes type to whatever user is
-end
-
 function get_status(Code: num)
    if Code < 0 then return nil end   -- nil is allowed
    if Code is 0 then return "OK" end -- Establishes type as 'str'
    return "Error"                     -- Must also be 'str'
 end
 ```
+
+When a dynamic expression is expected to satisfy a fixed result type, a concrete declaration installs the runtime
+contract needed to validate it at the function boundary:
+
+```lua
+local current:any = "ready"
+
+function get_status():str
+   return current  -- Accepted during compilation and checked as 'str' when executed
+end
+```
+
+Without `:str`, the dynamic return is a compile error.  Declaring `:any` instead deliberately permits variant result
+types and does not install a concrete result contract.
 
 **Type mismatch errors:**
 
@@ -2007,6 +2035,41 @@ assert({0 to 10 by 2} is range(0, 10, false, 2))
 
 Invalid literal operands (non‑numeric or `nil`) will raise an error at runtime when the underlying `range()` call is evaluated.
 
+### Collection-Aware Generic For
+
+A generic `for ... in` loop accepts a bare native array, table or stored range.  The values produced by each collection
+are:
+
+|Target|First value|Second value|
+|---|---|---|
+|Native array|Zero-based index|Element|
+|Table|Key|Value|
+|Range|Range value|None|
+
+```lua
+for index, value in array<int> { 10, 20 } do
+   print(index, value)
+end
+
+for key, value in { width = 640, height = 480 } do
+   print(key, value)
+end
+
+local values = range(0, 5)
+for value in values do
+   print(value)
+end
+```
+
+Bare table iteration has the same semantics as `pairs(Target)`, including a table's `__pairs` metamethod.  This rule
+also applies to callable tables: `for key, value in callable_table` iterates its entries, while
+`for value in callable_table()` explicitly invokes `__call` and uses the returned iterator values.
+
+Iterator functions, `pairs()`, `ipairs()` and explicit `iterator, state, control` triples retain their existing
+behaviour.  A direct range literal in a loop header uses the specialised numeric-range lowering and does not materialise
+a range object.  A dynamic target is classified once when the loop is entered; unsupported values raise a focused
+`cannot iterate over a TYPE value` error before the first iteration.
+
 ### Iteration with Ranges
 
 Ranges are the only supported syntax for numeric `for` loops.  Lua-style headers such as `for i = 0, 8 do` are
@@ -2017,8 +2080,7 @@ An omitted Lua step was always `+1`, while an unstepped range infers its directi
 descending legacy loop that was intentionally empty is therefore an explicit positive step, such as
 `for i in {8 into 0 by 1} do`.
 
-Ranges support Tiri's generic `for` loops via a special iterator protocol.  Use range literals directly in the loop
-header:
+Ranges support Tiri's generic `for` loops.  Use range literals directly in the loop header:
 
 ```lua
 for i in {1 to 6} do
@@ -2046,20 +2108,20 @@ for {0 to 10} do
 end
 ```
 
-You can also iterate using a range stored in a variable by calling it to obtain the iterator triple:
+You can also iterate over a range stored in a variable directly:
 
 ```lua
 r = {0 to 5}
 sum = 0
-for i in r() do
+for i in r do
    sum += i      -- 0+1+2+3+4
 end
 ```
 
-For constructor‑based ranges, the iterator is obtained in the same way:
+Constructor-based ranges can also be used directly:
 
 ```lua
-for i in range(0, 10, false, 2)() do
+for i in range(0, 10, false, 2) do
    -- i = 0,2,4,6,8
 end
 
@@ -3387,6 +3449,22 @@ A declaration only registers the layout - it does not bind a variable named afte
 and `Point()` are not valid construction forms.  `struct.new('Point', { X=10 })` remains available when the
 definition name is only known at runtime.
 
+Scalar fields validate their exact Tiri value category before changing native storage.  A `bool` field accepts only a
+boolean, integer and floating-point fields accept only a number, and an owned `string` accepts only a string.  Numeric
+strings and numbers assigned to strings are not converted implicitly; call an explicit conversion helper first when
+that conversion is intended.  `nil` does not clear primitive fields.
+
+Integer fields accept finite numbers.  They truncate fractional components toward zero and wrap the result modulo the
+destination width; signed fields interpret the wrapped bits using two's-complement semantics.  Clients are responsible
+for enforcing application-specific numeric ranges.  NaN and infinity raise an error without changing the previous
+integer field value.  A `float` accepts normal native precision loss and underflow, plus IEEE NaN and infinity, but
+rejects finite values beyond the finite `float` range.  A `double` accepts any Tiri number, including NaN and infinity.
+
+Scalar `char` is an 8-bit signed numeric field with the range -128 through 127.  It is distinct from `char[N]`, which
+is a fixed bounded character buffer and accepts an exact string value.  The other integer ranges follow their named
+native widths for truncation and wrapping.  Since Tiri numbers cannot represent every 64-bit integer exactly, conversion
+uses the numeric value supplied by the program without inventing missing precision.
+
 An `array<T>` field owns a `kt::vector<T>` in the native structure.  Supported scalar element types are `bool`,
 `char`, `byte`, the fixed-width signed and unsigned integer types, `float` and `double`.  `string` and
 `struct<Name>` elements are also supported.  Assigning a native array to the field resizes the vector and copies its
@@ -3701,9 +3779,34 @@ Tiri includes a native array interface that is fully integrated with the JIT com
 
 Arrays are typed containers that store elements of a single primitive type.  They provide efficient storage and direct memory access, making them ideal for numerical computations, buffer management, and interoperability with C/C++ APIs.
 
+The member type is also part of an annotated or inferred array binding.  Parameters, results, locals and globals use
+the `array<Element>` spelling:
+
+```lua
+function first_word(Values:array<string>):str
+   return Values[0]
+end
+
+local values:array<int> = array<int> { 1, 2 }
+values = array<float> { 1.0 } -- Error: array<float> does not satisfy array<int>
+```
+
+Bindings inferred from an array constructor retain the same member identity.  A dynamically sourced replacement is
+checked at runtime before assignment, and global member contracts remain active across separately compiled chunks.
+Use `array<any>` only when different member types are intentional; it is distinct from an `array<any>` instance, whose
+own elements use mixed-value storage.
+
 ### Table Compatibility
 
 Arrays are largely compatible with tables so that they may be used interchangeably in code.  In particular the `ipairs()`, `pairs()` and `values()` functions behave identically for both types.  Numeric indexes on tables and arrays function identically.
+
+Arrays can also be used directly in a generic loop.  They yield a zero-based index followed by the element:
+
+```lua
+for index, value in array<string> { 'first', 'second' } do
+   print(index, value)
+end
+```
 
 ### Array Syntax
 
@@ -3754,6 +3857,22 @@ When both a size and initial values are provided, the array is first initialised
 |`array`|varies|Array reference (use for creating multi-dimensional arrays)|
 |`any`|16|Any type from the above (note: convenience comes at a cost of efficiency)|
 |`pointer`|8|Memory pointer (unavailable for client use)|
+
+Typed arrays validate the exact Tiri category of every stored value.  Numeric arrays accept numbers, string arrays
+accept strings, and table, array and object arrays accept their matching reference category.  Numeric strings are not
+converted to numbers, and numbers are not formatted as strings.  `nil` clears a reference slot and writes zero to a
+numeric slot.  `array<any>` remains the explicit variant container.
+
+Integer elements accept finite numbers, truncate fractional components toward zero and wrap modulo the destination
+width.  Non-finite integer values raise before mutation.  A `float` accepts normal precision loss and underflow, plus
+IEEE NaN and infinity, but rejects a finite value beyond the finite `float` range.  A `double` accepts every Tiri
+number.  Initialisers, `array.of()`, indexed assignment, `push()`, `insert()`, `fill()`, table-backed `copy()`, `map()`
+and non-byte array `..=` use this same contract.
+
+Byte arrays also provide explicit buffer operations.  `array.new(String)`, `copy(String)`, `setString()`, and
+`array<byte>:push(String)` copy raw string bytes, including embedded NUL bytes.  Compound concatenation with a byte
+array appends string bytes, formatted numbers or another byte array.  These buffer operations do not make strings valid
+ordinary numeric elements: `bytes[0] = 'A'` still raises, while `bytes:push('A')` appends one raw byte.
 
 ### array.new()
 
@@ -3840,7 +3959,10 @@ Returns a copy of the array in table format.
 
 Appends one or more elements to the end of the array, growing capacity as needed. Returns the new length of the array.  Arrays grow automatically when pushing beyond current capacity.
 
-External arrays (wrapping C/C++ memory) cannot grow and will raise an error.  Type validation is performed; pushing incompatible types raises an error.  Calling `push()` with no arguments returns the current length without modification.
+External arrays (wrapping C/C++ memory) cannot grow and will raise an error.  Exact element validation is performed
+before the array grows or changes; if any supplied value is incompatible, the complete operation raises and preserves
+the previous length and contents.  Calling `push()` with no arguments returns the current length without modification.
+For byte arrays only, a string argument appends its raw bytes as the buffer operation described above.
 
 ### array.pop()
 
@@ -3887,7 +4009,9 @@ arr:fill(Value, [Start], [Count])
 arr:fill(Value, Range)
 ```
 
-Fills array elements with a value.  `Value` is the value to fill with.  `Start` is a starting index (default: 0).  `Count` is the number of elements to fill (default: all remaining).  `Range` is a range object specifying which elements to fill.
+Fills array elements with a value that satisfies the array's exact element contract.  `nil` can therefore clear
+reference arrays or zero numeric arrays.  `Start` is a starting index (default: 0).  `Count` is the number of elements
+to fill (default: all remaining).  `Range` is a range object specifying which elements to fill.
 
 ```lua
 arr = array<int, 10>
@@ -3999,7 +4123,7 @@ idx = arr:find(30, {0 to 5})   -- Returns 3
 
 `arr:copy(Source, [DestIndex], [SrcIndex], [Count])`
 
-Copies data from a source into the array.  `Source` is an array, string or table.  `DestIndex` is a starting index in destination array (default: 0).  `SrcIndex` is a starting index in source (default: 0).  `Count` is the number of elements to copy (default: all remaining).
+Copies data from a source into the array.  `Source` is an array, string or table.  `DestIndex` is a starting index in destination array (default: 0).  `SrcIndex` is a starting index in source (default: 0).  `Count` is the number of elements to copy (default: all remaining).  Array sources require the same complete element identity.  Table elements are validated before the destination changes, so an incompatible value rejects the complete copy.  String sources are supported only for byte arrays.
 
 ```lua
 -- Copy from another array
@@ -4121,7 +4245,9 @@ print(total)  -- 60
 
 `new_array = arr:map(Transform)`
 
-Returns a new array with each element transformed by the given `Transform` function. The original array is not modified.
+Returns a new array with each element transformed by the given `Transform` function.  The result retains the source
+array's element type, so every transformed value must satisfy that exact element contract.  The original array is not
+modified.
 
 ```lua
 -- Double all values
