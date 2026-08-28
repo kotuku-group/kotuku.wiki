@@ -43,7 +43,7 @@ io.close(file)
 Reads from the default input file according to the given format strings.  If no format is provided, a single line is
 read.  The default input file is initially `stdin` but can be changed with `io.input()`.
 
-See `file:read()` for a full description of format strings.
+See `file.read()` for a full description of format strings.
 
 ```lua
 line = io.read()            -- Read one line
@@ -124,7 +124,7 @@ it is a closed file handle, or `nil` if it is not a file handle.
 ```lua
 file = io.open('temp:test.txt', 'w')
 print(io.type(file))    -- "file"
-file:close()
+file.close()
 print(io.type(file))    -- "closed file"
 print(io.type('hello')) -- nil
 ```
@@ -139,10 +139,10 @@ or explicitly closed.
 
 ```lua
 tmp = io.tempFile()
-tmp:write('temporary data')
-tmp:seek('set', 0)
-print(tmp:read('*a'))   -- "temporary data"
-tmp:close()
+tmp.write('temporary data')
+tmp.seek('set', 0)
+print(tmp.read('*a'))   -- "temporary data"
+tmp.close()
 ```
 
 ### io.readAll()
@@ -210,12 +210,22 @@ print(io.sanitisePath('system://users///file.txt'))  -- "system:/users/file.txt"
 
 # File Handle Methods
 
-File handles returned by `io.open()` and related functions support the following methods, called with the colon
-syntax (e.g. `file:read()`).
+File handles returned by `io.open()` and related functions support the following methods, called with dot syntax
+(e.g. `file.read()`).  The receiver is supplied automatically only for an immediate, ungrouped dot call.
 
-### file:read()
+Reading a method returns its unbound native function.  Grouped and computed calls therefore pass the file handle
+explicitly:
 
-`data1, data2, ... = file:read([Format, ...])`
+```lua
+write = file.write
+write(file, 'data')
+(file.flush)(file)
+file['close'](file)
+```
+
+### file.read()
+
+`data1, data2, ... = file.read([Format, ...])`
 
 Reads from the file according to the given format strings.  Multiple formats can be provided and each returns a
 separate value.  If no format is provided, a single line is read.
@@ -229,40 +239,40 @@ separate value.  If no format is provided, a single line is read.
 
 ```lua
 file = io.open('temp:data.txt', 'r')
-line = file:read()          -- Read one line
-file:seek('set', 0)
-all  = file:read('*a')      -- Read entire file
-file:close()
+line = file.read()          -- Read one line
+file.seek('set', 0)
+all  = file.read('*a')      -- Read entire file
+file.close()
 ```
 
-### file:write()
+### file.write()
 
-`file = file:write(Data, ...)`
+`file = file.write(Data, ...)`
 
 Writes each argument to the file.  Arguments must be strings or numbers.  Returns the file handle to allow chained
 calls.
 
 ```lua
 file = io.open('temp:output.txt', 'w')
-file:write('Line 1\n'):write('Line 2\n')
-file:close()
+file.write('Line 1\n').write('Line 2\n')
+file.close()
 ```
 
-### file:close()
+### file.close()
 
-`file:close()`
+`file.close()`
 
 Closes the file handle and releases the underlying file object.  Returns `true` on success.
 
-### file:flush()
+### file.flush()
 
-`file:flush()`
+`file.flush()`
 
 Flushes any buffered output data to disk, ensuring all writes are committed.  Returns `true` on success.
 
-### file:seek()
+### file.seek()
 
-`position = file:seek([Whence, [Offset]])`
+`position = file.seek([Whence, [Offset]])`
 
 Sets the file position for reading and writing.  Returns the resulting absolute file position.
 
@@ -276,25 +286,25 @@ Sets the file position for reading and writing.  Returns the resulting absolute 
 
 ```lua
 file = io.open('temp:data.txt', 'r')
-file:seek('set', 10)     -- Move to byte 10
-pos = file:seek('cur')   -- Get current position
-file:seek('end', 0)      -- Move to end of file
-file:close()
+file.seek('set', 10)     -- Move to byte 10
+pos = file.seek('cur')   -- Get current position
+file.seek('end', 0)      -- Move to end of file
+file.close()
 ```
 
-### file:lines()
+### file.lines()
 
-`iterator = file:lines()`
+`iterator = file.lines()`
 
 Returns an iterator function that reads lines from the file.  The file handle is not closed when iteration completes,
 unlike `io.lines()` with a filename argument.
 
 ```lua
 file = io.open('temp:data.txt', 'r')
-for line in file:lines() do
+for line in file.lines() do
    print(line)
 end
-file:close()
+file.close()
 ```
 
 # I/O Extensions

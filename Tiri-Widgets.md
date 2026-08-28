@@ -72,8 +72,8 @@ Supported methods:
 
 |Method|Description|
 |:-|:-|
-|:disable()|Disable user interactivity.|
-|:enable()|Enable user interactivity.|
+|.disable()|Disable user interactivity.|
+|.enable()|Enable user interactivity.|
 
 ## Checkbox
 
@@ -98,8 +98,8 @@ Supported methods:
 
 |Method|Description|
 |:-|:-|
-|:disable()|Disable user interactivity.|
-|:enable()|Enable user interactivity.|
+|.disable()|Disable user interactivity.|
+|.enable()|Enable user interactivity.|
 
 ## Colour Dialog
 
@@ -147,8 +147,8 @@ Supported methods:
 
 |Method|Description|
 |:-|:-|
-|:disable()|Disable user interactivity.|
-|:enable()|Enable user interactivity.|
+|.disable()|Disable user interactivity.|
+|.enable()|Enable user interactivity.|
 
 ## Dialog
 
@@ -439,9 +439,9 @@ Supported methods:
 
 |Method|Description|
 |:-|:-|
-|:disable()|Disable user interactivity.|
-|:enable()|Enable user interactivity.|
-|:setText(Text)|Replace the current input text.|
+|.disable()|Disable user interactivity.|
+|.enable()|Enable user interactivity.|
+|.setText(Text)|Replace the current input text.|
 
 ## Menu
 
@@ -754,17 +754,17 @@ Available methods are:
 
 |Method|Description|
 |:-|:-|
-|:show(Center)|Display the window if not already shown.  The window will be repositioned to the center if `Center` is true.|
-|:getClientSize()|Returns the size of the client area as `{ x, y, width, height }`.|
-|:getSize()|Returns the size of the window as `{ x, y, width, height }`.|
-|:hide()|Hide the window and move the user focus to the next active window.|
-|:resize(X, Y, Width, Height)|Alter the window dimensions.  Values can be set to nil to leave them unchanged.|
-|:resizeClientArea(Width, Height)|Alter the internal size of the window and adjust the border automatically.  Values can be set to nil to leave them unchanged.|
-|:minimise()|Minimise the window.|
-|:maximise()|Maximise the window.|
-|:moveToBack()|Move the window to the back of the display.|
-|:moveToFront()|Move the window to the front of the display.|
-|:parentSize()|Return the width _and_ height of the space hosting the window.|
+|.show(Center)|Display the window if not already shown.  The window will be repositioned to the center if `Center` is true.|
+|.getClientSize()|Returns the size of the client area as `{ x, y, width, height }`.|
+|.getSize()|Returns the size of the window as `{ x, y, width, height }`.|
+|.hide()|Hide the window and move the user focus to the next active window.|
+|.resize(X, Y, Width, Height)|Alter the window dimensions.  Values can be set to nil to leave them unchanged.|
+|.resizeClientArea(Width, Height)|Alter the internal size of the window and adjust the border automatically.  Values can be set to nil to leave them unchanged.|
+|.minimise()|Minimise the window.|
+|.maximise()|Maximise the window.|
+|.moveToBack()|Move the window to the back of the display.|
+|.moveToFront()|Move the window to the front of the display.|
+|.parentSize()|Return the width _and_ height of the space hosting the window.|
 
 ---
 
@@ -888,8 +888,8 @@ Methods specific to the `columnview` interface are:
 
 |Method|Description|
 |:-|:-|
-|:setColumns(Columns)|Redefines the list of columns that will be displayed.|
-|:sortColumn(Column, Ascending)|Sort all items by the given `Column`, which can be an index number or column name.|
+|.setColumns(Columns)|Redefines the list of columns that will be displayed.|
+|.sortColumn(Column, Ascending)|Sort all items by the given `Column`, which can be an index number or column name.|
 
 ## List View
 

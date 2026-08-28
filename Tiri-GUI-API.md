@@ -43,16 +43,16 @@ rgb = gui.nrgb(1.0, 0.5, 0.25, 1.0)
 
 Available methods:
 
-- `rgb:interpolate(New, Ratio)` returns a new RGB colour between `rgb` and `New`.
-- `rgb:toHSV()` converts to an HSV colour table.
-- `rgb:brightness()` returns the maximum RGB channel value, equivalent to the `V` component in HSV.
-- `rgb:withAlpha(Alpha)` returns a copy with alpha multiplied by `Alpha`.
-- `rgb:linearise()` converts to linear sRGB.
-- `rgb:toHSL()` returns `{ h, s, l }`.
-- `rgb:luminance()` returns WCAG relative luminance in the range `0..1`.
-- `rgb:toDisplayP3()` returns a Display P3 `{ r, g, b }` table.
-- `rgb:toOKLab()` returns `{ okl, oka, okb, a }`.
-- `rgb:toOKLCH()` returns `{ okl, okc, okh, a }` and formats as `oklch(...)` when converted to string.
+- `rgb.interpolate(New, Ratio)` returns a new RGB colour between `rgb` and `New`.
+- `rgb.toHSV()` converts to an HSV colour table.
+- `rgb.brightness()` returns the maximum RGB channel value, equivalent to the `V` component in HSV.
+- `rgb.withAlpha(Alpha)` returns a copy with alpha multiplied by `Alpha`.
+- `rgb.linearise()` converts to linear sRGB.
+- `rgb.toHSL()` returns `{ h, s, l }`.
+- `rgb.luminance()` returns WCAG relative luminance in the range `0..1`.
+- `rgb.toDisplayP3()` returns a Display P3 `{ r, g, b }` table.
+- `rgb.toOKLab()` returns `{ okl, oka, okb, a }`.
+- `rgb.toOKLCH()` returns `{ okl, okc, okh, a }` and formats as `oklch(...)` when converted to string.
 
 Note: The sRGB colour values are unclamped in order to support extended colourspaces like Display P3.  Clients are expected to clamp values to the 0 - 1.0 range when strict sRGB values are required.
 
@@ -69,8 +69,8 @@ hsv = gui.hsv(210, 0.5, 0.75, 1.0)
 
 Available methods:
 
-- `hsv:interpolate(New, Ratio)` returns a new HSV colour between `hsv` and `New`.
-- `hsv:toRGB()` converts to an RGB colour table.
+- `hsv.interpolate(New, Ratio)` returns a new HSV colour between `hsv` and `New`.
+- `hsv.toRGB()` converts to an RGB colour table.
 
 ### Parsing colour strings
 

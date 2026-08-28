@@ -183,7 +183,7 @@ server = hslib.start({
             -- Authentication middleware for this route only
             function(req, res, next)
                token = req.headers.authorization
-               if not token or not token:find('Bearer ') then
+               if not token or not token.find('Bearer ') then
                   res.status(401).json({ error = 'Authentication required' })
                   return
                end
@@ -525,7 +525,7 @@ The `validateHeader` function receives the request headers as a table and can re
          }
       end
 
-      token = auth:match('Bearer%s+(.+)')
+      token = auth.match('Bearer%s+(.+)')
       if not token or token != 'valid-token-123' then
          return false -- Simple 400 Bad Request
       end
@@ -684,7 +684,7 @@ server = hslib.start({
       end },
       -- File serving with wildcard routes
       { pattern = '/files/*', method = 'GET', handler = function(req, res)
-         filePath = req.path:sub(8)  -- Remove '/files/' prefix
+         filePath = req.path.sub(8)  -- Remove '/files/' prefix
          res.send('Serving file: ' .. filePath)
       end }
    }

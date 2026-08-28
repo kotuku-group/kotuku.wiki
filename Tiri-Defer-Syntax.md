@@ -71,17 +71,17 @@ This LIFO ordering matches the natural resource acquisition pattern - resources 
 function acquireResources()
    db = connectDatabase()
    defer
-      db:disconnect()
+      db.disconnect()
    end
 
    file = openFile('log.txt')
    defer
-      file:close()
+      file.close()
    end
 
    lock = acquireLock()
    defer
-      lock:release()
+      lock.release()
    end
 
    -- Work with resources
@@ -257,7 +257,7 @@ function advancedCleanup()
    defer(res, tkn, ts)
       print('Cleanup started at: ' .. ts)
       print('Token: ' .. tkn)
-      res:release()
+      res.release()
    end(resource, token, timestamp)
 
    -- Even if these change, defer uses original values
@@ -283,7 +283,7 @@ end
 
 -- Usage
 withCustomCleanup(myResource, function(r)
-   r:close()
+   r.close()
    print('Custom cleanup complete')
 end)
 ```
@@ -327,7 +327,7 @@ function processUntilError(items)
 
       defer
          print('Cleaning iteration ' .. i)
-         temp:delete()
+         temp.delete()
       end
 
       if not processItem(item) then
@@ -349,7 +349,7 @@ function processFiltered(items)
 
       defer
          print('Releasing resource ' .. i)
-         resource:release()
+         resource.release()
       end
 
       if not shouldProcess(item) then
@@ -394,21 +394,21 @@ end  -- Outer defer executes here
 
 ```lua
 function performTransaction(operations)
-   txn = db:beginTransaction()
+   txn = db.beginTransaction()
    committed = false
 
    defer
       if not committed then
          print('Rolling back transaction')
-         txn:rollback()
+         txn.rollback()
       end
    end
 
    for _, op in ipairs(operations) do
-      txn:execute(op)
+      txn.execute(op)
    end
 
-   txn:commit()
+   txn.commit()
    committed = true
 end
 ```
@@ -437,7 +437,7 @@ function withLock(lockName, fn)
 
    defer
       print('Releasing lock: ' .. lockName)
-      lock:release()
+      lock.release()
    end
 
    return fn()
@@ -544,15 +544,15 @@ end
 ```lua
 -- Good: simple, focused cleanup
 defer
-   resource:close()
+   resource.close()
 end
 
 -- Bad: complex logic in defer
 defer
    if resource.type is 'file' then
-      resource:close()
+      resource.close()
    elseif resource.type is 'socket' then
-      resource:disconnect()
+      resource.disconnect()
    else
       -- Complex cleanup logic
    end
@@ -600,7 +600,7 @@ function errorSafeCleanup()
 
    ok, result = pcall(function()
       defer
-         resource:release()
+         resource.release()
       end
 
       -- Work that might error

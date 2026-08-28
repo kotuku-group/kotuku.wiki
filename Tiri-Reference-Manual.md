@@ -34,9 +34,11 @@ Tiri was designed with the following goals in mind:
   - [Arrow Functions](#arrow-functions)
   - [Continue Statement](#continue-statement)
   - [To-Be-Closed Variables](#to-be-closed-variables)
+  - [Array Field Views](#array-field-views)
   - [Constant Variables](#constant-variables)
   - [Enum Declarations](#enum-declarations)
   - [Safe Navigation Operator](#safe-navigation-operator)
+  - [Current Context Expressions](#current-context-expressions)
   - [Type Annotations](#type-annotations)
 - [Sticky Types (Type Inference)](#sticky-types-type-inference)
   - [Implicit Type Fixing](#implicit-type-fixing)
@@ -48,7 +50,9 @@ Tiri was designed with the following goals in mind:
 - [Variable Scoping](#variable-scoping)
   - [Local Variables](#local-variables)
   - [Global Variables](#global-variables)
+  - [Extern Declarations](#extern-declarations)
   - [Migration from Standard Lua](#migration-from-standard-lua)
+  - [Built-in Dot Methods](#built-in-dot-methods)
 - [Result Management](#result-management)
   - [Blank Identifier](#blank-identifier)
   - [Pipe Operator](#pipe-operator)
@@ -56,12 +60,14 @@ Tiri was designed with the following goals in mind:
   - [Result Filter Operator](#result-filter-operator)
 - [Exception Handling](#exception-handling)
   - [Try-Except Statement](#try-except-statement)
+  - [Checkup Statement](#checkup-statement)
   - [Raising Exceptions](#raising-exceptions)
 - [Deference](#deference)
   - [Defer Statement](#defer-statement)
   - [Deferred Expressions](#deferred-expressions)
   - [Thunks](#thunks)
 - [Equality Operators](#equality-operators)
+  - [Type Tests](#type-tests)
   - [Approximate Equality](#approximate-equality)
   - [If-Empty Logical Operator](#if-empty-logical-operator)
   - [If-Empty Postfix Operator](#if-empty-postfix-operator)
@@ -75,6 +81,7 @@ Tiri was designed with the following goals in mind:
   - [Functional Iteration with each()](#functional-iteration-with-each)
   - [Functional Range Methods](#functional-range-methods)
   - [String Slicing with Ranges](#string-slicing-with-ranges)
+  - [The Length Operator](#the-length-operator)
   - [Table Slicing with Ranges](#table-slicing-with-ranges)
   - [Membership Testing](#membership-testing)
 - [Choose Expressions](#choose-expressions)
@@ -177,7 +184,7 @@ The following Lua/LuaJIT features are unsupported or modified:
 - `pcall()` and `xpcall()`; replaced with `try … except`
 - `getfenv()`, `setfenv()`, `gcinfo()`, `table.maxn()`, `unpack()`; removed
 - `string.gsub()`, `string.match()`, `string.gmatch()`; removed
-- `string.sub()`; renamed to `string.substr()`
+- `string.substr()`; deprecated compatibility alias of `string.sub()`
 - `io.*` interfaces now throw exceptions on error
 - One-based indexing for tables, strings and arrays; replaced with zero-based indexing
 - Variables are local by default; use the `global` keyword for globals
@@ -185,6 +192,37 @@ The following Lua/LuaJIT features are unsupported or modified:
 - Lua patterns deprecated in favour of regex patterns
 - Lua-style numeric loops such as `for i = 0, 8 do`; replaced with range loops such as
   `for i in {0 into 8} do`
+- `#` on a table that has ever been addressed with a non-numeric key returns `nil` rather than the array-part length;
+  see [The Length Operator](#the-length-operator)
+
+### Positional spans
+
+Tiri positional spans use zero-based inclusive starts and exclusive stops, written `[Start, Stop)`.  Their length is
+`Stop - Start`; an equal start and stop selects nothing; and `Stop` may equal the string, table or array length.
+Negative string bounds are resolved from the end before the exclusive-stop rule is applied.  Interfaces that use a
+`Count` parameter retain count semantics and do not use this convention.
+
+The core span interfaces are `string.byte()`, `string.sub()`, `table.concat()`, `table.move()`, `array.concat()`,
+`array.fill()` and `array.indexOf()`.  Their explicit `Stop` parameters follow this rule; for example,
+`table.concat(values, ',', 1, 3)` joins elements at indexes 1 and 2, and `table.move(values, 1, 3, 0)` copies those two
+elements.
+
+For code written against the former inclusive-stop interfaces, use the following breaking-change conversions:
+
+| Former call | Half-open call |
+|---|---|
+| `text.sub(-5, -1)` | `text.sub(-5)` |
+| `text.byte(0, 0)` | `text.byte(0, 1)` |
+| `table.concat(values, ',', 1, 3)` | `table.concat(values, ',', 1, 4)` |
+| `table.move(values, 1, 3, 0)` | `table.move(values, 1, 4, 0)` |
+| `array.concat(',', nil, 1, 3)` | `array.concat(',', nil, 1, 4)` |
+
+The positional `array.fill()` form formerly accepted a count as its final argument.  Convert the count to an exclusive
+stop by adding it to the starting index:
+
+| Former count call | Half-open call |
+|---|---|
+| `values.fill(Value, Start, Count)` | `values.fill(Value, Start, Start + Count)` |
 
 ### Bitwise Operations
 
@@ -196,6 +234,8 @@ Tiri supports C-style bitwise operators on 32-bit integers:
 - `a ^ b` bitwise XOR
 
 Results follow two's-complement 32-bit integer behaviour.
+
+Bitwise operators do not coerce strings to numbers (matching Tiri arithmetic).  A string operand, including a numeric string such as `'12'`, raises a type error; convert it explicitly with `tonumber()`, e.g. `tonumber('12') & 5`.  This applies equally to the underlying `bit.*` library functions.
 
 Compound assignment variants are not supported: `&=`, `|=`, `^=` (bitwise) do not exist.  Use `x = x & y` and `x = x | y`.
 
@@ -261,7 +301,7 @@ These provide a cleaner visual appearance in editors with good Unicode font supp
 |`»`|`>>`|Right shift|
 |`‥`|`..`|Concatenation|
 |`⁇`|`??`|Null coalescing (if-empty)|
-|`▷`|`:>`|Ternary separator|
+|`▷`|`:`|Ternary separator|
 |`⧺`|`++`|Increment|
 
 #### Arithmetic Operators
@@ -279,7 +319,7 @@ Examples:
 x = 5
 x⧺                          -- increment
 name  = user ⁇ 'Anonymous'  -- null coalescing
-max   = a ≥ b ? a ▷ b       -- comparison with ternary
+max   = a ≥ b ? a : b       -- comparison with ternary
 msg   = 'Hello' ‥ ' World'  -- concatenation
 flags = 1 « 4               -- left shift
 
@@ -361,7 +401,7 @@ user = {name = "Alice", age = 30}
 f"{user.name} is {user.age}"     -- "Alice is 30"
 
 -- Method calls
-f"Name: {obj:getName()}"
+f"Name: {obj.getName()}"
 
 -- Nested tables in expressions
 f"Point: {point.x}, {point.y}"
@@ -466,7 +506,37 @@ resource <close> = acquire_resource()
 -- resource.__close(resource, nil) called automatically when scope ends
 ```
 
-The `__close` metamethod receives two arguments: the object being closed and an error value (`nil` for normal exit, the error object during error unwinding).
+The bare form is available only when every declared name is new.  If a name already resolves to a local, parameter,
+upvalue, global, environment value, or registered constant, use an explicit `local` to document intentional shadowing:
+
+```lua
+local resource <close> = acquire_replacement_resource()
+```
+
+For a table, the `__close` metamethod receives the error value (`nil` for normal exit, the error object during error
+unwinding); the table being closed is available as `&&`.  Native non-table values retain their documented receiver
+argument.
+
+For a native Kōtuku object, `<close>` provides deterministic ownership cleanup.  It invokes the same destructive
+operation as `resource.free()` when the scope exits:
+
+```lua
+do
+   local resource <close>:obj = obj.new('time')
+   resource.hour = 9
+end
+```
+
+This also applies to a detached wrapper returned by `obj.find()`: closing any `obj` wrapper terminates the underlying
+object and makes every other wrapper stale.  Use an ordinary unannotated reference when object lifetime should remain
+under normal ownership and garbage-collection rules.
+
+`with object do ... end` only acquires and releases a temporary object lock; it never frees the object.  It is safe to
+use a `with` block inside an outer object `<close>` scope when both coordinated access and deterministic termination
+are needed.
+
+Native arrays have no intrinsic close operation.  Applying `<close>` to an `array<obj>` does not close, free, or
+otherwise transfer ownership of its elements; explicitly free or close elements when aggregate ownership is intended.
 
 **Execution order:**
 
@@ -492,6 +562,49 @@ try
 end
 ```
 
+### Array Field Views
+
+The `<view>` attribute makes the first object array-field read in a local variable initialiser return a read-only,
+non-owning view instead of copying the field:
+
+```lua
+local pixels <view> = bitmap.data
+```
+
+The `local` keyword is optional only for a new name.  Use `local pixels <view> = ...` when intentionally shadowing an
+existing binding; a bare attributed declaration cannot shadow a local, parameter, upvalue, global, environment value,
+or registered constant.
+
+Only primitive array fields can be viewed.  String, object, pointer and struct arrays raise `ERR_FieldTypeMismatch`
+because their Tiri representation requires conversion or managed references.  A view declaration requires exactly one
+local name and an initialiser, and cannot be combined with `<const>` or `<close>`.  If the initialiser produces a plain
+value or an existing Tiri array without reading an object array field, `<view>` is a benign no-op.
+
+The native buffer is always borrowed without copying.  A resource-backed field is automatically pinned until the Tiri
+view is collected, so its allocation remains live if its owner is destroyed or asks Core to free it.  Pinning protects
+the allocation lifetime only: it does not serialise access or prevent native code from mutating the buffer.  The Tiri
+view is read-only, but reads observe native mutations.
+
+A non-resource field is unmanaged.  The client must retain the source object and must not destroy it, resize or replace
+the field, or otherwise reallocate or invalidate its buffer while the view may be accessed.  Tiri does not retain the
+owner or detect invalid unmanaged access.
+
+Object field reads are locked while the view is acquired, but later array access occurs without the object lock.  Use
+`with object do ... end` when coherent access must be coordinated with other users of the object.
+
+View mode is one-shot: only the first object array-field read performed while evaluating the initialiser becomes a view.
+Later reads in the same expression use the normal copying behaviour.
+
+#### Resource Array Field Contract
+
+Module authors opt a primitive array field into automatic view pinning by combining `FD_RESOURCE` with `FD_ARRAY` or
+`FD_VECTOR`.  This promises that the returned span starts at the address of a live Core resource, remains valid under
+the object lock until `PinResource()` succeeds, and is replaced or destroyed through `FreeResource()` for that same
+resource.  Pinned storage must not be retargeted with `TrackResource()`.
+
+Fields that cannot satisfy every part of this contract must omit `FD_RESOURCE`.  Their views still succeed, but remain
+unmanaged; Tiri never inspects allocation metadata for such fields.
+
 ### Constant Variables
 
 The `<const>` attribute marks local or global variables as constant, preventing reassignment after initialisation.  Local
@@ -505,6 +618,10 @@ local max_size <const> = 100
 local prefix <const>:str = "test_"
 global DEBUG_MODE <const> = true
 ```
+
+A bare `<const>` declaration is also supported for a new local, for example `max_size <const> = 100`.  If any name in
+the declaration already resolves to a local, parameter, upvalue, global, environment value, or registered constant,
+the declaration must begin with `local` to make the shadowing explicit.
 
 The `<const>` attribute can appear before or after a type annotation:
 
@@ -687,6 +804,132 @@ a, b = obj?.getTwoValues()  -- Both a and b will be nil if obj or getTwoValues()
 value = table?[key]  -- Returns nil if table is nil
 ```
 
+## Current Context Expressions
+
+Tiri maintains a dynamic table context for contextual entity calls and `using` blocks.  Prefix a field name with `&`
+to access that field on the current context:
+
+```lua
+&value = 10
+print(&value)
+```
+
+Use `&&` when the table itself is required as a value:
+
+```lua
+function update(Target:table!, Value:num!)
+   Target.value = Value
+end
+
+local control = entity {
+   value = 0,
+   setValue = function(Value:num!)
+      update(&&, Value)
+   end
+}
+```
+
+`&&` has type `table!`.  It is the same table used as the base of `&field`, so `&&.value` and `&value` select the same
+field.  Normal suffixes are supported, including `&&[key]`, `&&?.field` and `&&.method()`.
+
+The current context is dynamic rather than a lexically captured `self`.  A nested contextual call temporarily exposes
+its receiver and restores the previous context when it returns.  Ordinary synchronous function calls inherit their
+caller's context.  Extracting a function from an entity does not bind the function to that entity.  At script root,
+the current context is the global environment `_G`.
+
+#### Native `FUNCTION` Callbacks
+
+When a function is converted to a native `FUNCTION` callback, Tiri captures the active context table at the conversion
+point.  This applies to function-valued object fields and to `func` arguments passed to native object actions, methods
+and module functions.  The callback later runs with that table as its current context, even after the originating
+`using` block or contextual method has returned:
+
+```lua
+local slider = entity { value = 0 }
+
+using slider do
+   viewport.dragCallback = function(Viewport, X, Y)
+      &value = X
+      update_value(&&, X)
+   end
+end
+```
+
+The capture is limited to the native `FUNCTION` bridge.  Ordinary functions remain dynamically scoped and do not
+capture a context merely because they were declared or stored inside a contextual block.  Callback systems that retain
+raw Lua registry references, including `processing.delayedCall()` and `object.subscribe()`, also remain unbound and
+begin in the state root context.
+
+### Dispatch-Scoped Table Metamethod Context
+
+Table metamethod handlers are ordinary functions.  When a table dispatch selects a callable handler, the runtime makes
+the selected receiver available as the current context for the duration of that call.  The receiver is not included
+in the handler's visible arguments:
+
+```lua
+local colour_mt = {
+   __tostring = function():str
+      return f'colour:{&name}'
+   end,
+
+   __eq = function(Other:table!):bool
+      return &id is Other.id
+   end
+}
+```
+
+The selected table remains active through nested calls and cleanup, and the previous context is restored on return or
+error.  Use `&field` for receiver fields and `&&` when the table itself is needed.  Operands, keys, values and explicit
+arguments are evaluated under the caller's context before dispatch enters the receiver context.
+
+Context capture belongs to the dispatch event, not the function value.  Extracting a handler produces an ordinary
+function; a direct call inherits the caller's current context and treats every supplied value as an ordinary argument:
+
+```lua
+local render = colour_mt.__tostring
+local direct = render()         -- Ordinary call; no metamethod dispatch.
+local text = tostring(colour)   -- Dispatch call; colour is available as &&.
+```
+
+The visible table-handler arguments are:
+
+| Handler | Visible arguments |
+|---|---|
+| `__index` | `Key` |
+| `__newindex` | `Key`, `Value` |
+| `__call` | Original call arguments |
+| `__tostring`, `__len`, `__unm`, `__iter`, `__pairs`, `__ipairs`, `__clear`, `__gc` | None |
+| `__close` | `Error` |
+| `__eq` | `Other` |
+| `__contains` | `Value` |
+| `__add`, `__sub`, `__mul`, `__div`, `__mod`, `__pow`, `__concat`, `__lt`, `__le` | `Other`, `LhsDispatch` |
+
+Binary dispatch is receiver-first: the operand whose metatable supplied the handler is exposed through `&&`, the
+other operand is visible as `Other`, and `LhsDispatch` is true when the receiver was the left operand of the effective
+operation.  This lets a handler preserve non-commutative right-provider semantics:
+
+```lua
+__sub = function(Other, LhsDispatch:bool)
+   if LhsDispatch then return &value - Other end
+   return Other - &value
+end
+```
+
+For arithmetic and concatenation, `LhsDispatch` describes the source operand order.  Ordered comparisons can swap
+operands to implement `>` and `>=`, or when `__le` falls back to a reversed `__lt`; their flag describes that effective
+pair.  A handler can therefore reconstruct the relation it is evaluating without relying on the source spelling.
+
+Only table receivers use this receiver-elided ABI.  Native object, structure, array and userdata handlers retain their
+documented receiver argument unless that type explicitly says otherwise.  Avoid sharing one handler between a table
+metatable and a non-table metatable because the calling conventions differ.
+
+Adjacent `&&` is reserved for current-context materialisation; logical conjunction remains `and`.  When bitwise AND
+has an `&field` expression as its right operand, separate the operators with whitespace:
+
+```lua
+local masked = flags & &mask
+```
+
 ## Type Annotations
 
 Tiri supports optional type annotations on function parameters to surface static analysis diagnostics during parsing.
@@ -717,13 +960,13 @@ end
 |`any`|Accepts any type|
 |`nil`|Explicit nil|
 |`num`|Numeric values|
+|`int`|32-bit integer representation; floating numbers are truncated toward zero|
 |`str`|Text strings|
 |`bool`|Boolean values|
 |`table`|Tables and dictionaries|
 |`func`|Callable values|
 |`array<Element>`|Native arrays with the declared member type|
 |`func`|Functions and other values accepted by normal call dispatch|
-|`struct`|Native structures of any layout|
 |`struct<Name>`|Native structures with exactly the named layout|
 |`obj`|Kōtuku objects|
 |`range`|Range userdata with the registered range metatable|
@@ -731,7 +974,7 @@ end
 
 Unknown type names raise diagnostics during parsing with the `UnknownTypeName` error code.
 
-An array annotation must include its member type.  For example, `Value:array<string>` accepts string arrays and rejects
+An array annotation must include its member type.  For example, `Value:array<str>` accepts string arrays and rejects
 `array<int>`.  Use `array<any>` when an API deliberately accepts native arrays with different member types.  A bare
 `:array` annotation is invalid.
 
@@ -807,14 +1050,102 @@ Explicit annotations also catch type mismatches in the initial value:
 local count: num = "text" -- Error: cannot assign 'string' to variable of type 'number'
 ```
 
-The supported type names are: `any`, `nil`, `bool` (or `boolean`), `num` (or `number`), `str` (or `string`), `table`,
-`array<Element>`, `func` (or `function`), `struct`, `obj` (or `object`), `range` and `userdata`.
+The supported type names are: `any`, `nil`, `bool`, `num`, `int`, `str`, `table`,
+`array<Element>`, `func` (or `function`), `struct`, `obj`, `range` and `userdata`.
 
-Array annotations retain the exact public member identity.  Consequently, `array<int>` and `array<float>` are
-different binding types even though both expose numeric elements.  `array<any>` is a member wildcard: it accepts any
-native array while continuing to reject non-array values.  `nil` may clear an array binding without clearing its member
-contract.  Nested member specialisation such as `array<array<string>>` is not currently supported; use `array<array>`
-for an array whose immediate members are arrays.
+The `type()` function uses canonical runtime names by default, so `type(true)` returns `"bool"` and `type('text')`
+returns `"string"`. A metatable can provide a non-empty string in its raw `__name` field to replace that displayed
+name. The field is descriptive only: it does not affect annotations, type tests, equality, conversion, inheritance, or
+native API checks.
+
+```lua
+local Vector = { __name = 'Vector' }
+Vector.__index = Vector
+
+local value = setmetatable({ x = 3, y = 4 }, Vector)
+assert(type(value) is 'Vector')
+assert(rawtype(value) is 'table')
+assert(value is <table>)
+```
+
+`__name` is read directly from the value's metatable. A field placed directly on the value is ignored, `__index` is
+not followed, and a function in `__name` is never called. Missing, empty, and non-string values fall back to the
+built-in name. Runtime diagnostics use the same display-name lookup for the actual value being described.
+
+Use `rawtype(Value)` when code needs the stable internal type name.  It uses annotation vocabulary and never honours a
+user-supplied `__name`, follows `__index`, invokes a metamethod, or resolves a thunk.  It identifies a range by
+comparing its metatable with the registered `Tiri.range` metatable, but does not read a name from that metatable.
+
+| Value | `rawtype()` result |
+|---|---|
+| `nil` | `nil` |
+| `false`, `true` | `bool` |
+| Any number | `num` |
+| String | `str` |
+| Table | `table` |
+| Tiri, C or fast function | `func` |
+| Native array | `array<Element>` |
+| Struct array with a resolved layout | `array<struct<Name>>` |
+| Kōtuku object with class metadata | `obj<Class>` |
+| Kōtuku object without class metadata | `obj` |
+| Struct with a resolved layout | `struct<Name>` |
+| Struct without a resolved layout | `struct` |
+| Range container | `range` |
+| Thunk container | `thunk` |
+| Full or light userdata | `userdata` |
+
+`array<char>` reports `array<byte>` because both spellings use the same byte storage.  An array whose members are
+objects reports `array<obj>`, matching its annotation spelling, while a standalone object with class metadata reports
+`obj<Class>`. Recursive identities are retained in full, so an array of integer arrays reports
+`array<array<int>>`. `thunk` is descriptive only: it is not a valid type annotation.
+
+`type()` and `rawtype()` deliberately answer different questions:
+
+| Expression | `type()` | `rawtype()` |
+|---|---|---|
+| `1` | `number` | `num` |
+| A table with `__name = 'Vector'` | `Vector` | `table` |
+| `array<int16> { }` | `array` | `array<int16>` |
+| A `Vector` object | `object` | `obj<Vector>` |
+| `{0 to 2}` | `range` | `range` |
+| A declared `num` thunk | `number` | `thunk` |
+
+Use a type test such as `Value is <array>` when only the category matters.  Compare a complete `rawtype()` result only
+when exact internal member, class or layout identity is required.
+
+Array annotations retain the exact public member identity recursively. Consequently, `array<int>` and `array<float>`
+are different binding types even though both expose numeric elements, and `array<array<int>>` rejects an
+`array<array<str>>`. `array<any>` is a member wildcard, while `array<array>` accepts inner arrays of any storage type.
+`array<array<any>>` provides the same wildcard behaviour explicitly. `nil` may clear an array binding without clearing
+its member contract.
+
+#### The Integer Type
+
+Tiri's numeric values use either a 32-bit integer representation or a floating-point representation.  The `num`
+annotation accepts both representations, while `int` guarantees that a value has the integer representation after the
+annotated boundary:
+
+```lua
+local positive:int = 5.7   -- 5
+local negative:int = -5.7  -- -5
+
+function index(Value:int!):int!
+   return Value
+end
+```
+
+`int` is the one coercing type contract.  An integer value passes unchanged, and a floating `num` is truncated toward
+zero.  This applies to local and global stores, function arguments and results, including calls made through aliases or
+callbacks.  Non-numeric values still raise the normal catchable contract error.  An `int` satisfies `num` without
+conversion; a `num` satisfies `int` after truncation.  `int!` adds the usual non-null requirement.
+
+The conversion deliberately uses the runtime's existing lax number-to-index operation.  Values outside the signed
+32-bit range, NaN and infinities do not raise a range error, and their resulting integer value is platform-dependent.
+Consequently, `int` is a representation constraint, not input range validation.
+
+Arithmetic does not preserve the `int` type: `/` produces a floating result, and `+`, `-` and `*` may leave the integer
+representation after overflow.  Assigning or returning such a result through an `int` annotation truncates it again at
+that boundary.
 
 ### The Any Type
 
@@ -831,8 +1162,14 @@ global glVariant:any = 'text'
 glVariant = 42       -- Valid because the global explicitly opts out of sticky typing
 ```
 
-The `any` type is the escape hatch when you need flexibility. In particular, a global initialised with a concrete
-value is sticky unless its declaration explicitly uses `:any`.
+The `any` type is the escape hatch when you need flexibility.  For a global, `:any` must be present when the binding's
+contract is first established.  It establishes an immutable variant contract; it does not reset or weaken an existing
+concrete contract, and a later concrete declaration cannot replace it.
+
+A mutable global may be redeclared only with the same complete contract.  For example, repeating `:str` is valid, but
+changing `:str` to `:num` or `:any` is not.  Array member identity, recursive array identity, structure layout, object
+class, null policy and constness are part of this comparison.  A failed redeclaration leaves both the current value and
+the established contract unchanged.
 
 An `any` source does not weaken a sticky destination. Its actual value is checked against the destination contract at
 runtime:
@@ -893,8 +1230,9 @@ Parameter annotations are particularly important for public APIs and library fun
 critical. They provide documentation and runtime safety at the function boundary.
 
 These guards execute inside the called function, so direct calls, aliases, table-held functions, imported functions
-and native callbacks enforce the same contract.  Checks are exact and do not convert values: a numeric string does not
-satisfy `num`, and a number does not satisfy `str`.  `func` includes values accepted through normal callable dispatch.
+and native callbacks enforce the same contract.  Checks are exact and do not convert values except for the documented
+numeric `num`-to-`int` representation coercion: a numeric string does not satisfy `num`, and a number does not satisfy
+`str`.  `func` includes values accepted through normal callable dispatch.
 Named structure annotations require the exact named layout, and `range` accepts only range userdata.  The `userdata`
 type accepts ordinary full userdata, such as values returned by `newproxy()`, and light userdata exposed by native
 bindings.  A range remains a distinct type and does not satisfy `userdata`.
@@ -908,8 +1246,19 @@ local proxy:userdata = retain_proxy(newproxy(true))
 ```
 
 By default, `nil` satisfies every parameter annotation.  This includes omitted arguments, which arrive as `nil`.
-Function signatures will be able to mark parameters as required in a future language revision; required syntax is not
-yet exposed.
+Append `!` to the type to require a value:
+
+```lua
+function load_profile(Name:str!):table!
+   -- Name cannot be nil or omitted, and the function must return a table.
+   return profiles[Name]
+end
+```
+
+A required parameter rejects both an explicit `nil` and an omitted argument.  The suffix narrows acceptance without
+coercing values, and violations raise the normal catchable contract diagnostic.  `nil!` is contradictory and is
+rejected during compilation.  Required annotations are supported only on function parameters and return values; they
+are not permitted on local, global or upvalue declarations.
 
 **Mixing typed and untyped parameters:**
 
@@ -932,6 +1281,16 @@ the function, after normal cleanup has run.  A fixed declaration constrains the 
 positions are treated as `nil`, while additional undeclared results are truncated.  Because `nil` satisfies contracts
 by default, a missing result is accepted.  For a variadic declaration, the final declared type applies to and preserves
 every additional result.
+
+Appending `!` makes an individual result required.  A required result rejects an explicit `nil` and a missing result;
+the failure is catchable in the same way as any other return-contract mismatch.  In a variadic declaration, `!` on the
+final declared type also applies to every additional result governed by that suffix:
+
+```lua
+function identifiers():<num!, ...>
+   return 10, 20, 30
+end
+```
 
 **Single return type:**
 
@@ -1136,13 +1495,121 @@ Declaring a function with the `global` keyword allows the parent scope to access
 - A local can shadow a global with the same name if explicitly marked `local`
 - Global variables are accessible from nested functions without re-declaration
 - The `global` keyword can appear at any scope level, but the variable becomes globally visible
-- Host-registered built-ins and interface globals such as `tostring`, `table`, `obj`, `io`, and `mSys` cannot be
+- A global's first concrete declaration or meaningful non-`nil` value establishes an immutable type contract.  An
+  initial `:any` establishes an equally immutable variant contract.  Equivalent mutable redeclarations are permitted;
+  incompatible redeclarations fail without changing the value or contract.  Assigning `nil` clears only the value.
+- Separately compiled code executed with `exec()` observes the same environment contract.  A failed redeclaration in
+  that code, or in a catchable `try` path, cannot migrate the policy seen by later direct, `_G`, alias, `rawset()` or
+  host API stores.
+- Host-registered built-ins and interface globals such as `tostring`, `table`, `obj`, `io` and `mod` cannot be
   overridden with `global` declarations or any environment write, including `_G.name`, computed `_G[key]`, aliases of
   `_G` and `rawset(_G, ...)`. Protection is enforced at runtime as well as during compilation. Use an explicit local
-  if you need a scoped shadow.
+  if you need a scoped shadow.  `mSys` is not a global at all; see the `module` declaration.
 - Host-registered constants and enum constants such as `ERR_Okay`, `KEY_SPACE`, and generated enum members cannot be
   assigned or redeclared with `global`. Use an explicit local, function parameter, or loop variable if a scoped shadow is
   required.
+
+### Extern Declarations
+
+An `extern` declaration authorises reads of globals supplied by another compiled file or the embedding host.  It emits
+no runtime declaration and does not create or initialise the named values:
+
+```lua
+extern render_callback, shared_state
+```
+
+Extern declarations must precede the reads they authorise.  Their names remain available to nested functions and are
+limited to the current parse.  Each external symbol must be listed explicitly; the `extern *` wildcard is invalid.
+
+### Built-in Dot Methods
+
+Tiri uses dot syntax for registered built-in instance methods.  An immediate, ungrouped call on a receiver whose type is
+known at compile time invokes the canonical native function and supplies the receiver as its hidden first argument:
+
+```lua
+values = array<int> { 1, 2 }
+values.push(3)                 -- Equivalent to array.push(values, 3)
+
+text = "  hello  "
+assert(text.trim().upper() is "HELLO")
+```
+
+This special treatment applies only in call position and only to registered methods on arrays, strings, tables,
+ranges, structures and eligible objects.  When the receiver type is not statically proved, Tiri performs the same
+method check at runtime before falling back to an ordinary field call.
+
+Trusted native libraries can also mark a full-userdata metatable as *method-compatible*.  Callable fields on such a
+metatable use the same explicit-receiver ABI as built-in methods.  File handles opt into this contract, so their native
+methods support direct dot calls without registering every file operation as a canonical built-in:
+
+```lua
+file = io.open('temp:example.txt', 'w')
+file.write('content')
+file.close()
+```
+
+The opt-in applies to the complete native metatable and cannot be enabled from Tiri source.  Other userdata, ordinary
+tables and callable fields remain unchanged.
+
+Reading, assigning, grouping or computing a method member retains ordinary, unbound field semantics.  Pass the
+receiver explicitly when invoking an extracted or escaped native method:
+
+```lua
+write = file.write
+write(file, 'one')
+(file.write)(file, 'two')
+file['write'](file, 'three')
+```
+
+Ordinary callable table fields do not receive an implicit argument.  Declare and pass an explicit receiver when the
+function needs one:
+
+```lua
+account = { balance = 10 }
+
+function account.deposit(Account:table, Amount:num)
+   Account.balance += Amount
+end
+
+account.deposit(account, 5)
+assert(account.balance is 15)
+```
+
+Colon calls, safe-colon calls and colon-qualified declarations are syntax errors.  Use `value.member(args)` for a
+registered built-in or method-compatible native value.  For an ordinary callable field, add and pass an explicit
+receiver as shown above.  Safe method calls use `value?.member(args)`.  Compiled chunks using the preceding bytecode
+format are rejected and must be recompiled.
+
+### Compiler-Owned Syntax Versus Explicit Namespace Calls
+
+Several language constructs are lowered by the compiler directly to their canonical native implementation.  The
+implementation is bound at compile time, so it cannot be redirected by reassigning the public namespace field that
+shares its name.  This applies to:
+
+- range literals `{Start to Stop}` and `{Start into Stop}`, and range slicing `Value[{Range}]`;
+- the range membership operator `Value in Range`;
+- typed-array construction `array<Type>`, `array<Type> { ... }` and `array<Type, Size>`;
+- declared-struct construction `struct<Name> { ... }`;
+- object construction `obj<Class> { ... }`; and
+- the bitwise and shift operators `&`, `|`, `^`, `~`, `<<` and `>>`.
+
+Explicit calls through the public namespace keep ordinary field-lookup semantics and remain rebindable.  The two
+forms are therefore independent: rebinding `range`, `array`, `struct`, `obj` or `bit` affects only explicit calls,
+never the corresponding syntax.
+
+```lua
+local range = (() => "shadowed") -- Rebinds the explicit constructor only
+assert(range() is "shadowed")    -- Explicit call observes the replacement
+values = {0 to 4}                -- Literal syntax still builds a real range
+assert(type(values) is "range")
+
+local bit = { band = (() => 0) } -- Rebinds the explicit bit namespace only
+assert(bit.band(6, 3) is 0)      -- Explicit call observes the replacement
+assert((6 & 3) is 2)             -- Operator syntax still computes the real result
+```
+
+`range.slice`, `array.of`, `struct.new`, `bit.band` and the other public functions remain fully documented, callable
+and rebindable for explicit use.  Only the compiler-generated form bypasses the mutable namespace field.
 
 ---
 
@@ -1257,48 +1724,61 @@ local safe_value = tonumber(arg('value', '50')) |> clamp(0, 100)
 ```
 
 **Notes:**
-- The right-hand side must be a function call; `x |> 5` is a syntax error
+- The right-hand side must be a function call.  A bare function, member or index reference, anonymous function, and
+  arrow function are syntax errors.  Use `Callback()` to pass the value, or `forEach(Callback)` to traverse it.
 - Pipe has higher precedence than logical operators (`and`, `or`) but lower than comparison operators
 - Right-associative: `a |> b() |> c()` evaluates as `a |> (b() |> c())`
-- For method calls, use full syntax: `obj |> obj:method()` (not `obj |> method()`)
+- For member calls, use dot syntax: `obj |> obj.method()` (not `obj |> method()`)
 
-#### Pipe Iteration with Ranges
+#### Explicit Traversal with `forEach()`
 
-When the left-hand side of a pipe is a range literal, the pipe automatically iterates, calling the right-hand function for each value:
+Use `forEach(Target, Callback)` when a pipeline needs to visit an iterable.  It returns the original target, so it can
+be used directly in a pipe chain:
 
 ```lua
-{1 to 5} |> print           -- Prints 1, 2, 3, 4
-{1 into 5} |> print          -- Prints 1, 2, 3, 4, 5
+values |> forEach((index, value) => print(index, value))
+range(1, 4) |> forEach(value => print(value))
 
--- With anonymous function
-{0 to 10} |> function(i)
-   if i % 2 is 0 then print(i, 'is even') end
+function visit(values:any)
+   values |> forEach(print)
 end
 ```
 
-The pipe returns the original range, enabling chaining:
+`forEach()` uses the same [collection-aware generic `for`](#collection-aware-generic-for) protocol, including a custom
+`__iter` metamethod.  It prepares the target and iterator once, then passes each iterator result to the callback in
+the iterator's natural order:
+
+| Target | Callback arguments |
+|---|---|
+| Native array | `Index, Value` |
+| Table | `Key, Value` |
+| Range | `Value` |
+| Custom `__iter` | All yielded values, in their original order |
+
+The callback can stop traversal by returning `false`.  No return value, `nil`, `true`, and other truthy results allow
+the traversal to continue:
 
 ```lua
-{1 to 10} |> i => log('Processing', i)
-        |> i => validate(i)
-        |> i => store(i)
-```
-
-Return `false` from the callback to terminate early:
-
-```lua
-{1 to 1000} |> i => do
+{1 to 1000} |> forEach(i => do
    if found_target(i) then
       print('Found at', i)
-      return false  -- Stop iterating
+      return false
    end
 end
 ```
 
-**Pipe Iteration Notes:**
-- Only range literals (`{start to stop}`) trigger automatic iteration at parse time
-- For ranges stored in variables, use the `:each()` method directly: `r:each(func)`
-- Chained pipes continue iteration: `{1 to 5} |> func1 |> func2` calls both functions for each value
+A thunk target is resolved for traversal only.  The original thunk is returned unchanged, so the next pipeline stage
+receives the same value the caller supplied and `rawtype()` continues to report `thunk`.
+
+`forEach()` is not an alias for collection-specific `.each()` methods.  Those methods remain available and retain
+their existing callback argument conventions.
+
+When a pipe source returns multiple values, limit it explicitly before calling `forEach()`, which accepts exactly a
+target and a callback:
+
+```lua
+collection_source() |1> forEach(callback)
+```
 
 ### Result Filter Operator
 
@@ -1351,12 +1831,12 @@ local x = []multi()                   -- x=nil
 
 ```lua
 obj = {
-   method = function(self)
+   method = function()
       return 10, 20, 30
    end
 }
 
-second = [_*]obj:method()       -- second=20
+second = [_*]obj.method()       -- second=20
 ```
 
 **Use Cases:**
@@ -1381,16 +1861,17 @@ local b, c = [_**_]get_stats()
 ---
 ## Exception Handling
 
-Tiri supports an exception handling mechanism that recognises that errors can come in one of two forms:
+Tiri distinguishes exceptions from `ERR` values returned by Kōtuku APIs:
 
 - Internal errors, as generated by the Tiri language and the runtime engine.
 - External errors, as generated by system API calls.
 
-In normal operation, these distinct patterns are handled differently, with external errors requiring manual handling.  We designed the exception handling system to resolve this problem by unifying all error forms, providing a simple syntax for error management, and supporting exception handlers to deal with errors when they arise.
+The `try` statement catches exceptions.  It does not inspect returned `ERR` values.  Use `checkup` to promote supported
+direct native-call error results automatically, or `check` to inspect one expression explicitly.
 
 ### Try-Except Statement
 
-Structured exception handling is provided through the `try-except` syntax, and is the primary means offered for exception management.
+Structured exception handling is provided through the `try-except` syntax.
 
 **Features:**
 
@@ -1424,6 +1905,19 @@ The `except` blocks catch exceptions raised within the preceding `try` block.  M
 |`stackTrace`|Formatted traceback string (only with `try<trace>` enabled).|
 
 The `success` block is optional and runs if no exception occurred in the `try` block.  It runs only when all resources in the `try` block have been cleaned up.
+
+A plain `try` leaves returned error codes unchanged:
+
+```lua
+local err = ERR_Okay
+try
+   err = mSys.AllocResource(-1024, 0)
+except
+   error('Returned ERR values are not promoted by try')
+success
+   assert(err is ERR_Args)
+end
+```
 
 There is no support for `finally` blocks; the standard pattern is to use `defer` statements or `__close` within the `try` block for cleanup actions instead.
 
@@ -1590,6 +2084,47 @@ The `trace` field contains an array of frame tables, each with the following fie
 
 The `stackTrace` field provides a pre-formatted string in the standard "stack traceback:" format, suitable for logging or display.
 
+### Checkup Statement
+
+`checkup ... end` automatically promotes supported error results from native Kōtuku calls made directly in its lexical
+scope.  It does not catch exceptions and has no `except`, `success`, or attribute clauses.
+
+```lua
+checkup
+   initialise_application()
+end
+```
+
+Combine `checkup` with `try` when promoted errors should be handled locally:
+
+```lua
+try
+   checkup
+      file.acOpen()
+      file.acRead()
+   end
+except e
+   print(e.message)
+end
+```
+
+Checking is immediate rather than dynamic.  Calls made inside another Tiri function do not inherit the caller's
+`checkup` scope:
+
+```lua
+function helper():any
+   return mSys.AllocResource(-1024, 0)
+end
+
+checkup
+   local err = helper()                       -- Returns ERR_Args normally.
+   mSys.AllocResource(-1024, 0)              -- Promotes ERR_Args.
+end
+```
+
+The block introduces an ordinary lexical scope and supports nesting, `return`, `break`, and `continue`.  Exceptions
+raised by `error()`, `raise`, runtime checks, or called Tiri code pass through unchanged.
+
 ### Raising Exceptions
 
 Exceptions can be raised at runtime by using the following features:
@@ -1642,10 +2177,10 @@ The `defer` statement schedules a function to execute when the enclosing scope e
 function example()
    file = io.open("data.txt")
    defer
-      file:close()
+      file.close()
    end
    -- ... use file ...
-end  -- file:close() executes here
+end  -- file.close() executes here
 ```
 
 **With argument snapshot:**
@@ -1842,6 +2377,42 @@ If one or more parameters are specified in the thunk signature then this feature
 
 ## Equality Operators
 
+### Type Tests
+
+When `is`, `is not` or `!=` is followed by an angle-bracket descriptor, it performs a non-throwing boolean type test.
+The left operand is evaluated once and only its first result is tested.  Without the descriptor, `is` and `!=` retain
+their ordinary value-equality and inequality meanings.
+
+```lua
+type(value) is 'Vector'   -- Display-name query; honours a valid metatable __name.
+rawtype(value) is 'table' -- Exact internal-name query; ignores a metatable __name.
+value is <num>            -- Direct boolean type test.
+value is <array int>      -- Native array with declared int element storage.
+value is not <nil>        -- Negated type test.
+value != <str>            -- Symbolic spelling of a negated type test.
+```
+
+| Descriptor | Matches |
+|---|---|
+| `<any>` | Every value, including `nil` |
+| `<nil>`, `<bool>`, `<num>`, `<str>` | The corresponding primitive type |
+| `<table>`, `<func>`, `<range>`, `<userdata>` | The corresponding outer runtime type |
+| `<array>` | Any native array, but not a table |
+| `<array T>` | A native array whose declared element descriptor is `T`, including `<array struct<Name>>` |
+| `<struct>` | Any Tiri structure |
+| `<struct Name>` | The resolved structure definition named `Name` |
+| `<obj>` | Any valid Kōtuku object wrapper |
+| `<obj Class>` | The named Kōtuku class and its derived classes |
+
+`object` is accepted as an alias for `obj` in type-test descriptors; `obj` is the canonical spelling. Constrained
+names are resolved while compiling, so the class or structure must exist and a structure declaration must precede its
+use.  Aggregate constraints follow the outer type name after whitespace: write `<array int>`, `<obj Vector>` and
+`<struct Point>`.  Structure array elements retain their canonical descriptor, as in `<array struct<Point>>`.
+
+For a deferred value with a declared logical type, an unconstrained test uses that declaration without forcing the
+body, consistently with `type()`.  A constrained aggregate test resolves the value when its deferred metadata is not
+sufficient to decide the result.
+
 ### Approximate Equality
 
 The `≈` operator compares two numeric values using an inclusive absolute tolerance of `1e-5`. It returns `true` when `Left - Right` is between `-1e-5` and `1e-5`, matching the rule `math.abs(Left - Right) <= 1e-5` without evaluating either operand more than once.
@@ -1923,29 +2494,29 @@ As a postfix operator, `??` has high precedence and evaluates before logical ope
 
 ### Ternary Operator
 
-The use of a single `?` can be complemented with a C-style ternary conditional operator `:>` that creates an expression equivalent to an if-then-else statement.
+The use of a single `?` can be complemented with a C-style ternary conditional operator `:` that creates an expression equivalent to an if-then-else statement.
 
-`result = condition ? true_expr :> false_expr`
+`result = condition ? true_expr : false_expr`
 
 The standard ternary evaluates `condition` using the same falsey semantics as `if`: only `nil` and `false` are falsey. If truthy, it returns `true_expr`; if falsey, it returns `false_expr`. Only one branch is evaluated to ensure run-time efficiency.
 
 ```lua
-status = user ? "logged in" :> "guest"
-max = a > b ? a :> b
-msg = error ? "Error: " .. error :> "Success"
+status = user ? "logged in" : "guest"
+max = a > b ? a : b
+msg = error ? "Error: " .. error : "Success"
 ```
 
-Use `?? :>` when the condition should use extended falsey semantics, matching the `??` operator: `nil`, `false`, `0`, `""`, and empty arrays are falsey.
+Use `?? :` when the condition should use extended falsey semantics, matching the `??` operator: `nil`, `false`, `0`, `""`, and empty arrays are falsey. The former `:>` separator remains accepted but is deprecated and emits a warning.
 
 ```lua
-status = value ?? "present" :> "empty"
+status = value ?? "present" : "empty"
 ```
 
 **Notes:**
 - Short-circuit evaluation: only the selected branch is evaluated
 - Precedence: same as `or`, `and`, `?`, and `??` (lowest priority)
-- Right-associative: `a ? b :> c ? d :> e` parses as `a ? b :> (c ? d :> e)`
-- Use parentheses in expression lists: `local a, b = (cond ? x :> y), z`
+- Right-associative: `a ? b : c ? d : e` parses as `a ? b : (c ? d : e)`
+- Use parentheses in expression lists: `local a, b = (cond ? x : y), z`
 
 ---
 
@@ -2061,13 +2632,47 @@ for value in values do
 end
 ```
 
-Bare table iteration has the same semantics as `pairs(Target)`, including a table's `__pairs` metamethod.  This rule
-also applies to callable tables: `for key, value in callable_table` iterates its entries, while
-`for value in callable_table()` explicitly invokes `__call` and uses the returned iterator values.
+Before applying its normal collection fallback, a bare single-target loop looks up the target's `__iter` metamethod.
+The lookup uses only the target metatable or base metatable: an ordinary `__iter` field and a value supplied by
+`__index` do not select the protocol.  A table handler receives no visible arguments and accesses its target through
+`&&`; a native non-table handler receives its target as its ordinary receiver argument.
 
-Iterator functions, `pairs()`, `ipairs()` and explicit `iterator, state, control` triples retain their existing
-behaviour.  A direct range literal in a loop header uses the specialised numeric-range lowering and does not materialise
-a range object.  A dynamic target is classified once when the loop is entered; unsupported values raise a focused
+The handler runs once when the loop is entered and must return a function.  The loop uses that function as its iterator
+with the existing `(Iterator, nil, nil)` protocol.  Its first result becomes the first loop variable and ends iteration
+when it is absent or `nil`; additional results populate further loop variables.  Any additional results from the
+`__iter` handler itself are discarded.  A present handler that returns another type raises
+`__iter must return a function, got TYPE`; it does not fall back to `__pairs`.
+
+```lua
+local range_mt = {
+   __iter = function():func
+      local current = &start - 1
+      local stop = &stop
+      return function():num
+         current++
+         if current <= stop then return current end
+      end
+   end
+}
+
+local values = setmetatable({ start = 1, stop = 3 }, range_mt)
+for value in values do
+   print(value)
+end
+```
+
+`__iter` takes precedence over a table's `__pairs` handler, raw table traversal and a callable table's `__call`.
+Removing it restores the normal fallback: tables use `pairs(Target)` and therefore `__pairs`, arrays yield their
+zero-based index and element, stored ranges yield values, and supported native objects retain their `pairs()`
+integration.  Explicit `pairs(Target)` always uses the three-result `__pairs` protocol and never consults `__iter`.
+Likewise, iterator functions, `ipairs()` and explicit `iterator, state, control` triples retain their existing
+behaviour.
+
+The selected iterator is a loop-entry snapshot.  Replacing or removing `__iter` while a loop is running does not alter
+that loop, but a later loop entry observes the new metatable state.  Direct range literals continue to use specialised
+numeric-range lowering and do not materialise a range object.
+
+A dynamic target is prepared once when the loop is entered; unsupported values raise a focused
 `cannot iterate over a TYPE value` error before the first iteration.
 
 ### Iteration with Ranges
@@ -2138,10 +2743,11 @@ end
 
 Returns an array matching the range sequence.  A range whose stored parameters are all safe 32-bit integers produces
 an `array<int>`; a fractional parameter or a parameter outside that domain produces an `array<double>`.  `take()` uses
-the same element-type policy.  `filter()` and `map()` continue to return `array<any>`.
+the same element-type policy.  `filter()` retains that `array<int>` or `array<double>` policy, while an untyped
+`map()` returns `array<any>`.
 
-`contains()` first enforces the range boundary and then compares the nearest reconstructed ordinal using a small
-ULP-scaled tolerance.  This means `range(0, 1, false, 0.1):contains(0.3)` is true despite ordinary binary
+Membership first enforces the range boundary and then compares the nearest reconstructed ordinal using a small
+ULP-scaled tolerance.  This means `0.3 in range(0, 1, false, 0.1)` is true despite ordinary binary
 floating-point representation error, while the exclusive stop remains excluded.
 
 ### range.slice()
@@ -2154,7 +2760,7 @@ implementation used by the `t[{range}]` and `s[{range}]` index syntax, as well a
 `Object` is an array, table or string to slice.  `Range` is a range object (literal or constructed) specifying the slice bounds.
 
 Collection indices are a separate contract from numeric sequence values.  String, table and array slices, plus
-range-bounded `array.fill()` and `array.find()`, require `start`, `stop` and `step` to be exactly integer-valued and to
+range-bounded `array.fill()` and `array.indexOf()`, require `start`, `stop` and `step` to be exactly integer-valued and to
 fit the supported index type.  Whole-valued floating-point parameters such as `range(0.0, 5.0, false, 1.0)` are valid;
 fractional parameters raise an index-range error rather than being truncated or rounded.
 
@@ -2188,11 +2794,12 @@ invoked once for each value in the range:
 
 ```lua
 sum = 0
-{1 to 6}:each(Value => sum += Value)
+{1 to 6}.each(Value => sum += Value)
 -- sum is now 15 (1+2+3+4+5)
 ```
 
-The callback receives a single argument: the current value in the iteration sequence.
+The callback receives `(Value, Ordinal)`.  `Ordinal` is the zero-based position in the generated sequence, rather than
+the numeric range value.
 
 **Early Termination**
 
@@ -2201,7 +2808,7 @@ The callback can return `false` to terminate iteration early:
 ```lua
 sum = 0
 r = {1 to 100}
-r:each(Value => do
+r.each(Value => do
    if Value > 5 then return false end
    sum += Value
 end)
@@ -2216,8 +2823,8 @@ The `each()` method returns the original range object, enabling method chaining:
 
 ```lua
 r = {1 to 6}
-r:each(Value => print(Value))
- :each(Value => process(Value))
+r.each(Value => print(Value))
+ .each(Value => process(Value))
 ```
 
 **Usage with Constructor and Literals**
@@ -2226,11 +2833,11 @@ The `each()` method works with both range literals and constructor-based ranges:
 
 ```lua
 -- With constructor (can chain directly)
-range(0, 10, false, 2):each(Value => print(Value))
+range(0, 10, false, 2).each(Value => print(Value))
 
 -- With literal (must store in variable first due to parser limitations)
 r = {0 to 10}
-r:each(Value => print(Value))
+r.each(Value => print(Value))
 ```
 
 ### Functional Range Methods
@@ -2238,17 +2845,21 @@ r:each(Value => print(Value))
 Ranges provide several functional programming methods for transforming, filtering, and querying data.  These methods
 offer a declarative style for working with numeric sequences.
 
+Every functional callback receives the generated value followed by its zero-based ordinal.  `each`, `filter`, `map`,
+`find`, `findIndex`, `any` and `all` call `(Value, Ordinal)`; `reduce` calls `(Accumulator, Value, Ordinal)`.  Existing
+callbacks that declare fewer parameters continue to work.
+
 #### filter(Predicate)
 
-Returns an array containing only values for which the predicate function returns `true`:
+Returns an `array<int>` or `array<double>` containing only values for which the predicate function returns `true`.
 
 ```lua
 -- Get even numbers from 1 to 10
-evens = {1 to 11}:filter(i => i % 2 is 0)
+evens = {1 to 11}.filter(i => i % 2 is 0)
 -- evens = {2, 4, 6, 8, 10}
 
 -- Filter with more complex logic
-scores = {0 to 100}:filter(function(score)
+scores = {0 to 100}.filter(function(score)
    return score >= 60 and score <= 80
 end)
 ```
@@ -2259,36 +2870,41 @@ Folds all values in the range into a single accumulated result:
 
 ```lua
 -- Sum numbers 1 through 5
-sum = {1 into 5}:reduce(0, (acc, i) => acc + i)
+sum = {1 into 5}.reduce(0, (acc, i) => acc + i)
 -- sum = 15
 
 -- Calculate factorial of 5
-factorial = {1 into 5}:reduce(1, (acc, i) => acc * i)
+factorial = {1 into 5}.reduce(1, (acc, i) => acc * i)
 -- factorial = 120
 
 -- Build a comma-separated string
-csv = {1 to 4}:reduce("", function(acc, i)
+csv = {1 to 4}.reduce("", function(acc, i)
    if acc is "" then return tostring(i) end
    return acc .. "," .. tostring(i)
 end)
 -- csv = "1,2,3"
 ```
 
-#### map(Transform)
+#### map(Transform, [ElementType])
 
-Returns an array with each value transformed by the given function:
+Returns an array with each value transformed by the given function.  The callback receives `(Value, Ordinal)`.  Without
+`ElementType`, the result is `array<any>`; an explicit type requests checked typed storage and raises if a callback
+result cannot be stored in that type.
 
 ```lua
 -- Double each value
-doubled = {1 to 6}:map(i => i * 2)
+doubled = {1 to 6}.map(i => i * 2)
 -- doubled = {2, 4, 6, 8, 10}
 
 -- Convert to strings with formatting
-labels = {1 to 4}:map(i => "Item " .. tostring(i))
+labels = {1 to 4}.map(i => "Item " .. tostring(i))
 -- labels = {"Item 1", "Item 2", "Item 3"}
 
+-- Request typed result storage
+typed_labels = {1 to 4}.map(i => "Item " .. tostring(i), 'str')
+
 -- Calculate squares
-squares = {1 into 5}:map(i => i * i)
+squares = {1 into 5}.map(i => i * i)
 -- squares = {1, 4, 9, 16, 25}
 ```
 
@@ -2298,15 +2914,15 @@ Returns an array containing the first `Count` values from the range:
 
 ```lua
 -- Get first 3 values
-first3 = {1 to 100}:take(3)
+first3 = {1 to 100}.take(3)
 -- first3 = {1, 2, 3}
 
 -- Works with reverse ranges
-last3 = {10 to 0}:take(3)
+last3 = {10 to 0}.take(3)
 -- last3 = {10, 9, 8}
 
 -- If count exceeds range length, returns all available values
-all = {1 to 4}:take(10)
+all = {1 to 4}.take(10)
 -- all = {1, 2, 3}
 ```
 
@@ -2316,15 +2932,15 @@ Returns `true` if any value in the range satisfies the predicate (short-circuits
 
 ```lua
 -- Check if any value is greater than 5
-hasLarge = {1 to 10}:any(i => i > 5)
+hasLarge = {1 to 10}.any(i => i > 5)
 -- hasLarge = true
 
 -- Check if any value is negative
-hasNegative = {0 to 100}:any(i => i < 0)
+hasNegative = {0 to 100}.any(i => i < 0)
 -- hasNegative = false
 
 -- Efficient: stops at first match
-found = {1 to 1000000}:any(i => i is 42)
+found = {1 to 1000000}.any(i => i is 42)
 -- Only checks values 1 through 42
 ```
 
@@ -2334,15 +2950,15 @@ Returns `true` if all values in the range satisfy the predicate (short-circuits 
 
 ```lua
 -- Check if all values are positive
-allPositive = {1 to 10}:all(i => i > 0)
+allPositive = {1 to 10}.all(i => i > 0)
 -- allPositive = true
 
 -- Check if all values are less than 5
-allSmall = {1 to 10}:all(i => i < 5)
+allSmall = {1 to 10}.all(i => i < 5)
 -- allSmall = false (fails at 5)
 
 -- Empty ranges return true (vacuous truth)
-emptyCheck = {5 to 5}:all(i => false)
+emptyCheck = {5 to 5}.all(i => false)
 -- emptyCheck = true
 ```
 
@@ -2352,40 +2968,62 @@ Returns the first value that satisfies the predicate, or `nil` if none found:
 
 ```lua
 -- Find first value greater than 5
-first = {1 to 10}:find(i => i > 5)
+first = {1 to 10}.find(i => i > 5)
 -- first = 6
 
 -- Find first even number
-firstEven = {1 to 10}:find(i => i % 2 is 0)
+firstEven = {1 to 10}.find(i => i % 2 is 0)
 -- firstEven = 2
 
 -- Returns nil when not found
-notFound = {1 to 10}:find(i => i > 100)
+notFound = {1 to 10}.find(i => i > 100)
 -- notFound = nil
 
 -- Works with reverse ranges
-fromEnd = {10 to 0}:find(i => i < 5)
+fromEnd = {10 to 0}.find(i => i < 5)
 -- fromEnd = 4
+```
+
+#### findIndex(Predicate)
+
+Returns the zero-based ordinal of the first value for which `Predicate(Value, Ordinal)` is truthy, or `nil` when no
+value matches:
+
+```lua
+ordinal = {10 to 20 by 2}.findIndex((value, ordinal) => value > 13)
+-- ordinal = 2 (the value is 14)
+```
+
+#### indexOf(Value)
+
+Returns the zero-based ordinal of an equal generated value, or `nil` when the value is absent.  It uses the same
+boundary, step-alignment and floating-point tolerance as range membership:
+
+```lua
+ordinal = {10 to 20 by 2}.indexOf(14)
+-- ordinal = 2
 ```
 
 **Method Return Types:**
 
 | Method | Returns |
 |-|-|
-| `filter()` | Table |
+| `filter()` | `array<int>` or `array<double>` |
 | `reduce()` | Single value (type depends on reducer) |
-| `map()` | Table |
-| `take()` | Table |
+| `map()` | Array |
+| `take()` | `array<int>` or `array<double>` |
 | `any()` | Boolean |
 | `all()` | Boolean |
 | `find()` | Value or `nil` |
+| `findIndex()` | Ordinal or `nil` |
+| `indexOf()` | Ordinal or `nil` |
 
-**Note:** Methods that return tables (`filter`, `map`, `take`) cannot be chained with other range methods since tables
+**Note:** Methods that return arrays (`filter`, `map`, `take`) cannot be chained with other range methods since arrays
 are not ranges.  Use `reduce()` directly on a range for aggregation, or store intermediate results:
 
 ```lua
 -- Sum of squares of even numbers from 1 to 20
-sum = {1 to 21}:reduce(0, function(acc, i)
+sum = {1 to 21}.reduce(0, function(acc, i)
    if i % 2 is 0 then return acc + (i * i) end
    return acc
 end)
@@ -2412,6 +3050,234 @@ Out‑of‑bounds and empty ranges behave predictably:
 - Ranges entirely beyond the string length return an empty string.
 - Exclusive ranges where `start` equals `stop` yield an empty string.
 - Inclusive single‑element ranges return the corresponding character.
+
+### The Length Operator
+
+The `#` operator reports the length of a value.  Its result depends on the operand:
+
+| Operand history or type | Result of `#Value` |
+| --- | --- |
+| Empty table with no classifying key access | `0` |
+| Table with a sequence-compatible usage history | Numerical sequence length |
+| Table ever addressed with a non-numeric key | `nil` permanently |
+| Table ever addressed with a negative or fractional key | `nil` permanently |
+| String | String length |
+| Native array | Array element count |
+| Table with a `__len` metamethod | Metamethod result |
+
+#### Table Classification
+
+Every table carries a permanent usage classification.  Because `#` is meaningless once a table has been used as
+something other than a dense sequence, the operator reports `nil` rather than the length of whatever happens to sit in
+the array part.
+
+| Classification | Recorded history | `#Table` |
+| --- | --- | --- |
+| `sequence` | Only sequence-compatible key usage | Numerical length |
+| `sparse` | Negative or fractional numerical keys | `nil` |
+| `associative` | One or more non-numeric keys | `nil` |
+| `mixed` | Both sparse numerical and non-numeric usage | `nil` |
+
+```lua
+entries = { 10, 20 }
+print(#entries)   -- 2
+
+entries.name = 'example'
+print(#entries)   -- nil
+```
+
+**The classification is permanent.**  It records usage history rather than the table's current live shape, so removing
+the entry does not restore a numerical length:
+
+```lua
+entries = { 10, 20 }
+entries.name = 'example'
+entries.name = nil
+
+assert(#entries is nil)
+
+table.clear(entries)
+assert(#entries is nil)
+```
+
+The following operations classify a table as `associative`:
+
+- A named field assignment such as `Table.name = Value`.
+- An indexed assignment under any non-numeric key, such as `Table['name'] = Value`, `Table[true] = Value`,
+  `Table[SomeTable] = Value` or `Table[SomeFunction] = Value`.
+- A computed key that evaluates to a non-numeric value.
+- Assigning `nil` through a non-numeric key, even when no live entry results.
+- Resurrecting a non-numeric key whose value was previously set to `nil`.
+- A raw store through `rawset()`.
+- Construction or duplication from a table containing non-numeric keys, including table literals such as
+  `{ 1, 2, name = 'x' }` and `{ 1, 2, [true] = 'x' }`.
+
+A numerical key classifies a table as `sparse` when it cannot be a valid zero-based sequence index:
+
+```lua
+negative = { 10, 20, 30 }
+negative[-5] = 'a'
+assert(#negative is nil)
+assert(table.kind(negative) is 'sparse')
+
+fractional = { 10, 20, 30 }
+fractional[1.5] = 'c'
+assert(#fractional is nil)
+assert(table.kind(fractional) is 'sparse')
+```
+
+**Distant positive keys are not classified.**  Detecting a gap would require computing the sequence length on every
+integer store, which is the hottest table operation in the interpreter.  A table with a hole therefore retains a
+numerical length, and that length stops at the first missing index:
+
+```lua
+gapped = { 10, 20, 30 }
+gapped[9999] = 'b'
+assert(#gapped is 3)                    -- The gap is not detected
+assert(table.kind(gapped) is 'sequence')
+assert(table.size(gapped) is 4)         -- But every live entry is still counted
+```
+
+Use `table.size()` rather than `#` whenever a table may contain gaps.
+
+Keys supplied only by an `__index` metamethod leave the target unclassified, because no store reaches it.  When a
+store is diverted by `__newindex`, the table that ultimately receives the raw store is classified rather than the
+proxy.
+
+A table's own `__len` metamethod takes precedence over the classification:
+
+```lua
+entries = { 1, 2 }
+entries.name = 'x'
+setmetatable(entries, { __len = function(Self):num return 7 end })
+print(#entries)   -- 7
+
+setmetatable(entries, nil)
+print(#entries)   -- nil
+```
+
+#### Sequence-oriented Library Functions
+
+Functions that infer a numerical boundary from the table itself reject any table whose classification is not
+`sequence`, reporting both the function and the classification:
+
+```lua
+records = { 10, 20 }
+records.name = 'example'
+
+records.insert(30)
+-- Error: 'insert'() requires a sequence table; received associative table
+```
+
+The guard applies to `records.insert()`, `records.remove()`, `records.sort()`, table slicing, and `records.concat()` when its
+end index is omitted.
+
+Explicitly bounded operations remain valid on any classification, because the caller supplies the domain rather than
+claiming the whole table is a sequence:
+
+```lua
+records = { 'a', 'b', 'c' }
+records.name = 'example'
+
+assert(records.concat(',', 0, 2) is 'a,b,c')   -- Explicit bounds: permitted
+records.move(0, 2, 3)                          -- Explicit bounds: permitted
+```
+
+`records.empty()` is independent of classification and continues to inspect live entries.  Serialisation and the
+Lua-compatible C API also continue to use the raw numerical boundary.
+
+#### Inspecting Classification and Size
+
+```lua
+kind = Table.kind()   -- 'sequence', 'sparse', 'associative' or 'mixed'
+count = Table.size()  -- Every live entry in the array and hash parts
+```
+
+`Table.kind()` reports the permanent usage classification.  It performs raw inspection, never invokes metamethods, and
+always returns a string.
+
+`Table.size()` counts every live entry regardless of classification, ignoring nodes whose value is `nil` and never
+invoking `__index`.  It is independent of `#` and of any `__len` metamethod, and runs in O(n):
+
+```lua
+assert(table.size({ 10, 20, name = 'example' }) is 3)
+assert(table.size({ [1000] = true }) is 1)
+```
+
+`table.empty()` remains the preferred emptiness test; it inspects live entries directly rather than calling `#` or
+`table.size()`.
+
+The primary result type of `#` is always `num`.  It is non-null for strings and native arrays, while tables and
+unknown operands carry a nullable numeric result because an ordinary table can yield `nil`.  Tiri's `num` type
+accommodates that nullable result, so no `any` annotation is required:
+
+```lua
+function countOf(Items):num
+   return #Items
+end
+```
+
+An explicit `__len` metamethod must return a number.  Returning `nil` or any other type raises an error rather than
+changing the primary result type of the operator.
+
+**Migration note:** code that applies `#` to a record-like, sparse or mixed table receives `nil` where it previously
+received the array-part length, and sequence library functions now reject those tables outright.  To migrate:
+
+- Use `array<Type>` for dense, typed sequences.
+- Use pure numerical tables only where dynamic sequence elements are required.
+- Use `table.size()` to count entries and `table.empty()` to test emptiness.
+- Supply explicit numerical bounds when deliberately operating on slots in a classified table.
+- Replace accidental mixed literals such as `{ 10, 20, name = 'x' }` with separate sequence and metadata values.
+
+#### Duplicate Keys in Table Literals
+
+A table constructor that provably repeats a key is rejected at compile time.  The overwritten intermediate value can
+never be observed and the later entry unambiguously wins, so accepting the literal could only hide a mistake:
+
+```lua
+invalid = { name = 'first', name = 'second' }   -- Error: Duplicate key 'name'
+invalid = { 10, [0] = 20 }                      -- Error: positional entry 0 collides
+invalid = { ['name'] = 1, name = 2 }            -- Error: equivalent string keys
+invalid = { [1] = 'a', [1.0] = 'b' }            -- Error: equivalent numerical keys
+```
+
+Constant numerical keys are canonicalised so that equivalent integer and floating representations collide, and named
+fields collide with equivalent constant string keys.  Positional entries occupy consecutive indices from zero and
+collide with explicit keys covering the same index.
+
+Keys that cannot be proven without evaluating user code are never diagnosed:
+
+```lua
+local key = 'name'
+valid = { [key] = 1, [key] = 2 }   -- Accepted: the parser cannot prove the collision
+```
+
+A literal is classified from its final key set rather than its construction order, so a literal listing keys `0`
+through `N - 1` remains a `sequence` even when explicit key syntax lists them out of order.
+
+#### Mutation During Iteration
+
+Structurally mutating a table while iterating it — adding or removing a live key — produces results that depend on the
+table's internal layout and traversal state.  This is **unsupported**; the iteration may visit entries more than once,
+skip entries, or continue for longer than the table has elements:
+
+```lua
+local t = {}
+for i in {0 to 5} do t[i] = i end
+for k, v in pairs(t) do t[k + 100] = v end   -- Unsupported: layout-dependent
+```
+
+Replacing the value of an existing key is not structural and is safe.  When entries must be added or removed during a
+traversal, collect the keys first and mutate afterwards:
+
+```lua
+local pending = {}
+for k, v in pairs(t) do pending.insert(k) end
+for _, k in pairs(pending) do t[k] = nil end
+```
+
+Tiri does not currently detect this condition; the cost of a per-advance check is not justified by the measured
+iteration cost, so mutation during traversal is documented as unsupported rather than diagnosed.
 
 ### Table Slicing with Ranges
 
@@ -2504,11 +3370,32 @@ t[{0 to 3}]    -- Returns {10, 20, 30} (slicing still works)
 
 ### Membership Testing
 
-Tiri extends the `in` operator to work with ranges outside of `for` loops.  Membership tests are implemented in terms
-of the range's `contains` method, and always return a boolean.
+Tiri extends the `in` operator to work with collection targets outside of `for` loops.  It dispatches to the target's
+`__contains` metamethod and always returns a boolean.  Native arrays, ranges, strings and structures provide built-in
+handlers.
+
+Membership has comparison precedence: use `not (Value in Target)` when negating it.  Only the target is consulted.
+A table handler receives `Value` as its sole visible argument and accesses the selected table through `&&`.  A table
+without `__contains` performs a raw key-presence check, so a key with the value `false` is present, a `nil` value is
+absent, and `__index` is never called.  A non-table target without `__contains` raises an operator/type error.
+
+For a native `struct`, membership tests whether the candidate string names a field in the structure definition.  It
+does not read the field value, so a field remains present when its stored value is zero, empty or `nil`.  A non-string
+candidate returns `false`; pointer and object fields count as present even when their current value is `nil`.
 
 ```lua
-r  = {0 to 10}     -- Exclusive: 0–9
+local set_mt = {
+   __contains = function(Value):bool
+      return &items[Value] != nil
+   end
+}
+local colours = setmetatable({ items = { red=true } }, set_mt)
+assert('red' in colours)
+assert('ready' in { ready=false })
+```
+
+```lua
+r  = {0 to 10}      -- Exclusive: 0–9
 ri = {0 into 10}    -- Inclusive: 0–10
 
 assert(5 in r)
@@ -2530,8 +3417,8 @@ if not (11 in {0 to 10}) then
 end
 ```
 
-Membership tests work with both literal ranges and ranges stored in variables.  The semantics follow the `contains`
-method exactly, including step handling and inclusive/exclusive behaviour.
+Membership tests work with both literal ranges and ranges stored in variables, including their step handling and
+inclusive/exclusive behaviour.
 
 ---
 
@@ -2563,14 +3450,23 @@ end
 - **Literal patterns**: numbers, strings, booleans, and `nil` match using `is` semantics (no implicit type coercion).
 - **Wildcard**: `_` matches anything and is typically used as a catch-all.
 - **Relational patterns**: `< Expr`, `<= Expr`, `> Expr`, `>= Expr` use normal relational operators.
-- **Table patterns**: `{ key = value, ... }` match tables using open-record semantics:
+- **Type patterns**: `<Type>` applies a positive [Type Tests](#type-tests) descriptor to the complete single-value
+  scrutinee. It accepts the same unconstrained and constrained descriptors, such as `<num>`, `<table>`,
+  `<array int>`, `<struct Point>` and `<obj Widget>`.
+- **Empty-table pattern**: `{}` matches only a table with no live associative or array entries. It does not match
+  native arrays, `nil`, or populated tables.
+- **Table patterns**: non-empty `{ key = value, ... }` patterns match tables using open-record semantics:
   - Extra keys on the scrutinee are ignored
   - Matching is shallow and compares values using `is`
-  - `{}` matches any table value (but does not match non-table values)
 - **Tuple patterns**: `(p0, p1, ...)` match tuples created from multiple scrutinee values:
   - `choose (a, b) from ... end` evaluates `a` and `b` once and matches by arity
   - Tuple arity mismatches are compile-time errors
   - `(x)` is a parenthesised expression; a tuple requires a comma
+
+A type pattern is recognised only when the complete descriptor's closing `>` is followed by `when` or `->`. This
+keeps it distinct from a relational arm: `<table> ->` is a type pattern, while `< limit ->` is a less-than pattern.
+Type descriptors apply to the whole single-value scrutinee; tuple-contained descriptors such as `(<str>, <num>)` are
+not supported.
 
 **Guards:**
 
@@ -2585,6 +3481,17 @@ end
 ```
 
 The guard is evaluated only after the pattern has matched. Guard failure proceeds to the next case.
+
+Type-dispatch example:
+
+```lua
+description = choose value from
+   <table> -> 'table'
+   <array int> when #value > 0 -> 'non-empty integer array'
+   <num> -> 'number'
+   else -> 'other'
+end
+```
 
 **Desugaring (conceptual):**
 
@@ -2631,7 +3538,7 @@ Conditionals with `when` guards, against a table with pattern filtering:
 notification = { type = 'message', unread = true, priority = 7 }
 icon = choose notification from
    { type = 'message' } when notification.unread -> 'icon-inbox-unread'
-   { type = 'message' } -> (notification.priority > 5 ? 'icon-priority' :> 'icon-inbox')
+   { type = 'message' } -> (notification.priority > 5 ? 'icon-priority' : 'icon-inbox')
    else -> 'icon-default'
 end
 ```
@@ -2666,8 +3573,70 @@ include 'core','xml','display'
 ```
 
 Parenthesised calls such as `include('xml')` are not supported.  Module names must be string literals; dynamic include
-names are not permitted.  API interfaces are protected from being loaded more than once.  Calls to `mod.load()` result
-in API definitions being loaded automatically, and may make a call to `include` unnecessary in that case.
+names are not permitted.  API interfaces are protected from being loaded more than once.  A `module` declaration also
+loads the API definitions required for its function signatures.
+
+### module
+
+```lua
+module core as mSys
+module display as mGfx
+```
+
+The `module <name> as <namespace>` declaration records a static Kōtuku module dependency and gives its exported
+functions a compiler-managed namespace.  Both names are identifiers, not expressions or string literals.  Module and
+function matching is case-insensitive; the namespace name is case-sensitive.  Names beginning with `m` followed by an
+uppercase letter are recommended.
+
+A module declaration is permitted only at compilation-unit level.  It may appear in a selected compile-time `@if`
+branch, and its namespace is visible from the declaration to the end of that source unit.  An imported file has its own
+namespace scope, so its declarations do not leak into the importing file or sibling imports.
+
+The namespace is compiler metadata rather than a Tiri value.  It is not added to `_G`, cannot be assigned or passed as
+an argument, and supports only named function selection:
+
+```lua
+module core as mCore
+
+local started = mCore.PreciseTime()  -- Direct call
+local clock <const> = mCore.PreciseTime
+local later = clock()                -- Extracted callable
+```
+
+Dynamic indexing, member replacement, safe navigation and bare namespace reads are rejected during parsing.  Repeating
+the same module/namespace pair has no effect.  A second namespace may refer to the same dependency, but a namespace
+cannot be rebound to another module.
+
+`mSys` is an implicit namespace for the `core` module, so every compilation unit behaves as though it begins with
+`module core as mSys`.  The dependency is created on first use; a unit that never mentions `mSys` neither resolves
+`core` nor emits an activation statement.  Declaring `module core as mSys` explicitly is permitted and redundant, but
+binding `mSys` to any other module is rejected.  `mSys` is subject to every namespace restriction above: it is absent
+from `_G`, cannot be assigned, indexed, passed or safe-navigated, and cannot be declared as a variable, parameter or
+function.
+
+Declaration loads and initialises the module during compilation so the parser can validate function names and result
+metadata.  A required module that cannot be loaded is a compilation error.  Calls and extracted callables use the
+shared module bridge for argument conversion, result conversion and error propagation.  `mod.test(ModuleName, Options)`
+resolves the named module, loading it into the process-wide store when necessary, runs its integrated unit-test suite,
+and returns the number of passed and total tests.  `Options` is optional.
+
+The underlying Kōtuku module is loaded once into a process-wide C++ store and remains resident until the Tiri module is
+expunged.  A declaration creates no module object or callable table; when it executes, it materialises one lightweight
+closure per function its compilation unit references.  Re-executing a loaded chunk creates new closures backed by the
+same process-wide callable records, and collecting a namespace callable does not unload the module.
+
+Guard optional dependencies with the `modules:` form of the compile-time `exists` condition:
+
+```lua
+@if(exists='modules:audio')
+   module audio as mAudio
+   local play <const> = mAudio.PlaySample
+@end
+```
+
+A successful module availability check uses the normal loader, initialises the module and leaves it resident for the
+process.  The result is cached for the current compilation.  Missing, incompatible or unsuccessfully initialised
+modules evaluate to `false`; module probing is therefore not side-effect-free.
 
 ### import
 
@@ -2797,19 +3766,19 @@ exec([[
 
 ## Module Interface
 
-The module interface provides a means for Tiri programs to communicate with Kōtuku's APIs.  They are loaded using the `mod.load()` function, for instance:
+The `module` declaration gives Tiri programs a compiler-managed namespace for a Kōtuku API:
 
-`mGfx = mod.load('display')`
+```lua
+module display as mGfx
 
-Calling `mod.load()` returns the function table for the requested module, allowing calls to be made to its functions.  For instance:
+local err, x, y = mGfx.getCursorPos()
+```
 
-`err, x, y = mGfx.getCursorPos()`
+Tiri returns multiple results when a function declares them.  The first result is typically an `ERR` code.  Module
+namespaces are not global values, cannot be reassigned or passed as arguments, and support only named function access.
+The following names are conventional for commonly used APIs:
 
-Notice that Tiri is capable of returning multiple results if a function has declared more than one return value.  Typically the first value will be an `ERR` code.
-
-For consistency, we use a set of commonly named global variables to store module function tables.  This is because loading an API more than once is undesirable.  The following table illustrates the global names that we use for the default set of APIs.
-
-|Module|Global Name|
+|Module|Namespace|
 |-|-|
 |audio|mAudio|
 |core|mSys|
@@ -2819,11 +3788,8 @@ For consistency, we use a set of commonly named global variables to store module
 |vector|mVec|
 |xml|mXML|
 
-Taking the above into account, our first example should now be written as follows:
-
-`mGfx ?= mod.load('display')`
-
-Note that the Core module, identified by the `mSys` global variable is considered an essential API and is always available by default.
+`mSys` is available in every compilation unit without a declaration because the compiler manages it as an implicit
+namespace for `core`.  The remaining namespaces require an explicit `module` declaration.
 
 ### Type Conversion
 
@@ -2867,13 +3833,30 @@ The object interface provides the necessary functionality to create and manage o
 
 ### Object Creation
 
-To create a new object, use the object interface's `new()` method with the name of the class that will be instantiated.  Here's an example that creates an object, sets necessary field values and initialises it:
+For a statically named root class with all initial fields available, use the concise compiler-owned constructor form:
+
+```lua
+file = obj<File> { path='readme.md', flags='!READ' }
+```
+
+It has the same runtime behaviour as `obj.new('File', { path='readme.md', flags='!READ' })`: fields are assigned,
+then `Init()` is called immediately, and the root object is owned by the script.  Braces are mandatory, including for
+an empty initialiser such as `obj<Time> {}`; this ensures immediate initialisation rather than the staged behaviour
+of `obj.new('Time')`.  `obj<` must be adjacent, so a variable comparison remains available as `obj < class_id > value`.
+
+This syntax is compiler-owned and does not look up the public `obj` namespace or `obj.new` member.  Rebinding either
+therefore does not affect `obj<Class> { ... }`.  `obj<Class>` without the table is a type constraint in declaration
+and annotation contexts, not an object constructor.
+
+Use the public `obj.new()` constructor for dynamic class expressions, numeric class IDs, staged field assignment, or
+when deliberately relying on a rebindable namespace call.  Here's an example that creates an object, sets necessary
+field values and initialises it in stages:
 
 ```lua
 file = obj.new('file')
 file.path  = 'readme.md'
 file.flags = '!READ'
-err = file.init()
+file.init()
 ```
 
 The first result from `new()` is the created object's interface and the second result is an `ERR` code if creation fails.  Take note that an object must always be initialised before any real interaction occurs (anything beyond setting field values).
@@ -2888,7 +3871,7 @@ In the event of an error, `new()` will throw an exception.  It _never_ returns n
 
 #### object.init()
 
-Initialises the object if not already done so with `obj.new()`.  Useful if you need to set field values after creation but before initialisation.  Does not throw in normal operation, instead an `ERR` code is returned to indicate success or failure.
+Initialises the object if not already done so with `obj.new()`.  Useful if you need to set field values after creation but before initialisation.  It returns no result and throws an exception if initialisation fails.
 
 ### Object Relationships
 
@@ -2897,11 +3880,14 @@ Kōtuku enforces OO relationships so that an object will always have a parent, a
 Sometimes a new object will need to be declared as the child of an existing object.  Imagine for instance, that we have a window open and we want to draw a rectangle to it.  This can be achieved with something like:
 
 ```lua
-viewport = glWindow:clientViewport({ aspectRatio = ARF_MEET })
+viewport = glWindow.clientViewport({ aspectRatio = ARF_MEET })
 viewport.new('VectorRectangle', { x=0, y=0, width='100%', height='100%', fill='rgb(255,0,0)' })
 ```
 
-Notice that the call to `viewport.new()` looks suspiciously like an `obj.new()` call.  Functionally the creation process is identical, but the rectangle is now going to be a child of the `viewport` instead of our script.  When the rectangle is initialised, it will determine that it is owned by the viewport and will appear in that context when displayed.
+`viewport.new()` is an Object method that creates a child of `viewport`, whereas `obj.new()` creates a root object
+owned by the script.  When the rectangle is initialised, it will determine that it is owned by the viewport and will
+appear in that context when displayed.  Direct dot calls use the Object method; extracting `viewport.new` or using a
+computed member such as `viewport['new']` is ordinary field access and does not produce a bound function.
 
 It is the case that _all_ objects support the `new()` method for the purpose of supporting these complex hierarchies.
 
@@ -3022,7 +4008,10 @@ Some classes treat keys as parseable strings that are backed by built-in functio
 
 #### object._state()
 
-The `_state()` method is a special accessor that attaches a table to the object and returns it.  This allows you to store custom data with the object that is seperate to its definition.  The table will be removed when the object is destroyed.
+The `_state()` method is a canonical Object method that attaches a per-script table to the object and returns it.  This
+allows you to store custom data with the object that is separate from its definition.  Repeated calls for the same
+object return the same table; the table is removed when the object is destroyed.  As with `new`, direct dot calls are
+methods, while extracted or computed member reads are ordinary fields and do not return a bound function.
 
 ---
 
@@ -3223,87 +4212,102 @@ Create a string of a given size in bytes.  This feature is intended for creating
 
 ### string.cap()
 
-`str:cap()`
+`str.cap()`
 
 Recreate a string with the first character in upper case.
 
 ### string.count()
 
-`count = str:count(Keyword)`
+`count = str.count(Keyword)`
 
 Count the number of non-overlapping occurrences of `Keyword` in the string.  Returns `0` if either string is empty or if `Keyword` is not found.
 
 ```lua
-"hello world hello":count("hello")  -- 2
-"aaa":count("aa")                   -- 1 (non-overlapping)
+"hello world hello".count("hello")  -- 2
+"aaa".count("aa")                   -- 1 (non-overlapping)
 ```
 
 ### string.decap()
 
-`str:decap()`
+`str.decap()`
 
 Recreate a string with the first character in lower case.
 
 ### string.escXML()
 
-`str:escXML()`
+`str.escXML()`
 
 Escape `str` for an XML attribute value or content.
 
 ### string.hash()
 
-`hash = str:hash([CaseSensitive])`
+`hash = str.hash([CaseSensitive])`
 
 Return a hash value for the string.  The `CaseSensitive` parameter is optional and defaults to `false`.
 
+### string.byte()
+
+`byte, ... = str.byte([Start], [Stop])`
+
+Returns the byte values in `[Start, Stop)`.  With no `Stop`, returns the single byte at `Start`; with no `Start`, this
+is the first byte.  An explicit `Stop` may equal the string length.
+
+### string.find()
+
+`start, stop = str.find(Needle, [Start])`
+
+Finds the first literal `Needle` at or after `Start`.  A successful result is the half-open span `[start, stop)`, so
+`str.sub(start, stop)` returns the matched bytes without endpoint adjustment.  Returns `nil, nil` when no match is
+found.
+
 ### string.join()
 
-`str:join(Table, Separator)`
+`str.join(Table, Separator)`
 
 Join the contents of `Table` into a single string, using `Separator` between each item.  If `Separator` is not specified, the items are joined consecutively.
 
 ### string.pop()
 
-`str:pop([Count])`
+`str.pop([Count])`
 
 Returns the string with `Count` characters removed from the end. If `Count` is not specified, it defaults to `1`. If `Count` is greater than or equal to the string length, an empty string is returned. If `Count` is zero or negative, the original string is returned unchanged.
 
 ```lua
-"hello":pop()      -- "hell"
-"hello":pop(2)     -- "hel"
-"hello":pop(10)    -- ""
-"hello":pop(0)     -- "hello"
+"hello".pop()      -- "hell"
+"hello".pop(2)     -- "hel"
+"hello".pop(10)    -- ""
+"hello".pop(0)     -- "hello"
 ```
 
 ### string.replace()
 
-`result, count = str:replace(Keyword, Replacement, [Limit])`
+`result, count = str.replace(Keyword, Replacement, [Limit])`
 
 Replace `Keyword` with `Replacement`, without pattern matching.  `Limit` will restrict the total number of replacements if specified.  Returns the modified string and the count of replacements made.
 
 ```lua
 -- Replace all occurrences
-result, count = "hello world":replace("o", "0") -- result = "hell0 w0rld", count = 2
+result, count = "hello world".replace("o", "0") -- result = "hell0 w0rld", count = 2
 
 -- Replace only the first occurrence
-result, count = "aaa":replace("a", "b", 1) -- result = "baa", count = 1
+result, count = "aaa".replace("a", "b", 1) -- result = "baa", count = 1
 ```
 
 ### string.trim()
 
-`str:trim()`
+`str.trim()`
 
 Trims whitespace from the left and right sides of a string.
 
 ### string.rtrim()
 
-`str:rtrim()`
+`str.rtrim()`
 
 Trims whitespace from the right side of a string.
 
 ### string.split()
 
-`str:split([Separator])`
+`str.split([Separator])`
 
 Split a string into an array of substrings.  If `Separator` is a single character, each occurrence splits the string.  If `Separator` is a multi-character string, it is matched as a whole delimiter.
 
@@ -3311,36 +4315,38 @@ If `Separator` is not specified, the string is split on any individual whitespac
 
 ### string.startsWith()
 
-`str:startsWith(Cmp)`
+`str.startsWith(Cmp)`
 
 Returns `true` if the string starts with `Cmp`.
 
-### string.substr()
+### string.sub()
 
-`str:substr(Start, [End])`
+`str.sub(Start, [Stop])`
 
-Extract a substring from `Start` up to but not including `End` (exclusive semantics).  If `End` is not specified, the substring extends to the end of the string.  Negative indices count from the end.  This is the preferred alternative to `string.sub()`.
+Extract a substring from `Start` up to but not including `Stop`.  If `Stop` is not specified, the substring extends to
+the end of the string.  Negative indices count from the end and retain their exclusive-stop semantics.  `string.substr()`
+is a deprecated behavioural alias of this canonical interface.
 
 ```lua
-"hello world":substr(0, 5)   -- "hello"
-"hello world":substr(6)      -- "world"
-"hello world":substr(-5)     -- "world"
+"hello world".sub(0, 5)   -- "hello"
+"hello world".sub(6)      -- "world"
+"hello world".sub(-5)     -- "world"
 ```
 
 ### string.endsWith()
 
-`str:endsWith(Cmp)`
+`str.endsWith(Cmp)`
 
 Returns `true` if the string ends with `Cmp`.
 
 ### string.unescapeXML()
 
-`str:unescapeXML()`
+`str.unescapeXML()`
 
 Unescape XML entities (`&lt;`, `&gt;`, `&amp;`, `&quot;`, `&apos;`) in `str`, returning the decoded string.  This is the reverse of `escXML()`.
 
 ```lua
-"&lt;div&gt;Hello &amp; World&lt;/div&gt;":unescapeXML()
+"&lt;div&gt;Hello &amp; World&lt;/div&gt;".unescapeXML()
 -- Returns: "<div>Hello & World</div>"
 ```
 
@@ -3427,9 +4433,9 @@ struct Point
 end
 
 struct Sample
-   Name: string
+   Name: str
    Scores: array<int>
-   Labels: array<string>
+   Labels: array<str>
    Points: array<struct<Point>>
 end
 ```
@@ -3437,12 +4443,13 @@ end
 Declarations use an `end`-terminated block like other Tiri statements, while structure values retain `{ }` because
 they are constructor expressions.
 
-Instances of a declared structure are created with the explicit `struct<Name>` construction expression, which takes
-an initialiser table.  The initialiser may be empty, in which case every field is zero-initialised:
+Instances of a declared structure are created with the explicit `struct<Name>` construction expression.  Its
+initialiser table is optional.  Omitting it or providing an empty table zero-initialises every field:
 
 ```lua
 local point = struct<Point> { X=10, Y=20 }
 local blank = struct<Point> { }
+local implicit_blank = struct<Point>
 ```
 
 A declaration only registers the layout - it does not bind a variable named after the structure, so `Point { X=10 }`
@@ -3450,7 +4457,7 @@ and `Point()` are not valid construction forms.  `struct.new('Point', { X=10 })`
 definition name is only known at runtime.
 
 Scalar fields validate their exact Tiri value category before changing native storage.  A `bool` field accepts only a
-boolean, integer and floating-point fields accept only a number, and an owned `string` accepts only a string.  Numeric
+boolean, integer and floating-point fields accept only a number, and an owned `str` accepts only a string.  Numeric
 strings and numbers assigned to strings are not converted implicitly; call an explicit conversion helper first when
 that conversion is intended.  `nil` does not clear primitive fields.
 
@@ -3460,19 +4467,20 @@ for enforcing application-specific numeric ranges.  NaN and infinity raise an er
 integer field value.  A `float` accepts normal native precision loss and underflow, plus IEEE NaN and infinity, but
 rejects finite values beyond the finite `float` range.  A `double` accepts any Tiri number, including NaN and infinity.
 
-Scalar `char` is an 8-bit signed numeric field with the range -128 through 127.  It is distinct from `char[N]`, which
-is a fixed bounded character buffer and accepts an exact string value.  The other integer ranges follow their named
-native widths for truncation and wrapping.  Since Tiri numbers cannot represent every 64-bit integer exactly, conversion
-uses the numeric value supplied by the program without inventing missing precision.
+Scalar `char` is an unsigned 8-bit numeric field with the range 0 through 255.  It has the same unsigned 8-bit
+representation as `byte`, `array<char>` and `array<byte>`.  Use `int8` for signed 8-bit values.  `char` is distinct
+from `char[N]`, which is a fixed bounded character buffer and accepts an exact string value.  The other integer ranges
+follow their named native widths for truncation and wrapping.  Since Tiri numbers cannot represent every 64-bit integer
+exactly, conversion uses the numeric value supplied by the program without inventing missing precision.
 
 An `array<T>` field owns a `kt::vector<T>` in the native structure.  Supported scalar element types are `bool`,
-`char`, `byte`, the fixed-width signed and unsigned integer types, `float` and `double`.  `string` and
+`char`, `byte`, the fixed-width signed and unsigned integer types, `float` and `double`.  `str` and
 `struct<Name>` elements are also supported.  Assigning a native array to the field resizes the vector and copies its
 elements.  Reading the field returns a fixed-length snapshot, so modifying that array does not update the structure;
 assign the complete array back to the field to apply changes.
 
 Struct element types must have a trivial owned layout.  They may contain scalar, pointer and embedded trivial struct
-fields, but cannot contain owned `string` or `array<T>` fields at any depth.  This restriction permits safe byte-wise
+fields, but cannot contain owned `str` or `array<T>` fields at any depth.  This restriction permits safe byte-wise
 storage while retaining the same element stride as the corresponding C++ structure.  Existing MAKESTRUCT definitions
 with non-trivial vector elements remain readable for native API compatibility, but Tiri rejects assignment, copying
 and cloning through those unsafe legacy layouts.
@@ -3482,11 +4490,29 @@ dimensions such as `array<int>[4]` are also rejected.  Use `int[4]` for fixed in
 
 ### Additional Functionality
 
-The byte size of a structure can be retrieved with the `structSize()` method, for example:
+The byte size of a structure can be retrieved by passing a structure reference to `struct.size()`, for example:
 
-`print('The size of the structure is ' .. xmltag.structSize())`
+`print('The size of the structure is ' .. struct.size(xmltag))`
+
+The `struct.size()` function also accepts a structure name (as a string) to report the size of a registered
+definition, e.g. `struct.size('XTag')`.
+
+> The `xmltag.structSize()` method is deprecated in favour of `struct.size(xmltag)` and will emit a runtime warning.
 
 To get the total number of fields in the structure, use `#`, e.g. `#xmltag`.
+
+Use `FieldName in StructValue` to test whether a native structure definition declares a field.  The lookup follows the
+same field-name matching rules as ordinary structure access and does not read the field value:
+
+```lua
+local point = struct<Point> { }
+assert('X' in point)
+assert(not ('Missing' in point))
+```
+
+This is a definition-based test, so declared fields remain present when their values are zero, empty or `nil`.
+Non-string candidates return `false`, and pointer or object fields count as present even when they currently contain
+`nil`.
 
 ### Custom Structures
 
@@ -3656,16 +4682,19 @@ Use the `test()` method to test a pattern against a string.  It returns `true` i
 
 `start, stop, captures = rx.findFirst(Text, [Offset], [RMATCH])`
 
-The `findFirst()` method offers the fastest way to locate the first match within a `Text` string.  The optional `Offset` parameter specifies where to begin searching.  The start and stop positions of the match are returned, or `nil, nil` if no match is found.  If captures are used, they are returned as a string array in the third result.
+The `findFirst()` method offers the fastest way to locate the first match within a `Text` string.  The optional `Offset`
+parameter specifies where to begin searching.  The returned span is `[start, stop)`, or `nil, nil` if no match is found.
+If captures are used, they are returned as a string array in the third result.
 
 ```lua
 digits = regex.new('\\d+')
 
 -- Find first occurrence
-pos, len = digits.findFirst('abc123def456') -- pos = 3, len = 3 (matches '123')
+start, stop = digits.findFirst('abc123def456') -- start = 3, stop = 6 (matches '123')
+match = 'abc123def456'.sub(start, stop)        -- '123'
 
 -- Start searching from a specific position
-pos, len = digits.findFirst('abc123def456', 6) -- pos = 9, len = 3 (matches '456')
+start, stop = digits.findFirst('abc123def456', 6) -- start = 9, stop = 12 (matches '456')
 ```
 
 This method is optimised for speed when you only need the position of a match, not the matched text or capture groups.  For quickly extracting captures, `regex.extract()` is often preferred.
@@ -3684,26 +4713,26 @@ end
 
 Each iteration yields:
 
-- `pos`: The position of the match
-- `len`: The length of the match
+- `start`: The inclusive position of the match
+- `stop`: The exclusive position of the match
 - `captures`: An array of capture group strings (or `nil` if no bracketed captures were defined)
 
 ```lua
 -- Simple iteration without captures
 digits = regex.new('[0-9]+')
-for pos, len in digits.findAll('abc123def456ghi789') do
-   print(f'Found at {pos}, length {len}')
+for start, stop in digits.findAll('abc123def456ghi789') do
+   print('abc123def456ghi789'.sub(start, stop))
 end
 
 -- Iteration with capture groups
 pattern = regex.new('([a-z]+)([0-9]+)')
-for pos, len, caps in pattern.findAll('abc123def456') do
+for start, stop, caps in pattern.findAll('abc123def456') do
    print(f'Match: {caps[0]}, letters: {caps[1]}, digits: {caps[2]}')
 end
 
 -- Extract emails with structured data
 emailRegex = regex.new('([^@\\s]+)@([^.\\s]+)\\.([^\\s]+)')
-for pos, len, caps in emailRegex.findAll('Contact alice@foo.com or bob@bar.org') do
+for start, stop, caps in emailRegex.findAll('Contact alice@foo.com or bob@bar.org') do
    print(f'User: {caps[1]}, Domain: {caps[2]}, TLD: {caps[3]}')
 end
 ```
@@ -3783,7 +4812,7 @@ The member type is also part of an annotated or inferred array binding.  Paramet
 the `array<Element>` spelling:
 
 ```lua
-function first_word(Values:array<string>):str
+function first_word(Values:array<str>):str
    return Values[0]
 end
 
@@ -3803,7 +4832,7 @@ Arrays are largely compatible with tables so that they may be used interchangeab
 Arrays can also be used directly in a generic loop.  They yield a zero-based index followed by the element:
 
 ```lua
-for index, value in array<string> { 'first', 'second' } do
+for index, value in array<str> { 'first', 'second' } do
    print(index, value)
 end
 ```
@@ -3828,7 +4857,7 @@ names = array<string, 100>  -- Pre-allocate 100 string slots
 points = array<table> { {x=0, y=0}, {x=1, y=1} }
 
 -- Chain methods directly on the result
-result = array<int> { 1, 2, 3 }:concat(', ', '%d')  -- Returns '1, 2, 3'
+result = array<int> { 1, 2, 3 }.concat(', ', '%d')  -- Returns '1, 2, 3'
 
 -- Pre-allocated with initial values (size > values count)
 buffer = array<int, 10> { 1, 2, 3 }  -- {1, 2, 3, 0, 0, 0, 0, 0, 0, 0}
@@ -3844,14 +4873,19 @@ When both a size and initial values are provided, the array is first initialised
 
 |Type|Size|Description|
 |-|-|-|
-|`byte`|1|Unsigned 8-bit integer (0-255)|
+|`byte`|1|Unsigned 8-bit integer (0-255).  `char` is accepted as a synonym|
+|`int8`|1|Signed 8-bit integer (-128 to 127)|
 |`int16`|2|Signed 16-bit integer|
 |`int`|4|Signed 32-bit integer|
 |`int64`|8|Signed 64-bit integer|
+|`uint8`|1|Unsigned 8-bit numeric integer|
+|`uint16`|2|Unsigned 16-bit numeric integer|
+|`uint`|4|Unsigned 32-bit numeric integer|
+|`uint64`|8|Unsigned 64-bit numeric integer|
 |`float`|4|32-bit floating point|
 |`double`|8|64-bit floating point|
 |`string`|8|String reference|
-|`object`|varies|Object reference|
+|`obj`|varies|Object reference|
 |`struct`|varies|Structure reference|
 |`table`|varies|Table reference|
 |`array`|varies|Array reference (use for creating multi-dimensional arrays)|
@@ -3869,10 +4903,42 @@ IEEE NaN and infinity, but rejects a finite value beyond the finite `float` rang
 number.  Initialisers, `array.of()`, indexed assignment, `push()`, `insert()`, `fill()`, table-backed `copy()`, `map()`
 and non-byte array `..=` use this same contract.
 
+Array member types may be recursive. The complete identity is enforced by constructors, annotations and later
+mutations, while each inner array remains an independent reference:
+
+```lua
+matrix:array<array<double>> = array<array<double>> {
+   array<double> { 1.0, 0.0 },
+   array<double> { 0.0, 1.0 }
+}
+
+print(matrix[1][1])     -- 1.0
+print(type(matrix))     -- array
+print(matrix.type())    -- array
+print(rawtype(matrix))  -- array<array<double>>
+```
+
+`array<array>` is the unconstrained form and accepts inner arrays with different element storage. An exact form such
+as `array<array<int>>` accepts only `array<int>` members (and `nil` where reference slots permit it). Recursion may be
+repeated and can contain named structures, for example `array<array<struct<Point>>>`. A size may be declared only for
+the array being constructed: `array<array<int>, 4>` is valid, but `array<array<int, 4>>` is not.
+
+`uint8`, `uint16`, `uint` and `uint64` are numeric array members with distinct binding identities from signed arrays.
+For example, `array<uint>` preserves values above the signed 32-bit limit:
+
+```lua
+mask = array<uint> { 0, 4294967295 }
+print(mask[1])  -- 4294967295
+```
+
+Tiri numbers use IEEE-754 doubles, so `array<uint64>` retains its native bits but script-level values above
+`2^53 - 1` cannot be guaranteed exact after a read/write round trip.
+
 Byte arrays also provide explicit buffer operations.  `array.new(String)`, `copy(String)`, `setString()`, and
-`array<byte>:push(String)` copy raw string bytes, including embedded NUL bytes.  Compound concatenation with a byte
+`array<byte>.push(String)` copy raw string bytes, including embedded NUL bytes.  Compound concatenation with a byte
 array appends string bytes, formatted numbers or another byte array.  These buffer operations do not make strings valid
-ordinary numeric elements: `bytes[0] = 'A'` still raises, while `bytes:push('A')` appends one raw byte.
+ordinary numeric elements: `bytes[0] = 'A'` still raises, while `bytes.push('A')` appends one raw byte.
+`array<uint8>` deliberately does not provide these buffer operations: it is a numeric array, not a byte buffer.
 
 ### array.new()
 
@@ -3933,14 +4999,16 @@ total = #arr    -- Returns 10
 
 ### array.type()
 
-Returns the element type of the array as a string.
+Returns the public runtime category `array`.  Use `rawtype()` when the element annotation is required.
 
 ```lua
 arr = array<float, 10>
-print(arr:type())  -- Prints 'float'
+print(arr.type())     -- Prints 'array'
+print(rawtype(arr))   -- Prints 'array<float>'
 
 byte_arr = array.new('test')
-print(byte_arr:type())  -- Prints 'char'
+print(byte_arr.type())     -- Prints 'array'
+print(rawtype(byte_arr))   -- Prints 'array<byte>'
 ```
 
 ### array.readOnly()
@@ -3955,7 +5023,7 @@ Returns a copy of the array in table format.
 
 ### array.push()
 
-`length = arr:push(Value, ...)`
+`length = arr.push(Value, ...)`
 
 Appends one or more elements to the end of the array, growing capacity as needed. Returns the new length of the array.  Arrays grow automatically when pushing beyond current capacity.
 
@@ -3966,20 +5034,20 @@ For byte arrays only, a string argument appends its raw bytes as the buffer oper
 
 ### array.pop()
 
-`value = arr:pop([Count])`
+`value = arr.pop([Count])`
 
 Removes and returns the last element(s) from the array.  `Count` indicates the number of elements to pop (defaults to 1).  Returns `nil` if the array is empty.
 
 ```lua
 arr = array<int> { 1, 2, 3, 4, 5 }
-a, b = arr:pop(2)  -- a = 5, b = 4, arr = {1, 2, 3}
+a, b = arr.pop(2)  -- a = 5, b = 4, arr = {1, 2, 3}
 ```
 
 Pop returns `nil` if used on an empty array.  When popping GC-tracked types (strings, tables), the reference is cleared to allow garbage collection.  Read-only arrays cannot be popped.
 
 ### array.clear()
 
-`arr:clear()`
+`arr.clear()`
 
 Resets the array length to zero without deallocating storage. The capacity is preserved for efficient reuse.
 
@@ -3987,7 +5055,7 @@ For GC-tracked types (strings, tables), references are nullified to allow garbag
 
 ### array.resize()
 
-`new_length = arr:resize(NewSize)`
+`new_length = arr.resize(NewSize)`
 
 Resizes an array to the specified length, growing or shrinking as needed. Returns the new length of the array.
 
@@ -4005,24 +5073,27 @@ External arrays (wrapping C/C++ memory) and cached string arrays cannot grow and
 ### array.fill()
 
 ```
-arr:fill(Value, [Start], [Count])
-arr:fill(Value, Range)
+arr.fill(Value, [Start], [Stop])
+arr.fill(Value, Range)
 ```
 
 Fills array elements with a value that satisfies the array's exact element contract.  `nil` can therefore clear
-reference arrays or zero numeric arrays.  `Start` is a starting index (default: 0).  `Count` is the number of elements
-to fill (default: all remaining).  `Range` is a range object specifying which elements to fill.
+reference arrays or zero numeric arrays.  `Start` is an inclusive starting index (default: 0), and `Stop` is an
+exclusive stopping index (default: array length).  A `Stop` beyond the array length is clipped.  A `Start` at or beyond
+the array length, or a `Stop` that is not greater than `Start`, selects no elements.  Negative positional bounds raise
+an index-range error.  `Range` is a range object specifying which elements to fill.
 
 ```lua
 arr = array<int, 10>
-arr:fill(0) -- Fill entire array with zeros
-arr:fill(99, 3, 5) -- Fill elements 3-7 with value 99
-arr:fill(42, {2 to 6})   -- Fills indices 2, 3, 4, 5
+arr.fill(0) -- Fill entire array with zeros
+arr.fill(99, 3, 8) -- Fill indexes 3-7 with value 99
+arr.fill(42, 2, 6) -- Fill indexes 2, 3, 4 and 5
+arr.fill(42, {2 to 6}) -- Select the same indexes with a range
 ```
 
 ### array.insert()
 
-`newLength = arr:insert(Index, Value, ...)`
+`newLength = arr.insert(Index, Value, ...)`
 
 Inserts one or more values at the specified index, shifting subsequent elements to make room. The array grows automatically if needed.
 `Index` refers to the position to insert at.  Must be between 0 and the array length (inclusive).  `Value` is one or more values to insert, which must match the array's element type.
@@ -4030,58 +5101,59 @@ Inserts one or more values at the specified index, shifting subsequent elements 
 ```lua
 -- Insert multiple values
 arr = array<int> { 1, 5 }
-arr:insert(1, 2, 3, 4)  -- arr = {1, 2, 3, 4, 5}
+arr.insert(1, 2, 3, 4)  -- arr = {1, 2, 3, 4, 5}
 ```
 
 ### array.remove()
 
-`newLength = arr:remove(Index [, Count])`
+`newLength = arr.remove(Index [, Count])`
 
 Removes one or more elements at the specified `Index`, shifting subsequent elements down.  Count is the number of elements to remove (defaults to 1) and is automatically limited to available elements.
 
 ```lua
 -- Remove multiple elements
 arr = array<int> { 1, 2, 3, 4, 5 }
-arr:remove(1, 3)  -- arr = {1, 5}, returns 2
+arr.remove(1, 3)  -- arr = {1, 5}, returns 2
 ```
 
 A `Count` of 0 does nothing and returns the current length.  Negative `Count` values raise an error.
 
 ### array.reverse()
 
-`arr:reverse()`
+`arr.reverse()`
 
 Reverses the array elements in place.
 
 ```lua
 arr = array<int, 5>
 for i = 0, 4 do arr[i] = i end  -- {0, 1, 2, 3, 4}
-arr:reverse()                   -- {4, 3, 2, 1, 0}
+arr.reverse()                   -- {4, 3, 2, 1, 0}
 ```
 
 ### array.sort()
 
-`arr:sort([Descending])`
+`arr.sort([Descending])`
 
 Sorts the array elements in place.  If `Descending` is `true`, sort in descending order (default: `false` for ascending).
 
 ```lua
 arr = array<int, 5>
 arr[0] = 30; arr[1] = 10; arr[2] = 50; arr[3] = 20; arr[4] = 40
-arr:sort()  -- {10, 20, 30, 40, 50}
+arr.sort()  -- {10, 20, 30, 40, 50}
 ```
 
 ### Array Navigation Methods
 
-### array.contains()
+### Array Membership
 
-`bool = arr:contains(Value)`
+`bool = Value in arr`
 
-Returns `true` if the specified value exists in the array, `false` otherwise. This is a convenience wrapper around `find()` that returns a boolean instead of an index.  String comparisons are case-sensitive.
+Returns `true` if the specified value exists in the array, `false` otherwise.  Array membership is value based and
+string comparisons are case-sensitive.  The former `array.contains()` and instance `.contains()` APIs are unavailable.
 
 ### array.first()
 
-`value = arr:first()`
+`value = arr.first()`
 
 Returns the first element of the array, or `nil` if the array is empty. Provides bounds-safe access without risking
 index-out-of-bounds errors.
@@ -4090,38 +5162,55 @@ This method is equivalent to `arr[0]` but returns `nil` for empty arrays instead
 
 ### array.last()
 
-`value = arr:last()`
+`value = arr.last()`
 
 Returns the last element of the array, or `nil` if the array is empty. Provides bounds-safe access without risking
 index-out-of-bounds errors.
 
 This method is equivalent to `arr[#arr - 1]` but returns `nil` for empty arrays instead of raising an error.
 
-### array.find()
+### array.indexOf()
 
 ```
-index = arr:find(Value, [Start], [End])
-index = arr:find(Value, Range)
+index = arr.indexOf(Value, [Start], [Stop])
+index = arr.indexOf(Value, Range)
 ```
 
-Searches for a `Value` in the array.  `Start` is a starting index for search (defaults to 0).  `End` is an ending index, exclusive (defaults to array length).  `Range` is a range object specifying the search bounds.  The index where the value was found is returned, or `nil` if not found.
+Searches for a `Value` in the array.  `Start` is a starting index for search (defaults to 0).  `Stop` is an exclusive
+ending index (defaults to array length).  `Range` is a range object specifying the search bounds.  The index where the
+value was found is returned, or `nil` if not found.
 
 ```lua
 arr = array<int, 10>
 for i = 0, 9 do arr[i] = i * 10 end
 
 -- Search starting from index 6
-idx = arr:find(50, 6)     -- Returns nil (50 is at index 5)
+idx = arr.indexOf(50, 6)     -- Returns nil (50 is at index 5)
 
 -- Search within a range
-idx = arr:find(30, {0 to 5})   -- Returns 3
+idx = arr.indexOf(30, {0 to 5})   -- Returns 3
+```
+
+### array.find()
+
+`value = arr.find(Predicate)`
+
+Returns the first value for which `Predicate(Value, Index)` is truthy, or `nil` when no value matches.  `Index` is the
+zero-based array position.  The search short-circuits at the first match.  Use `indexOf(Value, [Bounds])` for an
+equality search.  If a matching callback changes its current source element, `find()` returns the value originally
+supplied to that callback rather than re-reading the modified element.
+
+```lua
+arr = array<int> { 10, 20, 30 }
+value = arr.find((value, index) => value > 10 and index is 1)
+-- value = 20
 ```
 
 ### Array Data Extraction Methods
 
 ### array.copy()
 
-`arr:copy(Source, [DestIndex], [SrcIndex], [Count])`
+`arr.copy(Source, [DestIndex], [SrcIndex], [Count])`
 
 Copies data from a source into the array.  `Source` is an array, string or table.  `DestIndex` is a starting index in destination array (default: 0).  `SrcIndex` is a starting index in source (default: 0).  `Count` is the number of elements to copy (default: all remaining).  Array sources require the same complete element identity.  Table elements are validated before the destination changes, so an incompatible value rejects the complete copy.  String sources are supported only for byte arrays.
 
@@ -4129,183 +5218,208 @@ Copies data from a source into the array.  `Source` is an array, string or table
 -- Copy from another array
 src = array<int, 10>
 dst = array<int, 20>
-dst:copy(src, 5, 0, 10)  -- Copy 10 elements from src[0] to dst[5]
+dst.copy(src, 5, 0, 10)  -- Copy 10 elements from src[0] to dst[5]
 
 -- Copy from a string
 bytes = array<byte, 100>
-bytes:copy('Hello', 0)
+bytes.copy('Hello', 0)
 
 -- Copy from a table
 arr = array<int, 5>
-arr:copy({10, 20, 30, 40, 50})
+arr.copy({10, 20, 30, 40, 50})
 ```
 
 ### array.getString()
 
-`str = arr:getString([Start], [Length])`
+`str = arr.getString([Start], [Length])`
 
 Extracts a substring from a byte/char array.  `Start` is the starting byte index (0-based).  `Length` is the number of bytes to extract (defaults to all).
 
 ```lua
 arr = array.new('Hello World')
-print(arr:getString(0, 5))   -- Prints 'Hello'
-print(arr:getString(6))      -- Prints 'World'
+print(arr.getString(0, 5))   -- Prints 'Hello'
+print(arr.getString(6))      -- Prints 'World'
 ```
 
 ### array.setString()
 
-`count = arr:setString(String, [Start])`
+`count = arr.setString(String, [Start])`
 
 Copy `String` content into a byte array.  `Start` is a starting index in the array (default: 0).  The number of bytes written is returned.
 
 ```lua
 arr = array<byte, 20>
-arr:setString('Hello', 0)
-arr:setString(' World', 5)
-print(arr:getString(0, 11))  -- Prints 'Hello World'
+arr.setString('Hello', 0)
+arr.setString(' World', 5)
+print(arr.getString(0, 11))  -- Prints 'Hello World'
 ```
 
 ### array.slice()
 
-`new_arr = arr:slice(Range)`
+`new_arr = arr.slice(Range)`
 
 Creates a new array containing a subset of elements.  `Range` is a range object specifying which elements to extract.  A new array containing the selected elements is returned.
 
 ```lua
 arr = array<int, 10>
 for i = 0, 9 do arr[i] = i * 10 end  -- {0, 10, 20, 30, 40, 50, 60, 70, 80, 90}
-sub = arr:slice({2 to 5})   -- {20, 30, 40}
-sub = arr:slice({5 into 2})  -- {50, 40, 30, 20} Reverse slice
-sub = arr:slice({-3 into -1}) -- {70, 80, 90}  Negative inclusive slice
-sub = arr:slice({-3 to -1})  -- {70, 80}      Negative exclusive slice
+sub = arr.slice({2 to 5})   -- {20, 30, 40}
+sub = arr.slice({5 into 2})  -- {50, 40, 30, 20} Reverse slice
+sub = arr.slice({-3 into -1}) -- {70, 80, 90}  Negative inclusive slice
+sub = arr.slice({-3 to -1})  -- {70, 80}      Negative exclusive slice
 ```
 
 ### array.concat()
 
-`str = arr:concat([Separator], [Format], [Start], [End])`
+`str = arr.concat([Separator], [Format], [Start], [Stop])`
 
 Concatenates array elements into a string.  `Separator` is a string to insert between elements (default: empty string).
 `Format` is an optional printf-style format string for each element (e.g., `'%d'`, `'%.2f'`).  If `Format` is not
-specified, the most efficient conversion path is used.  `Start` and `End` are optional zero-based, inclusive indexes
-that limit the elements to concatenate.
+specified, the most efficient conversion path is used.  `Start` and `Stop` are optional zero-based half-open bounds
+that limit the elements to concatenate.  `Stop` may equal the array length.
 
 ```lua
 arr = array<int, 5>
 for i = 0, 4 do arr[i] = i * 10 end
 
-str = arr:concat(', ', '%d') -- Result: '0, 10, 20, 30, 40'
+str = arr.concat(', ', '%d') -- Result: '0, 10, 20, 30, 40'
 
 farr = array<double> { 1.5, 2.75, 3.125 }
-str = farr:concat(' | ', '%.2f') -- Result: '1.50 | 2.75 | 3.13'
+str = farr.concat(' | ', '%.2f') -- Result: '1.50 | 2.75 | 3.13'
 
-names = array<string> { 'apple', 'banana', 'cherry' }
-str = names:concat(', ') -- Result: 'apple, banana, cherry'
+names = array<str> { 'apple', 'banana', 'cherry' }
+str = names.concat(', ') -- Result: 'apple, banana, cherry'
 
 numbers = array<int> { 1, 2, 3, 4, 5 }
-str = numbers:concat('-') -- Result: '1-2-3-4-5'
-str = numbers:concat('-', nil, 1, 3) -- Result: '2-3-4'
+str = numbers.concat('-') -- Result: '1-2-3-4-5'
+str = numbers.concat('-', nil, 1, 4) -- Result: '2-3-4'
 ```
 
 ### array.clone()
 
-`copy = arr:clone()`
+`copy = arr.clone()`
 
 Creates a copy of the array. For primitive types (int, float, etc.), this is a deep copy. For reference types (strings, tables), the references are copied (shallow copy).
 
 ### Array Functional Methods
 
+Array functional methods use the source length recorded before their first callback, so values appended during a
+callback are not visited.  If a callback shortens the array, iteration stops when the next recorded position is no
+longer available.
+
 ### array.each()
 
-`arr:each(Callback)`
+`arr.each(Callback)`
 
 Iterates over array elements, calling the `Callback` function for each element. The callback receives `(value, index)` as arguments. Returns the original array for method chaining.
+It stops only when the callback explicitly returns `false`; `nil` and every truthy result continue iteration.
 
 ```lua
 -- Basic iteration
 arr = array<int> { 10, 20, 30 }
-arr:each(function(v, i)
+arr.each(function(v, i)
    print('Index ' .. i .. ': ' .. v)
 end)
 -- Output: Index 0: 10, Index 1: 20, Index 2: 30
 
 -- Using arrow function syntax
-arr:each(v => print(v))
+arr.each(v => print(v))
 
 -- Chaining
-arr:each(v => print('Processing:', v))
-   :each(v => log('Logged:', v))
+arr.each(v => print('Processing:', v))
+   .each(v => log('Logged:', v))
 
 -- With statements in arrow function body
 total = 0
-arr:each(v => do total += v end)
+arr.each(v => do total += v end)
 print(total)  -- 60
 ```
 
-### array.map()
+### array.map() and array.mapSame()
 
-`new_array = arr:map(Transform)`
+`new_array = arr.map(Transform, [ElementType])`
 
-Returns a new array with each element transformed by the given `Transform` function.  The result retains the source
-array's element type, so every transformed value must satisfy that exact element contract.  The original array is not
-modified.
+`new_array = arr.mapSame(Transform)`
+
+Both callbacks receive `(Value, Index)`.  `mapSame()` returns a new array that retains the source array's exact storage
+descriptor, including a structure definition.  `map(Transform, [ElementType])` returns `array<any>` when no type is
+specified; an explicit type requests checked destination storage.  An invalid destination type is rejected before the
+first callback; an incompatible callback result raises without modifying the source array.  Use `mapSame()` whenever a
+transformation must preserve the source storage type.
 
 ```lua
 -- Double all values
 arr = array<int> { 1, 2, 3, 4, 5 }
-doubled = arr:map(v => v * 2)
+doubled = arr.mapSame(v => v * 2)
 
 -- String transformation
-names = array<string> { 'hello', 'world' }
-upper = names:map(s => s:upper())
+names = array<str> { 'hello', 'world' }
+upper = names.mapSame(s => s.upper())
 
 -- Chaining map operations
-result = arr:map(v => v * 2):map(v => v + 1)
+result = arr.mapSame(v => v * 2).mapSame(v => v + 1)
+
+-- Type-changing map with checked string storage
+labels = arr.map(v => 'Value ' .. tostring(v), 'str')
+```
+
+### array.findIndex()
+
+`index = arr.findIndex(Predicate)`
+
+Returns the zero-based index of the first value for which `Predicate(Value, Index)` is truthy, or `nil` when no value
+matches.  It is the predicate counterpart to equality-search `indexOf()` and short-circuits at the first match.
+
+```lua
+arr = array<int> { 10, 20, 30 }
+index = arr.findIndex((value, index) => value > 15 and index is 1)
+-- index = 1
 ```
 
 ### array.filter()
 
-`new_array = arr:filter(predicate)`
+`new_array = arr.filter(predicate)`
 
 Returns a new array containing only elements that satisfy the `Predicate` function. Elements for which the predicate returns a `true` value are included.
 
 ```lua
 -- Filter even numbers
 arr = array<int> { 1, 2, 3, 4, 5, 6 }
-evens = arr:filter(v => v % 2 is 0) -- evens = {2, 4, 6}
+evens = arr.filter(v => v % 2 is 0) -- evens = {2, 4, 6}
 
 -- Filter by index
 arr = array<int> { 10, 20, 30, 40, 50 }
-odd_indices = arr:filter((v, i) => i % 2 is 1) -- odd_indices = {20, 40}
+odd_indices = arr.filter((v, i) => i % 2 is 1) -- odd_indices = {20, 40}
 
 -- String filtering
-names = array<string> { 'apple', 'banana', 'apricot', 'cherry' }
-a_words = names:filter(s => s:startsWith('a')) -- a_words = {'apple', 'apricot'}
+names = array<str> { 'apple', 'banana', 'apricot', 'cherry' }
+a_words = names.filter(s => s.startsWith('a')) -- a_words = {'apple', 'apricot'}
 
 -- Chained filtering
-large_evens = arr:filter(v => v % 2 is 0):filter(v => v > 10)
+large_evens = arr.filter(v => v % 2 is 0).filter(v => v > 10)
 ```
 
 ### array.reduce()
 
-`result = arr:reduce(Initial, Reducer)`
+`result = arr.reduce(Initial, Reducer)`
 
 Folds all array elements into a single accumulated value. The reducer function is called for each element, receiving the current accumulator, the element value, and the element index. `Initial` is the initial value for the accumulator (any type).  `Reducer` is a function receiving `(accumulator, value, index)` and returning the new accumulator.
 
 ```lua
 -- Sum all elements
 arr = array<int> { 1, 2, 3, 4, 5 }
-sum = arr:reduce(0, (acc, v) => acc + v) -- sum = 15
+sum = arr.reduce(0, (acc, v) => acc + v) -- sum = 15
 
 -- Product of elements
-product = arr:reduce(1, (acc, v) => acc * v) -- product = 120
+product = arr.reduce(1, (acc, v) => acc * v) -- product = 120
 
 -- String concatenation
-parts = array<string> { 'a', 'b', 'c' }
-result = parts:reduce('', (acc, v) => acc .. v) -- result = 'abc'
+parts = array<str> { 'a', 'b', 'c' }
+result = parts.reduce('', (acc, v) => acc .. v) -- result = 'abc'
 
 -- Build a table
 arr = array.<int> { 1, 2, 3 }
-squares = arr:reduce({}, function(acc, v, i)
+squares = arr.reduce({}, function(acc, v, i)
    acc[i] = v * v
    return acc
 end)
@@ -4313,43 +5427,43 @@ end)
 
 -- Find maximum
 arr = array<int> { 3, 1, 4, 1, 5, 9, 2, 6 }
-max = arr:reduce(arr:first(), (acc, v) => v > acc ? v :> acc) -- max = 9
+max = arr.reduce(arr.first(), (acc, v) => v > acc ? v : acc) -- max = 9
 ```
 
 ### array.any()
 
-`bool = arr:any(Predicate)`
+`bool = arr.any(Predicate)`
 
 Returns `true` if any element in the array satisfies the `Predicate` function. Short-circuits on the first match, returning immediately without checking remaining elements.  The `Predicate` arguments are `(value, index)` and must return a boolean.
 
 ```lua
 -- Check if any element is even
 arr = array<int> { 1, 3, 5, 6, 7 }
-has_even = arr:any(v => v % 2 is 0) -- has_even = true (found 6)
+has_even = arr.any(v => v % 2 is 0) -- has_even = true (found 6)
 
 -- Check if any element is negative
 arr = array<int> { 1, 2, 3, 4, 5 }
-has_negative = arr:any(v => v < 0) -- has_negative = false
+has_negative = arr.any(v => v < 0) -- has_negative = false
 
 -- String array
-names = array<string> { 'apple', 'banana', 'cherry' }
-has_long = names:any(s => #s > 6) -- has_long = true (banana, cherry)
+names = array<str> { 'apple', 'banana', 'cherry' }
+has_long = names.any(s => #s > 6) -- has_long = true (banana, cherry)
 ```
 
 ### array.all()
 
-`bool = arr:all(Predicate)`
+`bool = arr.all(Predicate)`
 
 Returns `true` if all elements in the array satisfy the `Predicate` function. Short-circuits on the first failure, returning immediately without checking remaining elements.  The `Predicate` arguments are `(value, index)` and must return a boolean.
 
 ```lua
 -- Check if all elements are positive
 arr = array<int> { 1, 2, 3, 4, 5 }
-all_positive = arr:all(v => v > 0) -- all_positive = true
+all_positive = arr.all(v => v > 0) -- all_positive = true
 
 -- String validation
-names = array<string> { 'abc', 'def', 'ghi' }
-all_short = names:all(s => #s is 3) -- all_short = true
+names = array<str> { 'abc', 'def', 'ghi' }
+all_short = names.all(s => #s is 3) -- all_short = true
 ```
 
 ### Chaining Functional Methods
@@ -4359,18 +5473,18 @@ The functional methods can be chained together to create data processing pipelin
 ```lua
 -- Filter, then map, then reduce
 arr = array<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }
-result = arr:filter(v => v % 2 is 0)   -- {2, 4, 6, 8, 10}
-            :map(v => v * 10)          -- {20, 40, 60, 80, 100}
-            :reduce(0, (acc, v) => acc + v)  -- 300
+result = arr.filter(v => v % 2 is 0)   -- {2, 4, 6, 8, 10}
+            .mapSame(v => v * 10)      -- {20, 40, 60, 80, 100}
+            .reduce(0, (acc, v) => acc + v)  -- 300
 
 -- Check conditions on transformed data
-has_large = arr:map(v => v * 2):any(v => v > 15)
-all_small = arr:filter(v => v < 5):all(v => v < 10)
+has_large = arr.mapSame(v => v * 2).any(v => v > 15)
+all_small = arr.filter(v => v < 5).all(v => v < 10)
 
 -- Use each() in a chain (returns original array)
-arr:each(v => log('Before:', v))
-   :map(v => v * 2)
-   :each(v => log('After:', v))
+arr.each(v => log('Before:', v))
+   .mapSame(v => v * 2)
+   .each(v => log('After:', v))
 ```
 
 ---
@@ -4412,9 +5526,9 @@ literal, so no runtime metadata lookup is required.
 |`@SourceFile`|`str`|The current source file path.|
 |`@SourceLine`|`num`|The 1-based source line number of the annotation expression.|
 
-For `@FunctionName`, top-level code resolves to `"Main"`.  Named function declarations use the declared function name.
-Method declarations use the method name, not the table or object path.  Anonymous function expressions, anonymous thunk
-expressions, and arrow functions resolve to `"Anonymous"`.
+For `@FunctionName`, top-level code resolves to `"Main"`.  Named and dot-qualified function declarations use the final
+declared function name, not the table path.  Anonymous function expressions, anonymous thunk expressions, and arrow
+functions resolve to `"Anonymous"`.
 
 ```lua
 top_level_name = @FunctionName    -- "Main"
@@ -4425,7 +5539,7 @@ function logLocation()
    print(f"{@FunctionName} in {@SourceFile}:{@SourceLine}")
 end
 
-function widget:update()
+function widget.update(Widget:table)
    return @FunctionName            -- "update"
 end
 
@@ -4504,6 +5618,12 @@ Annotations work with all function declaration styles:
 ### Documentation Annotation
 
 The `@Doc` annotation attaches source documentation to a function.  It is primarily intended for tooling such as the Tiri LSP and API documentation extraction.  When `debug.validate(Source, { symbols = true })` is used, the parser returns a `symbols` table that includes the function signature, source span, annotations, parameter types, result types, and structured documentation parsed from `@Doc(text=...)`.
+
+`debug.validate()` reports all source lines and columns as 1-based values, including diagnostics, tips, symbols, and
+struct fields.  A symbol's `line` and `column` identify the first character of its declared name.  For complete function
+and struct declarations, `endLine` and `endColumn` identify the first character of the terminating `end` token and are
+not exclusive bounds.  Diagnostic and tip `endColumn` values are 1-based and exclusive.  A position of `0` indicates
+that the parser could not determine that part of the source location.
 
 ```lua
 source = [=[
@@ -4594,7 +5714,7 @@ The `@if ... @end` construct provides a compile-time pre-processor, allowing cod
 |`imported`|boolean|`true` when file is being imported; `false` when file is the main script.|
 |`debug`|boolean|`true` when log level is higher than 'warning'; `false` otherwise.|
 |`platform`|string|Matches against current platform: `"windows"`, `"linux"`, `"osx"`, `"native"`.|
-|`exists`|string|Checks for existence of a file at compile time: `exists='path/to/file'`.  The path is calculated relative to the script.|
+|`exists`|string|Checks for a relative file, or loads and tests a module with `exists='modules:name'`.  A successful module check initialises and retains that module.|
 
 **Examples:**
 

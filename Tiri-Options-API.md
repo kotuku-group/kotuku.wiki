@@ -47,7 +47,7 @@ parser = options({
         comment = 'File to open.' },
       { name = 'output', kind = 'option', type = 'file',
         comment = 'Render output path.' },
-      { names = array<string> { 'verbose', 'v' }, kind = 'flag',
+      { names = array<str> { 'verbose', 'v' }, kind = 'flag',
         comment = 'Enable verbose logging.' }
    }
 })
@@ -119,7 +119,7 @@ Parameters are defined as tables within the `args` array.  Each definition descr
 ```lua
 args = array<table> {
    { name = 'file', kind = 'option', type = 'file', required = true },
-   { names = array<string> { 'verbose', 'v' }, kind = 'flag', comment = 'Enable verbose output.' },
+   { names = array<str> { 'verbose', 'v' }, kind = 'flag', comment = 'Enable verbose output.' },
    { name = 'count', kind = 'option', type = 'int', default = 10 },
    { name = 'input', kind = 'positional', type = 'file' }
 }
@@ -130,7 +130,7 @@ args = array<table> {
 |Field|Type|Default|Description|
 |:-|:-|:-|:-|
 |`name`|`str`|required*|Canonical parameter name.|
-|`names`|`array<string>`|`nil`|Accepted names; the first is canonical, the rest are aliases.|
+|`names`|`array<str>`|`nil`|Accepted names; the first is canonical, the rest are aliases.|
 |`comment`|`str`|`nil`|One-line help description.|
 |`description`|`str`|`nil`|Detailed help shown via `help=paramname`.|
 |`kind`|`str`|`'option'`|Parameter role: `option`, `flag`, or `positional`.|
@@ -201,7 +201,7 @@ Here `input` receives `scene.svg` and `extras` receives `{ 'one', 'two', 'three'
 Provide multiple accepted names for a parameter using the `names` field.  The first name is canonical and is used as the key in the result table.
 
 ```lua
-{ names = array<string> { 'verbose', 'v' }, kind = 'flag' }
+{ names = array<str> { 'verbose', 'v' }, kind = 'flag' }
 ```
 
 Both `verbose` and `v` are accepted on the command line, but the result is always stored under `args.verbose`.
@@ -220,8 +220,8 @@ The `type` field selects a built-in converter or accepts a custom converter func
 |`path`|`str`|path string|Optionally validates existence with `exists=true`.|
 |`file`|`str`|path string|Requires a file when `exists=true`.|
 |`folder`|`str`|path string|Requires a folder when `exists=true`.|
-|`csv`|`array<string>`|comma-separated string|Splits and trims values.|
-|`array`|`array<string>`|`{ ... }` parameter or repeated values|Normalises multi-value input.|
+|`csv`|`array<str>`|comma-separated string|Splits and trims values.|
+|`array`|`array<str>`|`{ ... }` parameter or repeated values|Normalises multi-value input.|
 |`duration`|`num`|number with `ms`, `s`, `m`, `h`, or `d` suffix|Converts to seconds.|
 |`size`|`num`|number with `b`, `kb`, `mb`, `gb`, or `tb` suffix|Converts to bytes.|
 |`percent`|`num`|number or number with `%` suffix|Normalises to a fraction (`50%` becomes `0.5`).|
@@ -242,7 +242,7 @@ The `type` field selects a built-in converter or accepts a custom converter func
 { name = 'config',  type = 'json' }                              -- parsed table/array
 { name = 'filter',  type = 'regex' }                             -- compiled regex
 { name = 'start',   type = 'date' }                              -- '2026-01-15'
-{ name = 'format',  type = 'enum', choices = array<string> { 'svg', 'png', 'pdf' } }
+{ name = 'format',  type = 'enum', choices = array<str> { 'svg', 'png', 'pdf' } }
 ```
 
 ## Custom Converters
@@ -272,7 +272,7 @@ Parameters with `required = true` must be supplied through input, environment, o
 Restrict a parameter to a set of allowed values after type conversion:
 
 ```lua
-{ name = 'format', type = 'enum', choices = array<string> { 'svg', 'png', 'pdf' } }
+{ name = 'format', type = 'enum', choices = array<str> { 'svg', 'png', 'pdf' } }
 ```
 
 The `enum` type is a convenience that combines `str` conversion with a mandatory `choices` list.  Other types can also use `choices` to restrict their output values.
@@ -304,8 +304,8 @@ Parameters can declare dependencies and conflicts with other parameters:
   requires = 'input' }                              -- 'input' must also be present
 
 { name = 'format', kind = 'option', type = 'enum',
-  choices = array<string> { 'svg', 'png' },
-  requiresAny = array<string> { 'output', 'preview' } }  -- at least one must be present
+  choices = array<str> { 'svg', 'png' },
+  requiresAny = array<str> { 'output', 'preview' } }  -- at least one must be present
 
 { name = 'quiet', kind = 'flag',
   excludes = 'verbose' }                             -- cannot be used with 'verbose'
@@ -342,7 +342,7 @@ parser = options({
    }
 })
 
-args = parser.process(array<string> { 'tag=red', 'tag=blue', 'one.svg', 'two.svg' })
+args = parser.process(array<str> { 'tag=red', 'tag=blue', 'one.svg', 'two.svg' })
 -- args.tag   = { 'red', 'blue' }
 -- args.files = { 'one.svg', 'two.svg' }
 ```
@@ -352,7 +352,7 @@ A scalar default for a `multiple` parameter is converted and wrapped as a single
 When using table input, an array value is treated as repeated values:
 
 ```lua
-args = parser.process({ tag = array<string> { 'red', 'blue' } })
+args = parser.process({ tag = array<str> { 'red', 'blue' } })
 ```
 
 A variadic positional parameter (using `multiple = true`) must be the final positional definition.
@@ -365,7 +365,7 @@ Larger tools can expose command verbs with global options and command-specific a
 parser = options({
    name = 'tool',
    args = array<table> {
-      { names = array<string> { 'verbose', 'v' }, kind = 'flag' }
+      { names = array<str> { 'verbose', 'v' }, kind = 'flag' }
    },
    commands = array<table> {
       {
@@ -376,7 +376,7 @@ parser = options({
          }
       },
       {
-         names = array<string> { 'test', 't' },
+         names = array<str> { 'test', 't' },
          comment = 'Run tests.',
          args = array<table> {
             { name = 'filter', kind = 'option', type = 'str' }
@@ -391,7 +391,7 @@ parser = options({
 |Field|Type|Default|Description|
 |:-|:-|:-|:-|
 |`name`|`str`|required*|Canonical command name.|
-|`names`|`array<string>`|`nil`|Accepted names; the first is canonical, the rest are aliases.|
+|`names`|`array<str>`|`nil`|Accepted names; the first is canonical, the rest are aliases.|
 |`comment`|`str`|`nil`|One-line help description.|
 |`description`|`str`|`nil`|Detailed help shown via `help=commandname`.|
 |`group`|`str`|`'Commands'`|Help grouping label.|
@@ -411,7 +411,7 @@ Global options parse before the command token.  The selected command's arguments
 |`args`|`table`|Parsed parameters for the selected command.|
 
 ```lua
-result = parser.process(array<string> { 'verbose', 'build', 'target=release' })
+result = parser.process(array<str> { 'verbose', 'build', 'target=release' })
 -- result.command = 'build'
 -- result.globals.verbose = true
 -- result.args.target = 'release'
@@ -460,7 +460,7 @@ Parses input and returns a typed argument table, command result table, or `nil` 
 The non-terminating parsing API.  Returns `result, nil` on success, or `nil, err` on failure.  Help requests return a structured table with `help`, `topic`, and `text` fields instead of printing.  The `err` table includes the original `ERR` value in `code` and error string in `message`.
 
 ```lua
-result, err = parser.tryProcess(array<string> { 'file=scene.svg' })
+result, err = parser.tryProcess(array<str> { 'file=scene.svg' })
 if err then
    print('Parse error: ' .. err.message)
 end
@@ -559,7 +559,7 @@ Explicit input bypasses task parameters entirely.
 **Array input** parses ordered tokens using the same rules as command-line input:
 
 ```lua
-args = parser.process(array<string> { 'scene.svg', 'output=preview.png', 'verbose' })
+args = parser.process(array<str> { 'scene.svg', 'output=preview.png', 'verbose' })
 ```
 
 **Table input** parses keyed values, accepting pre-typed values without string conversion:
@@ -574,7 +574,7 @@ The `Options` table can override the task parameter source:
 
 ```lua
 -- Use a specific argument array as the task parameter source
-args = parser.process(nil, { taskParameters = array<string> { 'script.tiri', 'file.svg' } })
+args = parser.process(nil, { taskParameters = array<str> { 'script.tiri', 'file.svg' } })
 ```
 
 # Source Precedence
@@ -631,7 +631,7 @@ parser = options({
    envPrefix = 'APP',
    args = array<table> {
       { name = 'logLevel', kind = 'option', type = 'str' },
-      { names = array<string> { 'verbose', 'v' }, kind = 'flag' }
+      { names = array<str> { 'verbose', 'v' }, kind = 'flag' }
    }
 })
 ```
@@ -700,9 +700,9 @@ parser = options({
       { name = 'output', kind = 'option', type = 'file', required = true,
         comment = 'Output file path.' },
       { name = 'format', kind = 'option', type = 'enum',
-        choices = array<string> { 'svg', 'png', 'pdf' }, default = 'svg',
+        choices = array<str> { 'svg', 'png', 'pdf' }, default = 'svg',
         comment = 'Output format.' },
-      { names = array<string> { 'verbose', 'v' }, kind = 'flag',
+      { names = array<str> { 'verbose', 'v' }, kind = 'flag',
         comment = 'Enable verbose logging.' }
    }
 })
@@ -722,7 +722,7 @@ parser = options({
    name = 'project',
    description = 'Project management tool.',
    args = array<table> {
-      { names = array<string> { 'verbose', 'v' }, kind = 'flag' }
+      { names = array<str> { 'verbose', 'v' }, kind = 'flag' }
    },
    commands = array<table> {
       {
@@ -770,7 +770,7 @@ parser = options({
       { name = 'host', type = 'str', default = '0.0.0.0', comment = 'Bind address.' },
       { name = 'port', type = 'int', default = '8080', comment = 'Listen port.' },
       { name = 'logLevel', type = 'enum',
-        choices = array<string> { 'debug', 'info', 'warning', 'error' },
+        choices = array<str> { 'debug', 'info', 'warning', 'error' },
         default = 'info', comment = 'Log verbosity.' }
    }
 })
@@ -797,13 +797,13 @@ parser = options({
 })
 
 -- Successful parse
-result, err = parser.tryProcess(array<string> { 'count=5' })
+result, err = parser.tryProcess(array<str> { 'count=5' })
 assert(result.count is 5)
 assert(err is nil)
 
 -- Failed parse returns nil and an error table
-result, err = parser.tryProcess(array<string> { })
+result, err = parser.tryProcess(array<str> { })
 assert(result is nil)
 assert(err.code is ERR_ParameterRequired)
-assert(err.message:find('count'))
+assert(err.message.find('count'))
 ```

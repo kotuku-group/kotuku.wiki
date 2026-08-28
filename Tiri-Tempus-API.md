@@ -191,7 +191,7 @@ The table form accepts the fields `hours`, `minutes`, `seconds`, `millis`, and `
 a = tempus.duration.seconds(60)
 b = tempus.duration.seconds(30)
 print(a + b)           -- PT1M30S
-print(a:totalMillis()) -- 60000
+print(a.totalMillis()) -- 60000
 print(-a)              -- -PT1M
 ```
 
@@ -245,7 +245,7 @@ offset = tempus.offset.parse('Z')
 ```lua
 offset = tempus.offset.hours(5)
 print(offset)                -- +05:00
-print(offset:totalSeconds()) -- 18000
+print(offset.totalSeconds()) -- 18000
 print(-offset)               -- -05:00
 ```
 
@@ -305,11 +305,11 @@ date = tempus.localDate.parse('2024-06-15')
 ```lua
 date = tempus.localDate(2024, 3, 1)
 print(date)                           -- 2024-03-01
-print(date:isLeapYear())              -- true
+print(date.isLeapYear())              -- true
 print(date + tempus.period.days(10))  -- 2024-03-11
-print(date:dayOfWeek())               -- 5 (Friday)
+print(date.dayOfWeek())               -- 5 (Friday)
 
-next_month = date:withFields({ month = 4 })
+next_month = date.withFields({ month = 4 })
 print(next_month)              -- 2024-04-01
 ```
 
@@ -368,7 +368,7 @@ print(time)  -- 14:30:00
 later = time + tempus.duration({ hours = 2 })
 print(later) -- 16:30:00
 
-evening = time:withFields({ hour = 20 })
+evening = time.withFields({ hour = 20 })
 print(evening)  -- 20:30:00
 ```
 
@@ -434,7 +434,7 @@ tomorrow = ldt + tempus.period.days(1)
 print(tomorrow)  -- 2024-06-16T10:30:00
 
 -- Convert to a zoned date-time
-zdt = ldt:inZone(tempus.zone('America/New_York'))
+zdt = ldt.inZone(tempus.zone('America/New_York'))
 print(zdt)
 ```
 
@@ -493,12 +493,12 @@ odt = tempus.offsetDateTime.parse('2024-06-15T10:30:00+05:30')
 ```lua
 odt = tempus.offsetDateTime.parse('2024-06-15T10:30:00+05:30')
 print(odt)            -- 2024-06-15T10:30:00+05:30
-print(odt:instant())  -- 2024-06-15T05:00:00Z
+print(odt.instant())  -- 2024-06-15T05:00:00Z
 
 -- Two offset date-times with the same instant
 a = tempus.offsetDateTime.parse('2024-06-15T10:30:00+05:30')
 b = tempus.offsetDateTime.parse('2024-06-15T05:00:00Z')
-print(a:instantEquals(b))  -- true
+print(a.instantEquals(b))  -- true
 ```
 
 ---
@@ -564,11 +564,11 @@ resolver.  These operations can produce different local results around daylight-
 
 ```lua
 nz = tempus.zone('Pacific/Auckland')
-zdt = tempus.localDateTime(2024, 6, 15, 10, 0, 0):inZone(nz)
+zdt = tempus.localDateTime(2024, 6, 15, 10, 0, 0).inZone(nz)
 print(zdt)  -- 2024-06-15T10:00:00+12:00[Pacific/Auckland]
 
 -- Convert the same instant to UTC
-utc = zdt:withZoneSameInstant(tempus.zone.utc())
+utc = zdt.withZoneSameInstant(tempus.zone.utc())
 print(utc)  -- 2024-06-14T22:00:00Z[UTC]
 
 -- Duration between two zoned date-times
@@ -644,7 +644,7 @@ Period values expose their components as readable fields:
 ```lua
 p = tempus.period({ years = 1, months = 18, weeks = 2, days = 3 })
 print(p)               -- P1Y18M2W3D
-print(p:normalise())   -- P2Y6M17D
+print(p.normalise())   -- P2Y6M17D
 
 date = tempus.localDate(2024, 1, 1)
 print(date + tempus.period.months(3))  -- 2024-04-01
@@ -684,7 +684,7 @@ interval = tempus.interval.fromStartAndDuration(Start, Duration)
 |`start()`|Return the start `Instant`.|
 |`stop()`|Return the stop `Instant`.|
 |`duration()`|Return the `Duration` of the interval.|
-|`contains(Instant)`|Return `true` if the instant falls within the interval.|
+|`Instant in Interval`|Return `true` if the instant falls within the interval.|
 |`overlaps(Other)`|Return `true` if two intervals overlap.|
 |`intersection(Other)`|Return the overlapping `Interval`.|
 |`union(Other)`|Return the combined `Interval`.  The intervals must overlap or be adjacent.|
@@ -699,12 +699,12 @@ c = tempus.instant.parse('2024-01-01T12:00:00Z')
 
 interval = tempus.interval(a, b)
 print(interval)                    -- 2024-01-01T00:00:00Z/2024-01-02T00:00:00Z
-print(interval:contains(c))        -- true
-print(interval:duration())         -- PT24H
+print(c in interval)               -- true
+print(interval.duration())         -- PT24H
 
 -- From start and duration
 morning = tempus.interval.fromStartAndDuration(a, tempus.duration({ hours = 12 }))
-print(morning:overlaps(interval))  -- true
+print(morning.overlaps(interval))  -- true
 ```
 
 ---
@@ -758,14 +758,14 @@ display names are platform dependent.
 
 ```lua
 zone = tempus.zone('Pacific/Auckland')
-print(zone:id())  -- Pacific/Auckland
+print(zone.id())  -- Pacific/Auckland
 
 now = tempus.now()
-print(zone:offsetAt(now))   -- e.g. +12:00
-print(zone:nameAt(now))     -- e.g. New Zealand Standard Time
+print(zone.offsetAt(now))   -- e.g. +12:00
+print(zone.nameAt(now))     -- e.g. New Zealand Standard Time
 
 -- Find the next DST transition
-next = zone:nextTransition(now)
+next = zone.nextTransition(now)
 if next then
    print('Next transition:', next)
 end
@@ -812,14 +812,14 @@ clock = tempus.clock.offset(baseClock, tempus.duration({ hours = -6 }))
 ```lua
 -- Using a fixed clock for deterministic tests
 fixed = tempus.clock.fixed(tempus.instant.parse('2024-06-15T12:00:00Z'))
-print(fixed:instant())  -- 2024-06-15T12:00:00Z
+print(fixed.instant())  -- 2024-06-15T12:00:00Z
 
 nz = tempus.zone('Pacific/Auckland')
-print(fixed:today(nz))  -- 2024-06-16 (UTC+12)
+print(fixed.today(nz))  -- 2024-06-16 (UTC+12)
 
 -- Offset clock: simulates being 24 hours in the future
 future = tempus.clock.offset(tempus.clock.system(), tempus.duration({ hours = 24 }))
-print(future:instant())
+print(future.instant())
 ```
 
 ---
@@ -847,12 +847,12 @@ zone = tempus.zone('America/New_York')
 ldt = tempus.localDateTime(2024, 3, 10, 2, 30, 0)
 
 -- Default resolver handles the gap gracefully
-zdt = ldt:inZone(zone)
+zdt = ldt.inZone(zone)
 print(zdt)
 
 -- Reject resolver raises an exception
 try
-   ok = ldt:inZone(zone, tempus.resolve.reject)
+   ok = ldt.inZone(zone, tempus.resolve.reject)
 except ex
    print(ex.message)  -- error message about skipped time
 end
@@ -904,10 +904,10 @@ Literal text can be included by enclosing it in single quotes:
 
 ```lua
 instant = tempus.instant.parse('2024-06-15T14:30:45Z')
-print(instant:format("yyyy-MM-dd'T'HH:mm:ssXXX"))  -- 2024-06-15T14:30:45Z
+print(instant.format("yyyy-MM-dd'T'HH:mm:ssXXX"))  -- 2024-06-15T14:30:45Z
 
-zdt = tempus.localDateTime(2024, 6, 15, 14, 30):inZone(tempus.zone('Pacific/Auckland'))
-print(zdt:format("dd/MM/yyyy HH:mm VV"))  -- 15/06/2024 14:30 Pacific/Auckland
+zdt = tempus.localDateTime(2024, 6, 15, 14, 30).inZone(tempus.zone('Pacific/Auckland'))
+print(zdt.format("dd/MM/yyyy HH:mm VV"))  -- 15/06/2024 14:30 Pacific/Auckland
 ```
 
 Not all tokens are available for every type.  For example, `VV` is available for `Instant` and `ZonedDateTime` values,
@@ -936,9 +936,9 @@ uk = tempus.zone('Europe/London')
 us = tempus.zone('America/New_York')
 
 print('UTC:      ', now)
-print('Auckland: ', now:toZonedDateTime(nz))
-print('London:   ', now:toZonedDateTime(uk))
-print('New York: ', now:toZonedDateTime(us))
+print('Auckland: ', now.toZonedDateTime(nz))
+print('London:   ', now.toZonedDateTime(uk))
+print('New York: ', now.toZonedDateTime(us))
 
 -- Date arithmetic
 today = tempus.today()
@@ -947,8 +947,8 @@ print(f'Two weeks from today: {deadline}')
 
 -- Measure elapsed time
 clock = tempus.clock.system()
-start = clock:instant()
+start = clock.instant()
 -- ... perform some work ...
-elapsed = clock:instant() - start
-print(f'Elapsed: {elapsed:totalMillis()} ms')
+elapsed = clock.instant() - start
+print(f'Elapsed: {elapsed.totalMillis()} ms')
 ```
