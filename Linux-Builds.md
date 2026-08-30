@@ -3,7 +3,7 @@
 Your Linux system may require a few package dependencies to be installed if a complete build of Kōtuku is desired.  For an Apt based system such as Debian or Ubuntu, execute the following:
 
 ```
-sudo apt-get install libasound2-dev libxrandr-dev libxxf86dga-dev libssl-dev cmake g++ xsltproc nasm
+sudo apt-get install libasound2-dev libxrandr-dev libssl-dev cmake g++ xsltproc nasm
 ```
 
 The following will configure the build process for a standard install to `/usr` that will be available to all users:
