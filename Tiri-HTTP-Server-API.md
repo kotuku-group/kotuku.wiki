@@ -226,12 +226,13 @@ server.newRoute({
 
 ### Middleware Error Handling
 
-Middleware functions are executed within a `pcall()`. If a middleware function throws an error, the request will be terminated with a 500 Internal Server Error response:
+Middleware functions run within a protected exception boundary.  If middleware raises an exception, the request is
+terminated with a 500 Internal Server Error response:
 
 ```lua
 server.newMiddleware(function(req, res, next)
    if someCondition then
-      error('Something went wrong!')  -- Will send 500 error to client
+      raise 'Something went wrong!'  -- Will send a 500 error to the client.
    end
    next()
 end)

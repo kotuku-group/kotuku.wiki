@@ -31,7 +31,8 @@ Native Tiri arrays are encoded as JSON arrays. Tables are encoded as JSON object
 
 Because the `nil` value cannot be a key, and as a table value is considered equivalent to a missing key, there is no way to express the JSON "null" value in a table. The only way this will output "null" is if your entire input value is nil itself.
 
-The optional `ErrorCallback` parameter accepts a function that will be called on encoding errors (e.g. unsupported types, or attempting to encode an array or table as an object key). If not provided, errors are raised with `error()`.
+The optional `ErrorCallback` parameter accepts a function that is called on encoding errors (for example, unsupported
+types or an array or table used as an object key).  If it is omitted, the encoder raises an exception.
 
 ## json.decode()
 

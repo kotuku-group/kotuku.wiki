@@ -165,24 +165,25 @@ The `assert()` function raises an exception if the condition is false:
 end
 ```
 
-Use `error()` to explicitly fail a test with a message:
+Use `assert()` to fail a test with a message and make the expected condition explicit:
 
 ```lua
 @Test function testExplicitFailure()
-   if someCondition then
-      error("Test failed: unexpected condition encountered")
-   end
+   assert(not someCondition, "Unexpected condition encountered")
 end
 ```
 
-Use `pcall()` to test that code correctly raises exceptions:
+Use `try` to test that code correctly raises exceptions:
 
 ```lua
 @Test function testExpectedError()
-   status, err = pcall(function()
+   try
       functionThatShouldFail()
-   end)
-   assert(not status, "Expected function to raise an error")
+   except e
+      assert(e.code is ERR_Exception, "Expected ERR_Exception")
+   success
+      assert(false, "Expected function to raise an exception")
+   end
 end
 ```
 

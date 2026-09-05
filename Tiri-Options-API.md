@@ -320,7 +320,7 @@ The `exec` field runs a callback after conversion and validation for additional 
 ```lua
 { name = 'port', type = 'int', exec = function(Parser:table, ArgName:str, Value:any, Param:table)
    if Value < 1 or Value > 65535 then
-      error('Port must be between 1 and 65535.')
+      raise 'Port must be between 1 and 65535.'
    end
 end }
 ```

@@ -578,38 +578,35 @@ end
 
 ## Limitations
 
-### Error Path Handling
+### Exception Path Handling
 
-Defers do **not** currently execute during error unwinding (stack unwinding from exceptions):
+Defers execute during exception unwinding as well as normal scope exit:
 
 ```lua
-function limitationExample()
+function exceptionPathExample()
    defer
-      print('This will NOT execute if error() is called')
+      print('This executes before the exception leaves the scope')
    end
 
-   error('Something went wrong')
+   raise 'Something went wrong'
 end
 ```
 
-For error-safe cleanup, use `pcall`:
+Use `try` when cleanup should run before handling an exception locally:
 
 ```lua
 function errorSafeCleanup()
    resource = acquire()
 
-   ok, result = pcall(function()
+   try
       defer
          resource.release()
       end
 
-      -- Work that might error
+      -- Work that might raise an exception.
       riskyOperation()
-   end)
-
-   if not ok then
-      -- Handle error
-      print('Error: ' .. result)
+   except e
+      print('Error: ' .. e.message)
    end
 end
 ```
@@ -621,7 +618,7 @@ Errors in deferred functions propagate normally:
 ```lua
 function deferError()
    defer
-      error('Defer failed')
+      raise 'Defer failed'
    end
 
    print('Body')
@@ -631,17 +628,19 @@ end
 -- [Error: Defer failed]
 ```
 
-To prevent defer errors from aborting execution, use `pcall` inside the defer:
+To handle an exception raised by deferred work, place the scope containing the defer inside `try`:
 
 ```lua
 function safeDeferError()
-   defer
-      pcall(function()
+   try
+      defer
          riskyCleanup()
-      end)
-   end
+      end
 
-   print('Body')
+      performWork()
+   except e
+      print('Cleanup failed: ' .. e.message)
+   end
 end
 ```
 

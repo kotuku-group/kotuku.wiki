@@ -113,7 +113,8 @@ config.encode({ Empty = { } }) -- Result: '[Empty]\n'
 
 ### Validation
 
-Unlike `decode()`, the encoder is strict and raises an `error()` for any input that could not be represented as valid, round-trippable Config text:
+Unlike `decode()`, the encoder is strict and raises an exception for any input that cannot be represented as valid,
+round-trippable Config text:
 
 * The root value must be a table, and every group value must be a table.
 * Group names must be non-empty strings and cannot contain `[`, `]`, or line breaks.

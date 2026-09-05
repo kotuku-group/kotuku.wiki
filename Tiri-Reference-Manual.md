@@ -182,6 +182,8 @@ The following Lua/LuaJIT features are unsupported or modified:
 - `loadstring()`; replaced with `load()`
 - `dofile()`; replaced with `loadFile()`
 - `pcall()` and `xpcall()`; replaced with `try … except`
+- `math.fmod()`; removed because `%` provides truncating remainder directly
+- `math.pow()`; removed because `**` provides exponentiation directly
 - `getfenv()`, `setfenv()`, `gcinfo()`, `table.maxn()`, `unpack()`; removed
 - `string.gsub()`, `string.match()`, `string.gmatch()`; removed
 - `string.substr()`; deprecated compatibility alias of `string.sub()`
@@ -194,6 +196,20 @@ The following Lua/LuaJIT features are unsupported or modified:
   `for i in {0 into 8} do`
 - `#` on a table that has ever been addressed with a non-numeric key returns `nil` rather than the array-part length;
   see [The Length Operator](#the-length-operator)
+- Lua floor-modulo semantics for `%`; replaced with truncating remainder, whose non-zero result has the dividend's sign
+
+### Remainder Operator
+
+The `%` operator computes the remainder after division truncated towards zero.  For finite operands it is equivalent
+to `Dividend - trunc(Dividend / Divisor) * Divisor`, and a non-zero result has the same sign as the dividend:
+
+```lua
+-7 % 3  -- -1
+ 7 % -3 --  1
+```
+
+`%=` applies the same semantics.  Tiri does not provide `math.fmod()` because `%` supplies this operation directly.
+Code that needs a non-negative wrap for a positive divisor can normalise a negative result by adding the divisor.
 
 ### Positional spans
 
@@ -302,7 +318,6 @@ These provide a cleaner visual appearance in editors with good Unicode font supp
 |`‥`|`..`|Concatenation|
 |`⁇`|`??`|Null coalescing (if-empty)|
 |`▷`|`:`|Ternary separator|
-|`⧺`|`++`|Increment|
 
 #### Arithmetic Operators
 
@@ -317,7 +332,7 @@ Examples:
 ```lua
 -- Comparison and logical operators
 x = 5
-x⧺                          -- increment
+x++                          -- increment
 name  = user ⁇ 'Anonymous'  -- null coalescing
 max   = a ≥ b ? a : b       -- comparison with ternary
 msg   = 'Hello' ‥ ' World'  -- concatenation
@@ -1898,8 +1913,9 @@ The `except` blocks catch exceptions raised within the preceding `try` block.  M
 
 |Field|Description|
 |-|-|
-|`code`|The `ERR` code, e.g. `ERR_Failed`.  `ERR_Exception` is the default for Lua errors.|
+|`code`|The `ERR` code, e.g. `ERR_Failed`.  `ERR_Exception` is the default for message-only and generic runtime exceptions.|
 |`message`|Human-readable error description.|
+|`source`|Source file where the exception originated (may be `nil`).|
 |`line`|Line number where the error occurred.|
 |`trace`|Native array of stack frames (only with `try<trace>` enabled).|
 |`stackTrace`|Formatted traceback string (only with `try<trace>` enabled).|
@@ -1913,26 +1929,29 @@ local err = ERR_Okay
 try
    err = mSys.AllocResource(-1024, 0)
 except
-   error('Returned ERR values are not promoted by try')
+   raise 'Returned ERR values are not promoted by try'
 success
    assert(err is ERR_Args)
 end
 ```
 
-There is no support for `finally` blocks; the standard pattern is to use `defer` statements or `__close` within the `try` block for cleanup actions instead.
+There is no support for `finally` blocks; use `defer` statements or `<close>` variables within the `try` block for
+cleanup actions instead.
 
 **Exception Handling:**
 
 Exceptions come in two flavours: Error codes (16-bit integer constants) and string messages.
 
-- Error messages originate from `error()` or Tiri runtime errors.  They have a default error code of `ERR_Exception`.
-- Error codes are returned by API calls and can be triggered by calling `raise` and `check`.  Preset error codes are integer constants following the `ERR_` naming convention, e.g. `ERR_Okay`, `ERR_Failed` and `ERR_Args`.  The full list of error codes are listed in the Kōtuku Appendix.
+- Message-only exceptions raised by `raise` and Tiri runtime errors have the default error code `ERR_Exception`.
+- Error codes are returned by API calls and can be triggered with `raise` and `check`.  Preset error codes are integer
+  constants following the `ERR_` naming convention, e.g. `ERR_Okay`, `ERR_Failed` and `ERR_Args`.  The full list of
+  error codes is available in the Kōtuku Appendix.
 
 A key benefit to the use of error codes is that they can be filtered in exception handlers, allowing for specific handling of known error conditions.  For example:
 
 ```lua
 try
-   error("Lua error")
+   raise "Tiri exception"
 except e
    assert(e.code is ERR_Exception)
 success
@@ -1966,24 +1985,28 @@ except
 end
 ```
 
-**Re-throwing Exceptions:**
+**Rethrowing Exceptions:**
 
-Call `error()` within an except block to propagate the exception to an outer handler:
+Use bare `raise` within an `except` handler to propagate the current exception to an outer handler:
 
 ```lua
 try
    try
-      error("Original error")
+      raise "Original exception"
    except e
-      -- Log and re-throw
+      -- Log and rethrow the same exception.
       msg(e.message)
-      error(e)
+      raise
    end
 except e
-   -- Catches the re-thrown exception
-   print("Caught re-thrown error")
+   -- Catches the rethrown exception.
+   print("Caught rethrown exception")
 end
 ```
+
+Bare `raise` preserves the original exception object and its `code`, `message`, `source`, `line`, `trace` and
+`stackTrace` fields.  It is valid only in the lexical body of an `except` handler.  A nested function declaration or
+literal starts a new function scope and cannot use the handler's bare rethrow context.
 
 **Filtered Exception Handling:**
 
@@ -2001,7 +2024,8 @@ except e
 end
 ```
 
-Error codes are just constant integers, so custom codes can also be created and thrown through use of the `raise` function.  To prevent namespace pollution, use codes in the range 8000 to 10000 for client code.
+Error codes are constant integers, so `raise` also accepts custom codes.  To prevent namespace pollution, use codes in
+the range 8000 to 10000 for client code.
 
 **Filter Ordering Rules:**
 
@@ -2059,10 +2083,10 @@ try<trace>
    risky_operation()
 
    try
-      error("Inner error")  -- No trace captured, missing <trace> from prior try statement
+      raise "Inner exception"  -- No trace captured: this inner try has no <trace> attribute.
    except e
       assert(e.trace is nil)
-      error(e)
+      raise
    end
 except e
    print(e.stackTrace)  -- Formatted traceback string
@@ -2123,7 +2147,7 @@ end
 ```
 
 The block introduces an ordinary lexical scope and supports nesting, `return`, `break`, and `continue`.  Exceptions
-raised by `error()`, `raise`, runtime checks, or called Tiri code pass through unchanged.
+raised by `raise`, runtime checks, or called Tiri code pass through unchanged.
 
 ### Raising Exceptions
 
@@ -2151,17 +2175,52 @@ err, bytes_read = check file.acRead(file, buffer)
 
 The following `ERR` codes will not raise an exception: `Okay`, `False`, `LimitedSuccess`, `Cancelled`, `NothingDone`, `Continue`, `Skip`, `Retry`, `DirEmpty`
 
-`raise` will raise an exception immediately from an `ERR` code; for example `raise ERR_Failed`.  Unlike `check`, all codes have coverage, including minor codes.  The error code will also be propagated to the Script object's `Error` field for reporting back to the C/C++ client program.
+`raise` is Tiri's exception mechanism.  Its statement forms cover message-only exceptions, coded exceptions, coded
+exceptions with custom messages and rethrowing the active exception:
 
-Raise also accepts an optional second parameter for a custom error message, e.g. `raise ERR_Failed, 'Operation failed due to X'`.  If you only want to supply a message, use `raise 'Operation failed due to X'`; the error code defaults to `ERR_Exception`.
+```lua
+raise 'Operation failed'                         -- ERR_Exception with this message.
+raise ERR_Failed                                 -- ERR_Failed with its standard message.
+raise ERR_Failed, 'Operation failed due to X'    -- ERR_Failed with a custom message.
 
-The raise and check keywords will work for custom error codes defined by the client, the only requirement is that they are integer constants.  Use codes in the range 8000 to 10000 to avoid conflicts with Kōtuku system codes.
+try
+   perform_operation()
+except e
+   log(e.message)
+   raise                                          -- Rethrow the complete original exception.
+end
+```
 
-#### error()
+All error codes are raised, including minor codes.  The code is also propagated to the Script object's `Error` field
+for reporting to the C or C++ client.  `raise` and `check` accept custom integer error constants; use codes in the range
+8000 to 10000 to avoid conflicts with Kōtuku system codes.
 
-`error()` is the standard function for raising customised exceptions with the generic error code `ERR_Exception`.  It should be used when raising an exception with a custom error message, e.g. `error('I have failed.')`.
+Parenthesised `raise(Value)` and `raise(Code, Message)` forms are non-returning expressions.  They are useful where a
+branch must either produce a value or raise an exception:
 
-Passing an exception table to `error()` causes it to rethrow the exception to the next capture block.
+```lua
+port = supplied_port ? supplied_port : raise('A port is required')
+result = choose status from
+   'ready' -> read_result()
+   else -> raise(ERR_InvalidState, 'The result is not ready')
+end
+```
+
+The selected payload is evaluated once.  An unselected branch is not evaluated, and a selected `raise(...)` never
+produces a value.  Prefer the unparenthesised form when `raise` is used as a statement.
+
+#### Removed error() built-in
+
+The global `error()` built-in has been removed.  References to it are treated as undeclared variables.  The following
+migration table maps older code to the current forms:
+
+| Old form | Replacement | Notes |
+|---|---|---|
+| `error(Message)` | `raise Message` | Raises `ERR_Exception` with the supplied message. |
+| `error(e)` in an `except` handler | bare `raise` | Preserves the original exception object and all metadata. |
+| `error(Message)` in an expression | `raise(Message)` | The parenthesised form is a non-returning expression. |
+| `error(Message, Level)` | `raise Message` | The `Level` override has no replacement; `raise` reports its actual source location. |
+| first-class `error` reference | `function(Message) raise Message end` | `raise` is a keyword, so callbacks require a wrapper. |
 
 ---
 
@@ -2445,17 +2504,18 @@ value = "" ?? 0 ?? "final"  -- value is "final" (both "" and 0 are falsey)
 
 -- Short-circuit evaluation
 function expensive()
-   error("Should not be called")
+   raise "Should not be called"
 end
 result = "valid" ?? expensive()  -- result is "valid", expensive() is never called
 ```
 
 **If-Empty Conditional Shorthand**
 
-The `?!` operator can be used as a conditional operator for routines and control flow.  For instance `if not value then error() end` can now be written as simply as:
+The `?!` operator can guard routines and control flow.  For instance, `if not value then raise 'Value is empty' end`
+can be written as:
 
 ```lua
-value ?! error('Value is empty')
+value ?! raise 'Value is empty'
 ```
 
 Use `?!` when the same extended falsey check should guard control flow with `return`, `break`, `continue`,
@@ -3549,7 +3609,7 @@ Free-standing `choose` statements for flexible assignments and control flow:
 choose state from
    'save' -> result = 'saved'
    'load' -> result = 'loaded'
-   else -> error('Invalid state')
+   else -> raise('Invalid state')
 end
 ```
 
@@ -3584,9 +3644,10 @@ module display as mGfx
 ```
 
 The `module <name> as <namespace>` declaration records a static Kōtuku module dependency and gives its exported
-functions a compiler-managed namespace.  Both names are identifiers, not expressions or string literals.  Module and
-function matching is case-insensitive; the namespace name is case-sensitive.  Names beginning with `m` followed by an
-uppercase letter are recommended.
+functions a compiler-managed namespace.  Both names are identifiers, not expressions or string literals.  Module names
+are matched case-insensitively, while namespace and function names are case-sensitive.  Exported function names must use
+their canonical spelling, such as `mGfx.DrawPixel`; `mGfx.drawPixel` is invalid.  Names beginning with `m` followed by an
+uppercase letter are recommended for namespaces.
 
 A module declaration is permitted only at compilation-unit level.  It may appear in a selected compile-time `@if`
 branch, and its namespace is visible from the declaration to the end of that source unit.  An imported file has its own
@@ -3717,27 +3778,52 @@ end
 @end
 ```
 
-**Library Development Pattern:**
+**Library Namespaces:**
 
-If developing a Tiri library, it is common to define a namespace and export global variables or functions under that namespace.  This example based on the `gui` library shows a common pattern for defining a library with a namespace and exporting global variables:
+A library can create a namespace value and publish it to importers with one declaration.  The name is an identifier,
+not a quoted string, and the optional initialiser must be a table, function or thunk literal on the same line:
 
-```
-   namespace 'gui'
+```lua
+namespace gui {
+   theme = 'light',
+   dpi = 160
+}
 
-   _LIB[_NS] = {
-      theme = 'light',
-      dpi = 160,
-      ...
-   }
-
-   gui = _LIB[_NS]
-
-gui.parseRGB = function(hex)
+gui.parseRGB = function(Hex)
    ...
 end
 ```
 
-Note that `_LIB` and `_NS` are special predefined variables available during import.  `_LIB` is a table used to store library interfaces, and `_NS` contains the declared namespace string, in this case `gui`.
+The declaration evaluates the initialiser once and exposes the resulting value through a readonly local named `gui`.
+The imported namespace and the library's local refer to the same value.  Assigning a different value to `gui` is an
+error, but fields of a table namespace remain mutable.
+
+An imported component can join an existing namespace without replacing it:
+
+```lua
+import 'gui'
+namespace gui
+
+gui.button = function(Options)
+   ...
+end
+```
+
+The join fails immediately if no registry entry exists.  Importing the root library first, as above, ensures the
+namespace has been created.  Multiple component files can join and extend the same namespace.
+
+Namespace values may also be callable.  For example, this declaration exports a function-valued `options` library:
+
+```lua
+namespace options function(Config:table!):table
+   return createParser(Config)
+end
+```
+
+`import 'options' as parserFactory` publishes the same registry value as a readonly `parserFactory` local.  The alias
+changes only the importing file's local name; it does not rename the library namespace.  `_LIB` remains runtime
+implementation storage and is not part of the library authoring pattern.  A namespace declaration does not define
+`_NS`.
 
 
 ### loadFile()
@@ -4006,12 +4092,12 @@ Some classes treat keys as parseable strings that are backed by built-in functio
 
 `item = view.getKey('item[10]')`
 
-#### object._state()
+#### object.state()
 
-The `_state()` method is a canonical Object method that attaches a per-script table to the object and returns it.  This
+The `state()` method is a canonical Object method that attaches a per-script table to the object and returns it.  This
 allows you to store custom data with the object that is separate from its definition.  Repeated calls for the same
 object return the same table; the table is removed when the object is destroyed.  As with `new`, direct dot calls are
-methods, while extracted or computed member reads are ordinary fields and do not return a bound function.
+methods, while extracted or computed member reads are ordinary fields and do not return a bound function.  A native `state` field can coexist with this method: `object.state()` returns the attached table, while `object.state` and `object['state']` read the native field.  Assignments to the field do not change the attached table.
 
 ---
 
@@ -4192,11 +4278,61 @@ print(f"After collection: {final} MB")
 
 ## Math Interface
 
+Exponentiation uses the right-associative `**` operator.  The redundant `math.pow()` interface is not provided.  Code
+that needs exponentiation as a first-class function can wrap the operator in a function or closure.
+
+### math.ldexp()
+
+`result = math.ldexp(Value, Exponent)`
+
+Multiply `Value` by 2 raised to `Exponent`.  `Exponent` must be a finite integer; fractional values, NaN and infinity
+raise an argument error.  Overflow and underflow follow IEEE-754 behaviour, so sufficiently large positive and
+negative exponents produce infinity and zero respectively.
+
+### math.random()
+
+```lua
+fraction = math.random()
+integer = math.random(Stop)
+integer = math.random(Min, Max)
+```
+
+With no arguments, return a floating-point value in `[0, 1)`.  `math.random(Stop)` requires a finite integer `Stop`
+greater than zero and returns an integer in `[0, Stop)`.  `math.random(Min, Max)` requires finite integer bounds with
+`Min <= Max` and returns an integer in the inclusive range `[Min, Max]`.  Equal explicit bounds return that bound.
+
+Invalid calls raise an argument error without advancing the pseudo-random number generator.  `math.randomSeed(Seed)`
+restarts the generator, allowing a sequence to be reproduced on a supported platform.  This generator is intended
+for simulation and general-purpose randomisation, not cryptography.
+
+### math.clamp()
+
+`result = math.clamp(Value, Lower, Upper)`
+
+Constrain `Value` to the inclusive interval `[Lower, Upper]`.  The bounds must be ordered and must not be NaN;
+`Lower > Upper` and NaN bounds raise an argument error.  Infinite bounds are permitted.  A NaN `Value` is propagated.
+All-integer arguments produce an integer result; a range containing floating-point arguments produces a
+floating-point result.
+
 ### math.round()
 
-`math.round(Num, [DecimalPlaces])`
+`result = math.round(Value)`
 
-Round floating point `Num` to the nearest integer.  If `DecimalPlaces` is specified then the function will round to the place indicated.  For example `math.round(8.2468,2)` rounds to `8.25`.
+Round `Value` to the nearest integer-valued number, with halfway cases rounded away from zero.  NaN and positive or
+negative infinity are preserved.  An exact negative-zero result retains its sign.  The function accepts exactly one
+argument; use string formatting for decimal presentation.
+
+### math.min() and math.max()
+
+```lua
+minimum = math.min(Value, ...)
+maximum = math.max(Value, ...)
+```
+
+Return the least or greatest of one or more numeric arguments.  A NaN in any argument is propagated.  When equal
+positive and negative zeros are present, `math.min()` returns negative zero and `math.max()` returns positive zero,
+independently of argument order.  All-integer arguments produce an integer result; otherwise the result is a
+floating-point number.
 
 ---
 
@@ -4208,7 +4344,21 @@ The Lua-based strings interface is extended with a number of useful functions th
 
 `str = string.alloc(Size)`
 
-Create a string of a given size in bytes.  This feature is intended for creating sized data buffers that can be passed to Kōtuku interfaces.
+Return a distinct mutable byte buffer of exactly `Size` bytes.  Every byte is initially NUL (`0`), including for
+sizes that are not word-aligned.  A zero size returns a distinct empty buffer.  Negative sizes raise an argument
+error.
+
+Ordinary Tiri strings are immutable and interned, so equal text normally refers to the same string object.
+`string.alloc()` buffers are mutable and are not interned.  Use them when a Kōtuku API declares a mutable string or
+byte-span argument and writes data into caller-provided storage, such as `File.acRead()`.  The buffer length remains
+`Size`; when an API reports the number of bytes written, use that result to select the valid portion.  For example,
+`buffer.sub(0, bytes_written)` creates an ordinary immutable string containing the written bytes.
+
+Mutable buffers are permitted as table keys, but use object identity rather than byte content.  The same buffer
+continues to retrieve its entry after its contents change, while another buffer or ordinary string with identical
+bytes is a different key.  Table hashing uses the buffer's immutable allocation identity, so mutation does not
+invalidate table lookup or JIT assumptions.  In contrast, `string.hash()` and ordered string comparisons read the
+current bytes.  Convert a buffer to an ordinary string before using its content as a key.
 
 ### string.cap()
 
@@ -4291,6 +4441,18 @@ result, count = "hello world".replace("o", "0") -- result = "hell0 w0rld", count
 
 -- Replace only the first occurrence
 result, count = "aaa".replace("a", "b", 1) -- result = "baa", count = 1
+```
+
+### string.toArray()
+
+`bytes = string.toArray(Text)` or `bytes = Text.toArray()`
+
+Returns a new, independently owned `array<byte>` containing the string's raw bytes.  The array length equals the string's
+byte length, including embedded NUL bytes.  No terminator is appended and no character decoding is performed.  An empty
+string produces an empty byte array.  Changing the array does not change the source string.
+
+```lua
+bytes = "A\0B".toArray()  -- Three bytes: 65, 0, 66
 ```
 
 ### string.trim()
@@ -4934,7 +5096,7 @@ print(mask[1])  -- 4294967295
 Tiri numbers use IEEE-754 doubles, so `array<uint64>` retains its native bits but script-level values above
 `2^53 - 1` cannot be guaranteed exact after a read/write round trip.
 
-Byte arrays also provide explicit buffer operations.  `array.new(String)`, `copy(String)`, `setString()`, and
+Byte arrays also provide explicit buffer operations.  `string.toArray(String)`, `copy(String)`, `setString()`, and
 `array<byte>.push(String)` copy raw string bytes, including embedded NUL bytes.  Compound concatenation with a byte
 array appends string bytes, formatted numbers or another byte array.  These buffer operations do not make strings valid
 ordinary numeric elements: `bytes[0] = 'A'` still raises, while `bytes.push('A')` appends one raw byte.
@@ -4943,23 +5105,29 @@ ordinary numeric elements: `bytes[0] = 'A'` still raises, while `bytes.push('A')
 ### array.new()
 
 ```lua
-arr = array.new(Size, Type)
-arr = array.new(String)
+arr = array.new(Type, Size)
 ```
 
-The traditional `array <>` syntax is syntactic sugar that desugars to `array.new()` and `array.of()` calls.  We recommend against calling `array.new()` directly unless an edge case makes it necessary.  There is however, one unique feature in that passing a string to `array.new()` will create a byte array from the string's contents.
+The `array <>` syntax desugars to `array.new()` and `array.of()` calls and is recommended for ordinary construction.
+Use `array.new()` when the element type is supplied dynamically.  Both arguments are required.  To copy a string into a
+byte array, use `string.toArray(String)`.
+
+| Parameter | Description |
+|-----------|-------------|
+| `Type` | Element type name, such as `'int'`, `'byte'`, or `'struct<Point>'`. |
+| `Size` | Non-negative number of elements.  Zero creates an empty array. |
 
 **Examples:**
 
 ```lua
 -- Create a 100-element integer array
-int_arr = array.new(100, 'int')
+int_arr = array.new('int', 100)
 
 -- Create an array from a string (each byte becomes an element)
-byte_arr = array.new('Hello World')
+byte_arr = string.toArray('Hello World')
 
 -- Create an empty array (useful for dynamic filling)
-empty_arr = array.new(0, 'double')
+empty_arr = array.new('double', 0)
 ```
 
 ### array.of()
@@ -5006,7 +5174,7 @@ arr = array<float, 10>
 print(arr.type())     -- Prints 'array'
 print(rawtype(arr))   -- Prints 'array<float>'
 
-byte_arr = array.new('test')
+byte_arr = string.toArray('test')
 print(byte_arr.type())     -- Prints 'array'
 print(rawtype(byte_arr))   -- Prints 'array<byte>'
 ```
@@ -5236,7 +5404,7 @@ arr.copy({10, 20, 30, 40, 50})
 Extracts a substring from a byte/char array.  `Start` is the starting byte index (0-based).  `Length` is the number of bytes to extract (defaults to all).
 
 ```lua
-arr = array.new('Hello World')
+arr = string.toArray('Hello World')
 print(arr.getString(0, 5))   -- Prints 'Hello'
 print(arr.getString(6))      -- Prints 'World'
 ```
