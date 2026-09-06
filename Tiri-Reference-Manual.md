@@ -179,6 +179,8 @@ The following Lua/LuaJIT features are unsupported or modified:
 - `goto` and `::label::` statements; superceded by `continue`, `break`, `defer`
 - `bit.*` library; replaced with native bitwise operators
 - `select()`; replaced with result masks `[_*]`
+- `collectgarbage()`; replaced with `processing.collect()`
+- `newproxy()`; removed without replacement
 - `loadstring()`; replaced with `load()`
 - `dofile()`; replaced with `loadFile()`
 - `pcall()` and `xpcall()`; replaced with `try … except`
@@ -1249,15 +1251,15 @@ and native callbacks enforce the same contract.  Checks are exact and do not con
 numeric `num`-to-`int` representation coercion: a numeric string does not satisfy `num`, and a number does not satisfy
 `str`.  `func` includes values accepted through normal callable dispatch.
 Named structure annotations require the exact named layout, and `range` accepts only range userdata.  The `userdata`
-type accepts ordinary full userdata, such as values returned by `newproxy()`, and light userdata exposed by native
-bindings.  A range remains a distinct type and does not satisfy `userdata`.
+type accepts ordinary full userdata, such as compiled regex values, and light userdata exposed by native bindings.  A
+range remains a distinct type and does not satisfy `userdata`.
 
 ```lua
 function retain_proxy(Proxy:userdata):userdata
    return Proxy
 end
 
-local proxy:userdata = retain_proxy(newproxy(true))
+local proxy:userdata = retain_proxy(regex.new(''))
 ```
 
 By default, `nil` satisfies every parameter annotation.  This includes omitted arguments, which arrive as `nil`.
@@ -4051,7 +4053,8 @@ Note: If an object has been created as the child of another, e.g. `viewport.new(
 
 Call `free()` to terminate an object resource immediately without removing the interface.  If the object is weakly referenced then `free()` is the most practical means of removal.
 
-Calling `free()` is discouraged in general usage - a safer pattern is to set object references to `nil` and either wait for garbage collection or call `collectgarbage()`.
+Calling `free()` is discouraged in general usage - a safer pattern is to set object references to `nil` and either wait
+for garbage collection or call `processing.collect()`.
 
 ### Garbage Collection
 
