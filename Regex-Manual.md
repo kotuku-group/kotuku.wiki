@@ -1,5 +1,3 @@
-# Regex Manual
-
 This manual provides comprehensive technical documentation for regular expression support in Kōtuku. It covers pattern syntax, behaviour, and all supported features for both Tiri and C++ developers.
 
 For information on how to use the Regex class and its methods in your code, please refer to the Regex module API documentation.

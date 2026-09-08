@@ -346,7 +346,7 @@ Valid options to use when defining the search table are as follows:
 |:-|:-|
 |nameFilter|Include file/folder names that match this filter string exactly, or provide a compiled regex for pattern matching.|
 |contentFilter|Include files that contain this content.|
-|caseSensitive|Enforces case-sensitive name comparisons if `true`.|
+|caseSensitive|Enforces case-sensitive exact-string comparisons if `true`.  Regex filters otherwise gain `regex.ICASE` internally while retaining their original flags.|
 |matchFeedback|Call this function each time that a matched file is discovered.  Returning `ERR_Terminate` will stop the search.  Synopsis: `function(Path, File, Attributes)`|
 |ignoreFeedback|Call this function each time that a file fails to pass filter matches.|
 |minSize|Filter out files that do not meet or exceed this minimum size.|

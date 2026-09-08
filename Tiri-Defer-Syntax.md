@@ -1,5 +1,3 @@
-# Tiri Defer Syntax Patterns
-
 The `defer` statement in Tiri provides Go-style deferred execution, allowing you to schedule cleanup code that runs automatically when a scope exits. This tutorial explains defer patterns with practical examples.
 
 ## Table of Contents
