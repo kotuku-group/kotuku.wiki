@@ -1,20 +1,19 @@
-The Kōtuku repository is setup for agentic coding, and is readily configured for Claude Code and Codex by default.  You'll find that an `AGENTS.md` file and a `.claude` settings folder are preconfigured for you.  If you're using another agent, check if it supports `AGENTS.md` files, otherwise find a way to use it as the basis for your chat sessions.
+The main Kōtuku framework [repository](https://github.com/kotuku-group/kotuku) is setup for agentic coding, and is readily configured for Claude Code and Codex as our main support targets.  An existing `AGENTS.md` file and a `.agents` sub-folder are central to this purpose.  With the Kōtuku repository as the centre for your program development, create a `projects` sub-folder in which to store your projects.  When running your agent from that location, it will find the necessary configuration files automatically.
 
-If you're coding with the `origo` executable to write Tiri scripts exclusively, note that you'll need to install Kōtuku's GitHub repository in order to get the agent to write Tiri code.  This is because the release archives are intended for running code only, and are missing the documentation and configuration information that the agent will need to be effective.
+If the full Kōtuku repo is excessive for your needs, or if you want to create a repository with no overhead, use the [Kōtuku Agent Kit](https://github.com/kotuku-group/kotuku-agent-kit) as a Git submodule.  The kit adds the most essential agent skills to your project so that they can code effectively.  Full installation instructions are provided in the kit.
 
 ## General Coding Tips
 
-* Read the `AGENTS.md` file before you start.  It defines the guard rails that the agent will operate under, and how it will go about building and testing its work.
 * Always clear the context after completing the work on one feature and before working on another.  If the context window gets to the point where it has to compact, performance of the agent can deteriorate noticeably.
-* For Tiri coding, agents will write their best code after reading the existing example scripts and documentation in the repo.  Although already stated in the `AGENTS.md` file, these directives can be ignored and you may have to give it a reminder.
+* For Tiri coding, agents will write their best code after reading the existing example scripts and documentation.  Although already stated in the Tiri skill, these directives can be ignored and you may have to provide direction with a reminder.
 * Agents will make mistakes.  Enforce testing and code reviews as an essential part of the process.  This will create a feedback loop between what the agent has written and what it expects as a result.  You are also the last arbiter of correctness, and stepping in to make adjustments is a normal part of the process.
-* As of October 2025 our best results have been observed when using Codex, however we use both Claude Code and Codex interchangeably.  Avoid relying on only one agent; learning the strengths and weaknesses of multiple agents is key to unlocking higher productivity.
+* Our best results have been observed when using Codex, however we use both Claude Code and Codex interchangeably.  Avoid relying on only one agent; learning the strengths and weaknesses of multiple agents is key to unlocking higher productivity.
 
 ## Skills
 
-The repository ships a set of reusable *skills* in the `.agents/skills/` folder, which are specially adapted for work on this project.
+Agent skills are critical for getting the best out of your coding agent, and we have adapted our own processes on this basis.  As long as everything is configured correctly, the agent should automatically use the correct skills that we supply, without any special prompting.
 
-In Claude Code, a skill can be invoked directly as a slash command (e.g. `/flute-testing`), and the agent will also reach for the relevant skill automatically when a task matches its description.  Codex can directly invoke skills with the `$` prefix.
+Skills are located in the `.agents/skills/` folder.
 
 **Tiri scripting and testing**
 * `tiri-programming` — Use before writing, editing, reviewing, or testing any Tiri code, `.tiri` files, `scripts/gui` modules, examples, or Tiri-facing APIs.
@@ -33,46 +32,3 @@ In Claude Code, a skill can be invoked directly as a slash command (e.g. `/flute
 * `commit` — Commits to the repository using the project's required commit message format.
 
 When you start a task that one of these skills covers, mentioning the skill by name (or letting the agent auto-select it) ensures the project's conventions are applied consistently.
-
-## Effective Prompting for Kōtuku
-
-When starting a new task, you may need to explicitly remind the agent about Kōtuku-specific requirements:
-
-**For any coding task:**
-* "Build and test after making C++ changes" - Use if the agent is skipping compilation verification.
-
-**When asking for Tiri code:**
-* "Read at least 3 examples from `examples/` or `src/[module]/tests/` before writing code" - This will improve code quality.  The Tiri skill automatically does this for you.
-* Point the agent to specific example files most relevant to your task (e.g., `examples/widgets.tiri` for GUI work).
-
-**When asking for tests:**
-* "Write a Flute test following patterns in `src/[module]/tests/`" - Agents should study existing tests first.
-
-**When working with existing code:**
-* "Search for similar implementations before writing new code" - Critical for leveraging existing patterns.
-* "Check the documentation in `docs/xml/modules/classes/` for the [ClassName] API" - For detailed class information.
-
-## Using Multiple Agents Effectively
-
-Different agents have different strengths. Consider these strategies:
-
-**When to switch agents:**
-* If one agent repeatedly makes the same mistake despite corrections.
-* When you need a fresh perspective on a difficult problem.
-* If the context has grown too large, ask it to save a status report for the next agent and then continue afresh.
-
-**Learning agent personalities:**
-* Try different agents on similar small tasks to understand their strengths.
-* Some agents better understand existing code patterns.
-* Some are better at generating boilerplate or test code.
-* Some handle complex refactoring more reliably.
-
-**Maintaining consistency:**
-* When switching agents mid-feature, have the new agent review what's already been done.
-* Always point new agents to `AGENTS.md` and relevant examples.
-* Keep notes on which agent approaches worked well for different task types.
-
-**Leveraging complementary strengths:**
-* Use one agent for initial implementation, another for review and refinement.
-* Have one agent write tests for another agent's code.
-* For critical code, give multiple agents the same task and pick the best solution, or combination of both.
