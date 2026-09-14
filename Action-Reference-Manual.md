@@ -20,7 +20,7 @@ Finally, the `SubscribeAction()` function provides a monitoring feature that wil
 
 # Action Index
 
-[`Activate`](#activate) | [`Clear`](#clear) | [`Clipboard`](#clipboard) | [`CopyData`](#copydata) | [`DataFeed`](#datafeed) | [`Deactivate`](#deactivate) | [`Disable`](#disable) | [`DragDrop`](#dragdrop) | [`Draw`](#draw) | [`Enable`](#enable) | [`Flush`](#flush) | [`Focus`](#focus) | [`Free`](#free) | [`GetKey`](#getkey) | [`Hide`](#hide) | [`Init`](#init) | [`Lock`](#lock) | [`Move`](#move) | [`MoveToBack`](#movetoback) | [`MoveToFront`](#movetofront) | [`MoveToPoint`](#movetopoint) | [`Next`](#next) | [`Prev`](#prev) | [`Query`](#query) | [`Read`](#read) | [`Redimension`](#redimension) | [`Redo`](#redo) | [`Refresh`](#refresh) | [`Rename`](#rename) | [`Reset`](#reset) | [`Resize`](#resize) | [`SaveImage`](#saveimage) | [`SaveSettings`](#savesettings) | [`SaveToObject`](#savetoobject) | [`Seek`](#seek) | [`SetField`](#setfield) | [`SetKey`](#setkey) | [`Show`](#show) | [`Signal`](#signal) | [`Undo`](#undo) | [`Unlock`](#unlock) | [`Write`](#write)
+[`Activate`](#activate) | [`Clear`](#clear) | [`Clipboard`](#clipboard) | [`CopyData`](#copydata) | [`DataFeed`](#datafeed) | [`Deactivate`](#deactivate) | [`Disable`](#disable) | [`DragDrop`](#dragdrop) | [`Draw`](#draw) | [`Enable`](#enable) | [`Flush`](#flush) | [`Focus`](#focus) | [`Free`](#free) | [`GetKey`](#getkey) | [`Hide`](#hide) | [`Init`](#init) | [`Lock`](#lock) | [`Move`](#move) | [`MoveToBack`](#movetoback) | [`MoveToFront`](#movetofront) | [`MoveToPoint`](#movetopoint) | [`Next`](#next) | [`Prev`](#prev) | [`Query`](#query) | [`Read`](#read) | [`Redimension`](#redimension) | [`Redo`](#redo) | [`Refresh`](#refresh) | [`Rename`](#rename) | [`Reset`](#reset) | [`Resize`](#resize) | [`SaveImage`](#saveimage) | [`SaveSettings`](#savesettings) | [`SaveToObject`](#savetoobject) | [`Seek`](#seek) | `SetField` | [`SetKey`](#setkey) | [`Show`](#show) | [`Signal`](#signal) | [`Undo`](#undo) | [`Unlock`](#unlock) | [`Write`](#write)
 
 # Internal Actions
 
@@ -44,7 +44,7 @@ These actions are implemented for use internally, and must never be called from 
 
 It is typical for most classes that support the loading and processing of data to do so in their `Activate` support.
 
-Some objects will continue to perform their native activity after they return back to the client - for example, activating a `Sound` object will cause it to play audio in the background.  If background processing needs to be cancelled, this should be done with a [`Deactivate`](#Deactivate) call.
+Some objects will continue to perform their native activity after they return back to the client - for example, activating a `Sound` object will cause it to play audio in the background.  If background processing needs to be cancelled, this should be done with a [`Deactivate`](#deactivate) call.
 
 ### Implementation Details
 
@@ -102,13 +102,13 @@ To paste data from a clipboard into one of your objects, call the `GetFiles()` m
 |:-|:-|:-|
 |Dest|OBJECTPTR|The unique ID of the destination object.|
 
-The `CopyData` action is used to copy data between objects.  To execute the copy process, call the `CopyData` action on the _source_ object, and set the `Dest` to  the object that you are copying the data to.  If the  source object does not recognise the destination object type, it will make calls to the [`Write`](#Write) action to copy the data across.  If it does understand the destination object type, it may make an 'intelligent' copy.  For instance, when copying the data from one Bitmap to another, the image source will be _drawn_ to the destination.
+The `CopyData` action is used to copy data between objects.  To execute the copy process, call the `CopyData` action on the _source_ object, and set the `Dest` to  the object that you are copying the data to.  If the  source object does not recognise the destination object type, it will make calls to the [`Write`](#write) action to copy the data across.  If it does understand the destination object type, it may make an 'intelligent' copy.  For instance, when copying the data from one Bitmap to another, the image source will be _drawn_ to the destination.
 
 ### Implementation Details
 
 The `CopyData` action is provided so that data in one object can be copied across to another.  This may or may not involve data conversion.  For example, copying data between files is a straight forward process of copying a raw binary stream.  However, copying data between two Bitmaps would be more complicated, because we need to consider clipping and colour conversion issues. Copying between different classes is also permitted, for example copying an `Image` to a `File` could output the image as raw data.
 
-If you wish to write your routine so that it only supports recognised classes, return `ERR::NoSupport` for those at are unsupported.  To support all classes, include a fallback that uses the [`Write`](#Write) action to stream data to the destination object.
+If you wish to write your routine so that it only supports recognised classes, return `ERR::NoSupport` for those at are unsupported.  To support all classes, include a fallback that uses the [`Write`](#write) action to stream data to the destination object.
 
 ## DataFeed
 
@@ -141,11 +141,11 @@ This datatype is used to declare a file path that contains the data to be transf
 
 #### DATA::RAW
 
-Sending raw binary data to an object is equivalent to calling the [`Write`](#Write) action.  Set the `Size` to the byte length of the data.
+Sending raw binary data to an object is equivalent to calling the [`Write`](#write) action.  Set the `Size` to the byte length of the data.
 
 #### DATA::RECEIPT
 
-In response to a `DATA::REQUEST` from an object, a `RECEIPT` must be sent to the requesting object.  The receipt will contain a null-terminated XML string with the data that has been requested.  Please refer to the [`DragDrop`](#DragDrop) action for further information.
+In response to a `DATA::REQUEST` from an object, a `RECEIPT` must be sent to the requesting object.  The receipt will contain a null-terminated XML string with the data that has been requested.  Please refer to the [`DragDrop`](#dragdrop) action for further information.
 
 <!-- #### DATA::RECORD -->
 
@@ -174,7 +174,7 @@ The XML datatype shares the same qualities as `DATA::TEXT`, but explicitly decla
 
 `ERR acDeactivate(Object)`
 
-Deactivating an object that is still in an active state from the [`Activate`](#Activate) action will cause it to halt its activity.  If the object is not in an active state, this action does nothing.
+Deactivating an object that is still in an active state from the [`Activate`](#activate) action will cause it to halt its activity.  If the object is not in an active state, this action does nothing.
 
 ### Implementation Details
 
@@ -186,7 +186,7 @@ If the target object is in an inactive state at the time of the `Deactivate` cal
 
 `ERR acDisable(Object)`
 
-The `Disable` action is used to put an object into a state where it cannot respond to user interaction.  It is typically used to temporarily "turn off" objects in the interface.  For instance, disabling a `Vector` object will cause it to drop incoming user events such as button clicks and cursor motion.  An object will remain in a disabled state until enabled again with the [`Enable`](#Enable) action.
+The `Disable` action is used to put an object into a state where it cannot respond to user interaction.  It is typically used to temporarily "turn off" objects in the interface.  For instance, disabling a `Vector` object will cause it to drop incoming user events such as button clicks and cursor motion.  An object will remain in a disabled state until enabled again with the [`Enable`](#enable) action.
 
 Multiple calls to the `Disable` action will not nest unless the documentation for the object's class states otherwise.
 
@@ -198,7 +198,7 @@ It is important that only the user-interactive elements of the object are disabl
 
 If necessary, a class can nest multiple calls to the Disable action, although this would be considered to be an exception to the rule.  If you are going to support nesting, document this fact in the class.
 
-Support for the `Disable` action should also be matched with support for the [`Enable`](#Enable) action.  This will allow your disabled objects to return to a normal state, as disablement is usually only a temporary measure.
+Support for the `Disable` action should also be matched with support for the [`Enable`](#enable) action.  This will allow your disabled objects to return to a normal state, as disablement is usually only a temporary measure.
 
 ## DragDrop
 
@@ -220,8 +220,8 @@ When the item is dropped by releasing the mouse button over a `Surface`, the fol
 
 1. The mouse pointer will hide the draggable surface that was attached to it.
 2. The `DragDrop` action will be called on the surface that is under the pointer's hot spot.  The `Source`, `Item` number and datatype originally passed to `StartCursorDrag()` will be included in this action call.
-3. If a listener is subscribed to the `DragDrop` action of the targeted surface, it will be able to respond to the drag and drop operation.  The listener will need to send a `DATA::REQUEST` via the [`DataFeed`](#DataFeed) action to the object that is referenced in the `Source` parameter.  The listener can indicate supported datatypes that it will accept from the source (see the `DataFeed` action for further information) and the Item number received from the `DragDrop` action.
-4. The source object will respond by sending a `DATA::RECEIPT` message via the [`DataFeed`](#DataFeed) action.  This contains the item data in one of the requested formats.
+3. If a listener is subscribed to the `DragDrop` action of the targeted surface, it will be able to respond to the drag and drop operation.  The listener will need to send a `DATA::REQUEST` via the [`DataFeed`](#datafeed) action to the object that is referenced in the `Source` parameter.  The listener can indicate supported datatypes that it will accept from the source (see the `DataFeed` action for further information) and the Item number received from the `DragDrop` action.
+4. The source object will respond by sending a `DATA::RECEIPT` message via the [`DataFeed`](#datafeed) action.  This contains the item data in one of the requested formats.
 
 Data for drag and drop activity is defined in XML format.  The following template must be adhered to:
 
@@ -265,7 +265,7 @@ A choice can be made between defining a `path` or `object`.  The object must sup
 
 ### Implementation Details
 
-To support drag and drop, do not write a routine specifically targeting the `DragDrop` action.  Instead, use `SubscribeAction()` to listen to the `DragDrop` action of the surface that is used by your object.  In response to the receipt of a `DragDrop` action, send a `DATA::REQUEST` (via data feed) to the indicated Source object.  The rest of your support code for drag and drop will need to be written in your [`DataFeed`](#DataFeed) support routine.
+To support drag and drop, do not write a routine specifically targeting the `DragDrop` action.  Instead, use `SubscribeAction()` to listen to the `DragDrop` action of the surface that is used by your object.  In response to the receipt of a `DragDrop` action, send a `DATA::REQUEST` (via data feed) to the indicated Source object.  The rest of your support code for drag and drop will need to be written in your [`DataFeed`](#datafeed) support routine.
 
 ## Draw
 
@@ -293,7 +293,7 @@ The dimension parameters are provided so that the client can declare the precise
 
 `ERR acEnable(Object)`
 
-The Enable action is provided for the purposes of reactivating objects that have been disabled with the [`Disable`](#Disable) action.  When an object is enabled, it should be operating in its normal state.
+The Enable action is provided for the purposes of reactivating objects that have been disabled with the [`Disable`](#disable) action.  When an object is enabled, it should be operating in its normal state.
 
 ### Implementation Details
 
@@ -307,7 +307,7 @@ If an `Enable` call is made to an object that is not disabled, do nothing and re
 
 This action will flush all buffered data from an object. Flushing can be useful when applied to I/O based objects  that  buffer data to speed up processing times. As a result of flushing,  unwritten data will either be dumped to its  physical location or  related output device, depending on the object specifications.
 
-Note that any object using a buffering technique will automatically flush its data when you [`Free`](#Free) it.
+Note that any object using a buffering technique will automatically flush its data when you [`Free`](#free) it.
 
 ### Implementation Details
 
@@ -327,7 +327,7 @@ This action is usually called on drawable objects (e.g. `Surface` objects) when 
 
 If your class requires notification when a drawable object has received the focus, do not write support for the `Focus` action.  You should instead use the `SubscribeAction()` function to listen to the `Focus` action of the drawable object that you are interested in.
 
-If your class needs to be informed when one of its objects has lost the focus, support the [`LostFocus`](#LostFocus) action.
+If your class needs to be informed when one of its objects has lost the focus, support the [`LostFocus`](#lostfocus) action.
 
 ## Free
 
@@ -346,7 +346,8 @@ If an exclusive lock is active at the time of calling `Free`,  the object will b
 
 Derived classes need to support this action if their code tracks resources seperately to the base class.  To prevent allocations between a base class and derived class from being confused, the fields that reference resources should be driven to `NULL` after their termination.  If your derived class requires its own private data area for resource management, the `DerivedPtr` field is available for this purpose.
 
-## FreeWarning <!-- Private -->
+<!-- Private -->
+## FreeWarning
 
 This is an internal action that is used for receiving a warning prior to an object being freed.  It should never be called from client code.
 
@@ -365,7 +366,7 @@ If an object is in a `collecting` state, for instance if the app is shutting dow
 |Key|STRVIEW|The name of a key value.|
 |Value|STRING|A reference to a string that will receive the retrieved value.|
 
-The `GetKey` action is used to retrieve custom key-values from an object.  Keys can either be functional, as is the case for `XML`'s xpath support, or they can be created by the client using [`SetKey`](#SetKey).
+The `GetKey` action is used to retrieve custom key-values from an object.  Keys can either be functional, as is the case for `XML`'s xpath support, or they can be created by the client using [`SetKey`](#setkey).
 
 To retrieve a key-value, set the `Key` and the matching value will be returned in the `Value` string.  If the requested `Key` does not exist, `Value` will be cleared.
 
@@ -385,7 +386,7 @@ Adequate documentation for the client is strongly recommended when supporting th
 
 `ERR acHide(Object)`
 
-Hiding is used to remove objects from the sight of the user. Examples of this include hiding `Vector` and `File` objects.  Use the [`Show`](#Show) action to make the object visible again.
+Hiding is used to remove objects from the sight of the user. Examples of this include hiding `Vector` and `File` objects.  Use the [`Show`](#show) action to make the object visible again.
 
 ### Implementation Details
 
@@ -401,7 +402,7 @@ Changing the visible state of a graphics object can trigger a redraw of the disp
 
 `ERR acInit(Object)`
 
-This action  initialises objects so that they can be used for their intended purpose. The process of initialisation is   compulsory, and  _you may not use any other actions on an object until it has been initialised_.  Exceptions to this rule only apply to the [`Free`](#Free), [`GetKey`](#GetKey) and [`SetKey`](#SetKey) actions.
+This action  initialises objects so that they can be used for their intended purpose. The process of initialisation is   compulsory, and  _you may not use any other actions on an object until it has been initialised_.  Exceptions to this rule only apply to the [`Free`](#free), [`GetKey`](#getkey) and [`SetKey`](#setkey) actions.
 
 If the initialisation of an object fails due to a support problem (for example, if you ask an `Image` object to load a TIFF image when it only supports PNG), the `Init` action can look for a derived class that handles the data. If a supporting derived class exists, a partial transfer of ownership will occur and the object's management will be shared between both the base class and the derived class.
 
@@ -425,11 +426,11 @@ Never free an object from inside its own initialisation routine; this is a matte
 
 The `Lock` action can be used on an object when you don't want it to be moved, deleted or otherwise altered by other processes for a period of time.  This is commonly needed for files.
 
-Each initial and subsequent calls to Lock must be matched with calls to the [`Unlock`](#Unlock) action, because locks will nest.  Once all locks have been removed, manipulation of the object is possible again.  The following conditions apply to locking behaviour:
+Each initial and subsequent calls to Lock must be matched with calls to the [`Unlock`](#unlock) action, because locks will nest.  Once all locks have been removed, manipulation of the object is possible again.  The following conditions apply to locking behaviour:
 
 * Other tasks _may_ be able to gain limited access to the object's data after you have locked it (e.g. locking a file may prevent writing, but other processes could still read the file). The class should document this behaviour.  If it doesn't, work on the assumption that other processes will have read access to the object's data.
 * The object will be fixed in place and cannot be moved or deleted, even by your own process, until it is unlocked.
-* If you [`Free`](#Free) a locked object, its class will automatically reverse all locks that exist at the time of termination.
+* If you [`Free`](#free) a locked object, its class will automatically reverse all locks that exist at the time of termination.
 
 Please be aware that the `Lock` action and `LockObject()` are functionally very different.  To clarify, the `LockObject()` function is used to gain exclusive, temporary access to the use of an object's interface.  It has no impact on the material use of the underlying data that the object might be referencing.
 
@@ -441,9 +442,10 @@ As a result of locking, the object will be fixed in place and cannot be moved or
 
 Detailed documentation on locking behaviour is strongly recommended for the client.
 
-Supporting the [`Unlock`](#Unlock) action is required in tandem with `Lock`.  Multiple locking calls are expected to nest, and a counter should be used to ensure that this is the case.
+Supporting the [`Unlock`](#unlock) action is required in tandem with `Lock`.  Multiple locking calls are expected to nest, and a counter should be used to ensure that this is the case.
 
-## LostFocus <!-- Private -->
+<!-- Private -->
+## LostFocus
 
 This is an internal action managed by the `Surface` class.  It should never be called by the client.
 
@@ -463,7 +465,7 @@ The `Move` action is provided to move graphical objects to a new position.  Coor
 
 Note: The `DeltaZ` parameter is ignored if the target does not support three dimensions.
 
-The [`MoveToPoint`](#MoveToPoint) action may also be available as an alternative choice to `Move`, and uses absolute positioning.
+The [`MoveToPoint`](#movetopoint) action may also be available as an alternative choice to `Move`, and uses absolute positioning.
 
 ### Implementation Details
 
@@ -512,9 +514,10 @@ The `MoveToPoint` action is provided to move graphical objects to a new position
 
 The client is required to set the `MTF::X`, `MTF::Y` and/or `MTF::Z` flags according to the parameters that were specified.  This feature allows you to move the object to a specific horizontal coordinate without altering the vertical position, for example.
 
-The [`Move`](#Move) action may also be available as an alternative choice to `MoveToPoint`, and uses relative positioning.
+The [`Move`](#move) action may also be available as an alternative choice to `MoveToPoint`, and uses relative positioning.
 
-## NewChild <!-- Private -->
+<!-- Private -->
+## NewChild
 
 |Name|Type|Description|
 |:-|:-|:-|
@@ -558,25 +561,25 @@ Returning an error code will cause the object creation process to fail.
 
 `ERR acNext(Object)`
 
-The `Next` and [`Prev`](#Prev) actions are used to traverse a sequence of related objects, such as the entries in a list or a chain of sibling objects.  Calling `Next` advances to the object that follows the target in its sequence.
+The `Next` and [`Prev`](#prev) actions are used to traverse a sequence of related objects, such as the entries in a list or a chain of sibling objects.  Calling `Next` advances to the object that follows the target in its sequence.
 
 The meaning of 'next' is defined by the object's class, so consult the class documentation to confirm the behaviour and how the resulting position is reported.  If the target has no successor, `ERR::NothingDone` is typically returned.
 
 ### Implementation Details
 
-Support `Next` if your class represents a member of an ordered sequence and forward traversal is meaningful.  Pair it with [`Prev`](#Prev) so that the client can move in either direction.
+Support `Next` if your class represents a member of an ordered sequence and forward traversal is meaningful.  Pair it with [`Prev`](#prev) so that the client can move in either direction.
 
 ## Prev
 
 `ERR acPrev(Object)`
 
-The `Prev` and [`Next`](#Next) actions are used to traverse a sequence of related objects.  Calling `Prev` moves to the object that precedes the target in its sequence.
+The `Prev` and [`Next`](#next) actions are used to traverse a sequence of related objects.  Calling `Prev` moves to the object that precedes the target in its sequence.
 
 The meaning of 'previous' is defined by the object's class, so consult the class documentation to confirm the behaviour and how the resulting position is reported.  If the target has no predecessor, `ERR::NothingDone` is typically returned.
 
 ### Implementation Details
 
-Support `Prev` if your class represents a member of an ordered sequence and backward traversal is meaningful.  Pair it with [`Next`](#Next) so that the client can move in either direction.
+Support `Prev` if your class represents a member of an ordered sequence and backward traversal is meaningful.  Pair it with [`Next`](#next) so that the client can move in either direction.
 
 ## Query
 
@@ -604,7 +607,7 @@ It is advised that your documentation specifies the exact fields that are update
 
 Use the `Read` action to read data from an object and into a supplied memory buffer.  While commonly used for file I/O, `Read` is useful for many situations involving the streaming of data from an external source.
 
-Making a `Read` call will result in the object reading the total number of bytes defined by `Length` into the provided `Buffer`. If the class supports a seek marker, the read will start from the `Position` field's index. The `Position` will be incremented by the amount of bytes read  if the call succeeds.  Altering the position of the seek marker is possible with the [`Seek`](#Seek) action, if the class supports it.
+Making a `Read` call will result in the object reading the total number of bytes defined by `Length` into the provided `Buffer`. If the class supports a seek marker, the read will start from the `Position` field's index. The `Position` will be incremented by the amount of bytes read  if the call succeeds.  Altering the position of the seek marker is possible with the [`Seek`](#seek) action, if the class supports it.
 
 If the `Length` exceeds the total number of bytes left in the object, `Read` will only read as many bytes as there are available.  If the class supports a `Size` field then it can be used to determine the number of bytes that are left to read.
 
@@ -616,7 +619,7 @@ The `Read` action is commonly used to read data from files, but can theoreticall
 
 The `Buffer` parameter points directly to the area that will receive data from your object.  The `Length` will indicate the number of bytes that a program wants to retrieve.  If the `Length` is larger than the amount of data that is available, write out the full amount of data remaining.
 
-Your class should support a `Position` field to indicate the current byte position from which the `Read` action will start. Increment the `Position` by the number of bytes that were read from the object's data store before returning to the client.  Also consider supporting the [`Seek`](#Seek) action to manipulate the `Position` value.
+Your class should support a `Position` field to indicate the current byte position from which the `Read` action will start. Increment the `Position` by the number of bytes that were read from the object's data store before returning to the client.  Also consider supporting the [`Seek`](#seek) action to manipulate the `Position` value.
 
 Your class should also support a `Size` field if the total amount of available data is a known quantity.  If the source is a stream of unknown size then the `Size` should be set to zero, and the client should be given a means to determine that the source is streaming.
 
@@ -647,7 +650,7 @@ The `Depth` parameter is typically used for objects supporting a Z-order or Z-ax
 |:-|:-|:-|
 |Steps|INT|The number of undo operations to reverse.|
 
-Calling Redo will reverse previous calls to the [`Undo`](#Undo) action.  The `Steps` value defines how many operations to redo and can be set to one for a single step.  This action can be called once for every previous call to Undo.  If there is nothing to redo, `ERR::NothingDone` will be returned.
+Calling Redo will reverse previous calls to the [`Undo`](#undo) action.  The `Steps` value defines how many operations to redo and can be set to one for a single step.  This action can be called once for every previous call to Undo.  If there is nothing to redo, `ERR::NothingDone` will be returned.
 
 ## Refresh
 
@@ -685,9 +688,9 @@ If your class supports naming (e.g. for the purpose of representing a data locat
 
 Using `Reset` on an object will revert its state to one that is similar to when it was first initialised.
 
-The exact behaviour of a reset is class dependent, but as a rule, object data will not be destroyed as a result of calling this action (the [`Clear`](#Clear) action is typically used for this purpose). A common example of a reset is to [`Seek`](#Seek) back to a position of zero, stop any currently running activity, then reset the object state back to normal.
+The exact behaviour of a reset is class dependent, but as a rule, object data will not be destroyed as a result of calling this action (the [`Clear`](#clear) action is typically used for this purpose). A common example of a reset is to [`Seek`](#seek) back to a position of zero, stop any currently running activity, then reset the object state back to normal.
 
-Be wary of confusing the consequences of a `Reset` with the [`Flush`](#Flush) action.   Some objects will flush themselves as a consequence of a `Reset`, but the key difference is that calling [`Flush`](#Flush) will not result in a change of state.
+Be wary of confusing the consequences of a `Reset` with the [`Flush`](#flush) action.   Some objects will flush themselves as a consequence of a `Reset`, but the key difference is that calling [`Flush`](#flush) will not result in a change of state.
 
 ### Implementation Details
 
@@ -720,9 +723,9 @@ Setting any of the `Width`, `Height` and `Depth` values to zero is permitted if 
 
 `SaveImage` is used to save an object's graphics to a storage object of your choosing.  The process of saving the image will leverage the `Image` class, which by default saves images in PNG format.  If an alternative image format provided by a `Image` derived class is desired, it can be referenced in the `ClassID` parameter.  For instance, specifying `ID_JPEG` in `ClassID` is sufficient to save an image in JPEG format.
 
-The object referenced in `Dest` must be from a class that supports the [`Write`](#Write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
+The object referenced in `Dest` must be from a class that supports the [`Write`](#write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
 
-In some cases, the `SaveImage` and [`SaveToObject`](#SaveToObject) actions will both save image information (for example the `Image` and `Bitmap` classes will do this) but objects that can be represented as an image and in a native data format will make a clear distinction between the two.
+In some cases, the `SaveImage` and [`SaveToObject`](#savetoobject) actions will both save image information (for example the `Image` and `Bitmap` classes will do this) but objects that can be represented as an image and in a native data format will make a clear distinction between the two.
 
 ### Implementation Details
 
@@ -747,7 +750,7 @@ The SaveSettings action exists to simplify the saving of configuration informati
 
 This action will save an object's data to a storage object of your choosing.  The data will be saved in a file format that can be reloaded at a later time using the same class.
 
-The object referenced in `Dest` must be from a class that supports the [`Write`](#Write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
+The object referenced in `Dest` must be from a class that supports the [`Write`](#write) action.  Typically this would be a `File` object, but this is not imposed as a restriction.
 
 The `ClassID` is optional, and can be used to specify a derived class that is preferred for encoding the object data.  For example, the `Sound` class supports WAV data by default, but we could save audio in MP3 format if the `MP3` class was referenced here.
 
@@ -818,7 +821,7 @@ Please note that if you support this action then it is recommended that you prov
 
 Calling this action will make the target object visible to the user.  While graphics objects are the obvious use-case for this action, non-visual objects such as files can also support visibility changes.
 
-Showing an object that is already visible has no effect.  To make the target object invisible, call the [`Hide`](#Hide) action.
+Showing an object that is already visible has no effect.  To make the target object invisible, call the [`Hide`](#hide) action.
 
 ### Implementation Details
 
@@ -858,7 +861,7 @@ Some class types may need to be configured before they will initialise an undo b
 
 The `Unlock` action complements [`Lock`](#lock) in order to provide the necessary means for  releasing locks.   Unlocking an object will release all the locking conditions that have been placed on it (but bear in mind that multiple locks will nest).
 
-If you [`Free`](#Free) an object that is still under lock conditions, the object will automatically unlock itself.
+If you [`Free`](#free) an object that is still under lock conditions, the object will automatically unlock itself.
 
 ## Write
 
@@ -872,7 +875,7 @@ If you [`Free`](#Free) an object that is still under lock conditions, the object
 
 Use the `Write` action to write data from a buffer to an object.  While commonly used for file I/O, `Write` is useful for many situations involving the streaming of data to an external source.
 
-Making a `Write` call will write `Length` number of bytes from the provided `Buffer` to the object. If the class supports a seek marker, it will start the write operation from the  point determined by the `Position` field. The `Position` field will be incremented to `Position + Length` if the call succeeds.  Altering the position of the seek marker is possible with the [`Seek`](#Seek) action, if the class supports it.
+Making a `Write` call will write `Length` number of bytes from the provided `Buffer` to the object. If the class supports a seek marker, it will start the write operation from the  point determined by the `Position` field. The `Position` field will be incremented to `Position + Length` if the call succeeds.  Altering the position of the seek marker is possible with the [`Seek`](#seek) action, if the class supports it.
 
 If the object is at capacity then it may attempt to increase its space to write out the entire `Buffer` that has been provided.  If it cannot do this, it will attempt to write as much information as possible and return an `ERR::Okay` code.  If it cannot write out any data, it will return a fail code.  If the object's class has a `Size` field, this may be expanded as a result of the call.
 
@@ -884,7 +887,7 @@ The `Write` action is commonly used to write data to files, but can theoreticall
 
  If the `Length` exceeds the total amount of space available for writing data and nothing further can be written, return an error code of `ERR::LowCapacity`.
 
-Your class should support a `Position` field to indicate the current byte position from which the `Write` action will start. Increment the `Position` by the number of bytes that were written to the object's data store before returning to the client.  Also consider supporting the [`Seek`](#Seek) action to manipulate the `Position` value.
+Your class should support a `Position` field to indicate the current byte position from which the `Write` action will start. Increment the `Position` by the number of bytes that were written to the object's data store before returning to the client.  Also consider supporting the [`Seek`](#seek) action to manipulate the `Position` value.
 
 Your class should also support a `Size` field if the size of its objects is discrete.  If an object is functioning as a stream, the `Size` should be set to zero, and the client should be given a means to determine that the object is in streaming mode.
 

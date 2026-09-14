@@ -13,6 +13,7 @@ The following table lists all active error codes and their associated message.  
 |EndOfSequence|The end of the sequence has been reached.|
 |Terminate / ExceptionThreshold|Termination requested.|
 |NoMemory|Not enough memory available.|
+|TestFailed|One or more unit tests reported a failure.|
 |InUse|Resource is in use.|
 |Failed|General failure.|
 |File|File error, e.g. file not found.|
@@ -26,20 +27,26 @@ The following table lists all active error codes and their associated message.  
 |Read|Error reading data.|
 |Write|Error writing data.|
 |LockFailed / Lock|Failed to lock a required resource.|
+|HTTPStatus|The server returned an HTTP status code outside the 2xx range.|
 |LostClass|The object has lost its class reference.|
 |NoAction|The object does not support this operation.|
 |NoSupport|Operation not supported.|
 |Memory|General memory error.|
 |Timeout / TimeOut|Function timed-out before successful completion.|
+|Decryption|Unspecified failure during decryption of a data stream.|
 |LowCapacity|Array is at low capacity.|
 |Init|Error in Init()ialising an object.|
 |NoPermission / Permissions / PermissionDenied|General security violation.|
 |SystemCorrupt|System corruption detected.|
+|Encryption|Unspecified failure during encryption of a data stream.|
+|Handshake|A secure connection handshake failed.|
 |CoreVersion|A compatible version of the Core is required.|
+|LoadCertificate|A TLS certificate, private key or trust store could not be loaded.|
 |ModuleValidation|Module validation has failed.|
 |ProcessCreation|Process creation has failed.|
 |MissingClassName|Class name not provided.|
 |OutOfRange|A value is outside of the valid range.|
+|ResourceRegistration|Failed to register a resource with the system.|
 |ArrayFull|Array has reached capacity and cannot be expanded.|
 |Query|Attempt to Query() failed.|
 |DoNotExpunge|Do not expunge yet.|
@@ -173,4 +180,3 @@ The following table lists all active error codes and their associated message.  
 |ParameterRequired|Missing required parameter.|
 |ParameterUnknown|Unknown parameter name.|
 |SetValueNotStruct|Attempted to set a struct field with an incompatible value.|
-|ResourceRegistration|Failed to register a resource with the system.|

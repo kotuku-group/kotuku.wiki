@@ -1,5 +1,3 @@
-# Table of Contents
-
 1. [Introduction](#introduction)
 1. [Object Identity](#object-identity)
 2. [The Local Object Tree](#the-local-object-tree)

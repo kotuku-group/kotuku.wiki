@@ -46,7 +46,7 @@ The first event argument is normally the widget itself.  The remaining arguments
 
 # Index
 
-[Button](#button) | [Checkbox](#checkbox) | [Colour Dialog](#colourdialog) | [Combobox](#combobox) | [Dialog](#dialog) | [Divider](#divider) | [File Dialog](#filedialog) | [File View](#fileview) | [Font Dialog](#fontdialog) | [Icon](#icon) | [Input](#input) | [Menu](#menu) | [Menubar](#menubar) | [Scrollbar](#scrollbar) | [Toolbar](#toolbar) | [Tooltip](#tooltip) | [Window](#window) | [Views](#views)
+[Button](#button) | [Checkbox](#checkbox) | [Colour Dialog](#colour-dialog) | [Combobox](#combobox) | [Dialog](#dialog) | [Divider](#divider) | [File Dialog](#file-dialog) | [File View](#file-view) | [Font Dialog](#font-dialog) | [Icon](#icon) | [Input](#input) | [Menu](#menu) | [Menubar](#menubar) | [Scrollbar](#scrollbar) | [Toolbar](#toolbar) | [Tooltip](#tooltip) | [Window](#window) | [Views](#views)
 
 # Widget Interfaces
 

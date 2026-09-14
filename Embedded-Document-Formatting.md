@@ -254,9 +254,9 @@ expressed by the EDF type, field access flags or `-ERRORS-` section.
 | Execution | `blocking` | The call may block on I/O, synchronisation, process execution or another external dependency. |
 | Execution | `non-blocking` | The call is expected to return without waiting for external completion. |
 | Threading | `main-thread-only` | The call must be made from the main thread. |
-| Threading | `not-reentrant` | The call must not be re-entered for the same object or subsystem while an earlier call is active. |
-| Threading | `reentrant` | The call can be entered again while an earlier call is active, subject to documented object ownership rules. |
-| Threading | `thread-safe` | The call may be used concurrently from multiple threads under the documented object lifetime rules. |
+| Threading | `not-reentrant` | The call must not be re-entered while an earlier call is active (relevant for module functions only). |
+| Threading | `reentrant` | The call can be entered again while an earlier call is active, subject to documented ownership rules. |
+| Threading | `thread-safe` | The call may be used concurrently from multiple threads under the documented lifetime rules (relevant for module functions only). |
 | Callback behaviour | `callback-held` | The callback supplied to the API will be recorded and may run at any time after the initiating call returns. |
 | Callback behaviour | `callback-inlines` | A callback supplied to the API may run before the initiating call returns. |
 | Path behaviour | `case-insensitive` | Name or path matching performed by the API is case-insensitive. |

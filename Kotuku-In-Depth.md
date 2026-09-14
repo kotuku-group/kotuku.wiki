@@ -18,7 +18,7 @@ In this document we get to grips with Kōtuku's object oriented design and how i
    4. [Local Objects and Inheritance](#local-objects-and-inheritance)
    5. [Actions (Contract Interfaces)](#actions-contract-interfaces)
    6. [Methods](#methods)
-   7. [Sub-Classes](#sub-classes)
+   7. [Sub-Classes](#derived-classes)
    8. [Spec Design](#spec-design)
 
 ## Design Overview
