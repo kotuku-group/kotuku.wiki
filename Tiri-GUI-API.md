@@ -1,4 +1,4 @@
-The GUI API provides shared helpers, theme state, sizing defaults and colour utilities that sit underneath the widget modules in `scripts/gui/`.
+The GUI API provides shared helpers, theme state, sizing defaults and colour utilities that sit underneath the widget modules in the indexed `gui/*` packages.
 
 Load it with:
 
@@ -6,7 +6,7 @@ Load it with:
 import 'gui'
 ```
 
-This page documents the current public surface of `scripts/gui.tiri` as of 2026-04-09.
+This page documents the current public surface of the `gui` package as of 2026-04-09.
 
 ## Overview
 
@@ -129,7 +129,7 @@ All colour fields are fill values, so plain colours, gradients and pattern refer
 
 ### gui.getTheme()
 
-`gui.getTheme(Object)` 
+`gui.getTheme(Object)`
 
 Returns the active theme table.  Themes are tracked at the `VectorScene` level, so the theme returned depends on the type of `Object` supplied:
 
@@ -141,7 +141,7 @@ Note: To get the theme for a window, access its `theme` field directly, which is
 
 ### gui.setTheme()
 
-`gui.setTheme(Object, Theme)` 
+`gui.setTheme(Object, Theme)`
 
 Sets the active theme and returns the resolved theme table.
 
@@ -176,7 +176,7 @@ line_spacing, height = gui.getFontHeight(gui.fonts.window)
 
 ### gui.rgbToIconTheme()
 
-`gui.rgbToIconTheme(Value)` 
+`gui.rgbToIconTheme(Value)`
 
 Returns either `pearl` or `carbon` based on the brightness of the colour supplied. `Value` may be an RGB table or a string that `gui.strToRGB()` can parse.
 

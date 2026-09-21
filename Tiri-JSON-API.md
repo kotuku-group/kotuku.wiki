@@ -55,6 +55,3 @@ if val is json.null then
    -- handle null
 end
 ```
-
----
-API originally written by @tylerneylon for the public domain.

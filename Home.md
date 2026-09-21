@@ -32,7 +32,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ### Data
 
-[Config API](./Tiri-Config-API) | [JSON API](./Tiri-JSON-API) | 
+[Config API](./Tiri-Config-API) | [JSON API](./Tiri-JSON-API) |
 
 ### Networking
 

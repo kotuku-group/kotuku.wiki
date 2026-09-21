@@ -21,6 +21,7 @@
 * [Tiri Reference Manual](https://github.com/kotuku-group/kotuku/wiki/Tiri-Reference-Manual)
 * [Defer Syntax](https://github.com/kotuku-group/kotuku/wiki/Tiri-Defer-Syntax)
 * [Widgets](https://github.com/kotuku-group/kotuku/wiki/Tiri-Widgets)
+* [Version Management](https://github.com/kotuku-group/kotuku/wiki/Tiri-Version-Management)
 
 ### Tiri Libraries
 

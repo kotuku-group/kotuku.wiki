@@ -3704,13 +3704,32 @@ modules evaluate to `false`; module probing is therefore not side-effect-free.
 import 'name'
 import 'name', 'other/name'
 import 'name' as namespace
+import 'name' version "1.4"
+import 'name' version >= "1.2" and < "2"
+import 'name' version "1.4" as namespace
 ```
 
-The `import` statement loads and inlines a Tiri script file at parse time.  Inlining means that the requested script is loaded directly into the call site during compilation, which in turn improves the parser's efficacy at producing optimised code.  Scripts loaded via `import` are often referred to as 'libraries' and are typically designed to be shared.  In that spirit, if a library is imported more than once, all subsequent imports do not result in reloading.
+The `import` statement loads a Tiri library and makes its compile-time declarations available to the importing source.
+Non-local requests such as `import 'gui'` execute through a private module-initialiser function at the import site.
+Local requests beginning with `./` or `../` remain source inclusions and are inlined into their owning root or module.
+In either form, repeated imports of the same resolved file initialise it at most once in a Lua state.
 
-Existing libraries are available in the `scripts:` volume, which is the default search location for the import process.  For instance, `import 'gui'` would load the script at `scripts:gui.tiri`.  In order to ensure that libraries cannot be imported multiple times, import's naming conventions are strict.  Do not include the file extension, nor prefix the file with a full path.  Only alpha-numeric characters are allowed for naming.
+Non-local libraries are resolved through the installed `packages:index.cfg`.  Each index group is a public import name,
+and each key maps an installed package version to an entry point beneath the `packages:` volume.  An unversioned import
+selects the numerically highest indexed version.  Do not include a file extension or volume prefix in the import name.
+Names use lower-case letters and digits, with single dashes within components and forward slashes between components.
 
 Multiple libraries can be imported with a comma-separated list.  List entries must be string literals; dynamic import names are not permitted.  The `as namespace` alias form is only valid for single-item imports, so `import 'gui' as myGui` is valid but `import 'gui' as myGui, 'options'` is rejected.
+
+A single non-local import may add a version clause.  A bare string requests an exact version; `<`, `<=`, `>` and `>=`
+comparisons form a range, and every comparison joined by `and` must pass.  Version values are string literals containing
+decimal integer components, so `1.10` remains distinct from `1.1`.  The optional `as` alias follows the complete clause.
+`version` is contextual and remains available as an ordinary identifier elsewhere.
+
+The resolver selects the highest indexed version satisfying the complete clause.  The selected entry point must declare
+valid `@Package` metadata with exactly the selected version; its owning package name may differ from the public import
+name.  An indexed name with no satisfying version fails and never resolves through a different source.  Version and path
+selection also apply to automatic-cache hits, repeated imports and modules already active in the current runtime state.
 
 **Namespaces:**
 
@@ -3727,10 +3746,33 @@ Complex applications can benefit from using `import` to create custom libraries 
 **Behavioural Notes:**
 
 - **Top-level only**: The `import` statement can only appear in the outside scope of a script, not inside functions. Attempting to use `import` inside a function results in a parse error.
-- **Parse-time inlining**: The imported code becomes part of the importing script's bytecode. This means imported code executes in the same context as if it were written directly in the importing file.
+- **Non-local module boundary**: An indexed package library has a private initialiser frame.  Its locals cannot capture locals
+  from the importer, and a top-level `return` returns from the module initialiser rather than from the importing script.
+  Exceptions propagate as ordinary call errors after module-owned cleanup has completed.
+- **Local source inclusion**: A request beginning with `./` or `../` is inlined into its owner and retains the historical
+  local-import scope and top-level-return behaviour.
 - **Import lists**: Comma-separated imports are processed in order and each item is deduplicated by its resolved path, using the same rules as repeated single import statements.
+- **Version restrictions**: Version clauses are not permitted on local `./` or `../` imports or on any item in a
+  comma-separated import list.  Exact and range forms cannot be mixed, and range comparisons require `and` separators.
 - **Global exports**: Global variables and functions declared with the `global` keyword in the imported file become accessible to the importing script.
 - **Private locals**: Local variables in the imported file remain private and do not pollute the importing script's namespace.
+
+**Imported-Library Cache:**
+
+Non-local imports are automatically cached as versioned module artefacts under `temp:tiri/cache/`.  This policy is
+always enabled and is independent of `SCF_AUTO_CACHE` and `Script.CacheFile`, which continue to control complete root
+scripts only.  Local imports do not create independent cache entries; their content contributes to the identity of the
+root or module that owns them.
+
+A warm module lookup still reads and digests its source.  Entries are invalidated by build or schema changes, logical
+or resolved path changes, selected package-version changes, source edits, inline or nested dependency changes, and
+relevant path or compile-time condition changes.  A missing, stale, malformed or unreadable entry is rebuilt from source.  If the cache directory is
+unavailable or publication fails, the valid in-memory compilation still runs.  The cache is disposable and the whole
+`temp:tiri/cache/` directory may be removed at any time.
+
+Complete root byte-code embeds the transitive module graph.  Direct dumps, `SaveToObject` output and whole-script
+automatic-cache hits therefore remain executable after imported-module entries are deleted.  Diagnostic, profiling,
+tips, tracing and documentation-processing modes may bypass module reuse when they require parser-owned information.
 
 **Example - Exporting Globals:**
 

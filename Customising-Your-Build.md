@@ -106,7 +106,7 @@ CMAKE_INSTALL_PREFIX/
 │   ├── fonts/
 │   ├── styles/
 │   └── ssl/
-└── scripts/               # Tiri standard library
+└── packages/              # Versioned Tiri libraries and index
 ```
 
 With `RUN_ANYWHERE=FALSE` (system-wide installation):
@@ -117,7 +117,7 @@ CMAKE_INSTALL_PREFIX/
 ├── lib/kotuku/           # Modules and libraries
 └── share/kotuku/         # Shared data
     ├── config/
-    ├── scripts/
+    ├── packages/
     └── examples/ (if INSTALL_EXAMPLES=ON)
 ```
 

@@ -44,7 +44,7 @@ The options listed by `--help` are those belonging to Origo itself.  The Kōtuku
 | `--log-threads` | Include thread identification in log output; useful when debugging concurrency issues. |
 | `--log-memory` | Report memory allocations and expose private memory blocks. |
 | `--log-file [path]` | Write log output to a file.  The log level is raised to API level if it is currently lower.  `--log-file=path` is also accepted. |
-| `--set-volume [name=path]` | Define or override a volume, e.g. `--set-volume scripts=/home/me/kotuku/scripts`.  Repeat the option to set multiple volumes. |
+| `--set-volume [name=path]` | Define or override a volume, e.g. `--set-volume packages=/path/to/staged/packages`.  Repeat the option to set multiple volumes. |
 | `--gfx-driver=[name]` | Select the display driver.  Use `headless` for automated testing and CI. |
 | `--home=[name]` | Override the name of the user's home folder. |
 | `--sync` | Flush log output synchronously; can help when log messages are being interleaved or lost. |
