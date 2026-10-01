@@ -6,6 +6,8 @@ origo apps/tuku.tiri url=https://example.com
 
 # Table of Contents
 
+<!-- toc -->
+
 [Quick Start](#quick-start)
 
 [Options Reference](#options-reference)
@@ -19,6 +21,8 @@ origo apps/tuku.tiri url=https://example.com
 [Structured Error Output](#structured-error-output)
 
 [Verbose Summary Format](#verbose-summary-format)
+
+<!-- /toc -->
 
 ## Quick Start
 

@@ -618,7 +618,8 @@ Valid options are:
 |min|The minimum value of the slider.  Defaults to 0.|
 |orientation|Set to `vertical` for a vertically oriented slider.  Otherwise defaults to horizontal.|
 |size|The length of the slider in pixels, not including the label.|
-|value|The starting value of the slider.  Defaults to 0.|
+|step|The increment between selectable values, counted from `min`.  User input and `setValue()` snap to the nearest step, and `max` is always selectable even if the range is not a multiple of the step.  Defaults to 0, which permits any value.|
+|value|The starting value of the slider, snapped to the nearest step.  Defaults to the midpoint of the range.|
 |x|The x coordinate of the slider, in pixels.|
 |y|The y coordinate of the slider, in pixels.|
 
@@ -626,7 +627,8 @@ Functionality:
 
 |Method|Description|
 |:-|:-|
-|setRange(Min, Max)|Alters the min and max values of the slider.|
+|setRange(Min, Max)|Alters the min and max values of the slider.  The current value is clamped and snapped to the new range.|
+|setValue(Value)|Sets the value of the slider after clamping it to the range and snapping it to the nearest step.  The `activate` event is triggered only if the value changes.|
 
 The slider state consists of the following readable fields:
 
@@ -636,6 +638,7 @@ The slider state consists of the following readable fields:
 |max|The maximum value of the slider.|
 |min|The minimum value of the slider.|
 |orientation|Defined as 'V' if the slider is oriented vertically, otherwise horizontal.|
+|step|The increment between selectable values, or 0 if any value is permitted.|
 |value|The current value of the slider.|
 |viewport|The viewport representing the widget interface.|
 

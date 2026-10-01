@@ -8,6 +8,8 @@ import 'options'
 
 # Table of Contents
 
+<!-- toc -->
+
 [Quick Start](#quick-start)
 
 [Creating a Parser](#creating-a-parser)
@@ -33,6 +35,8 @@ import 'options'
 ## Usage Examples
 
 [Usage Examples](#usage-examples)
+
+<!-- /toc -->
 
 # Quick Start
 
@@ -138,6 +142,7 @@ args = array<table> {
 |`default`|any|`nil`|Value used when the parameter is absent.|
 |`required`|`bool`|`false`|Parameter must be supplied.|
 |`multiple`|`bool`|`false`|Accept repeated values and return an array.|
+|`prefix`|`str`|`nil`|For named options, accept `name<separator>key=value` and collect `key=value` as the option value.|
 |`hidden`|`bool`|`false`|Exclude from generated help output.|
 |`group`|`str`|automatic|Help grouping label.|
 |`metavar`|`str`|upper-case name|Value label used in usage and help text.|
@@ -333,6 +338,13 @@ The callback receives the parser, the argument name as supplied, the converted v
 # Repeated Values
 
 Parameters with `multiple = true` collect repeated occurrences into an array.  This applies to named options, flags, and positional parameters.
+
+A named option can also declare a `prefix` separator.  For example, `{ name = 'equaliser', multiple = true,
+prefix = '-' }` accepts both `equaliser=on` and `equaliser-bands[0].gain=4`.  The resulting `equaliser` array contains
+`'on'` and `'bands[0].gain=4'`.  The application interprets the key and validates it against its own schema.
+Prefixed tokens require `=` and a non-empty key.  Exact declared names take priority, followed by the longest
+matching prefix.  Undeclared prefixes remain unknown parameters in strict mode.  Prefix routing applies to ordered
+command-line input; keyed table input uses the declared option name directly.
 
 ```lua
 parser = options({

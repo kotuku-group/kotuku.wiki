@@ -1,6 +1,8 @@
 
 # Table of Contents
 
+<!-- toc -->
+
 ### Pretext
 
 [XQuery Support](#xquery-support)
@@ -34,6 +36,8 @@
 ### Widget Elements
 
 [button](#button) | [checkbox](#checkbox) | [combobox](#combobox) | [input](#input)
+
+<!-- /toc -->
 
 ---
 

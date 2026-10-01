@@ -2,6 +2,8 @@ The `defer` statement in Tiri provides Go-style deferred execution, allowing you
 
 ## Table of Contents
 
+<!-- toc -->
+
 - [Basic Defer Syntax](#basic-defer-syntax)
 - [Understanding Execution Order](#understanding-execution-order)
 - [Upvalue Capture vs Argument Snapshot](#upvalue-capture-vs-argument-snapshot)
@@ -11,6 +13,8 @@ The `defer` statement in Tiri provides Go-style deferred execution, allowing you
 - [Common Patterns and Idioms](#common-patterns-and-idioms)
 - [Best Practices](#best-practices)
 - [Limitations](#limitations)
+
+<!-- /toc -->
 
 ## Basic Defer Syntax
 

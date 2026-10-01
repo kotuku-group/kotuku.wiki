@@ -20,6 +20,8 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Widgets](./Widgets)
 
+[Version Management](./Tiri-Version-Management)
+
 ## Tiri Libraries
 
 ### Utilities
@@ -36,7 +38,11 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ### Networking
 
-[HTTP Server API](./Tiri-HTTP-Server-API) | [Proxy Server API](./Tiri-Proxy-Server-API) | [URL API](./Tiri-URL-API)
+[HTTP Server API](./Tiri-HTTP-Server-API) | [OAuth API](./Tiri-OAuth-API) | [Proxy Server API](./Tiri-Proxy-Server-API) | [URL API](./Tiri-URL-API)
+
+### AI
+
+[OpenAI Responses API](./Tiri-OpenAI-API) | [Sign in with ChatGPT](./Tiri-ChatGPT-API)
 
 ## RIPL Guides
 

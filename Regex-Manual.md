@@ -4,6 +4,8 @@ For information on how to use the Regex class and its methods in your code, plea
 
 ## Table of Contents
 
+<!-- toc -->
+
 - [Introduction](#introduction)
 - [Character Matching](#character-matching)
 - [Alternatives](#alternatives)
@@ -22,6 +24,8 @@ For information on how to use the Regex class and its methods in your code, plea
 - [Performance Considerations](#performance-considerations)
 - [Common Patterns and Examples](#common-patterns-and-examples)
 - [Error Handling](#error-handling)
+
+<!-- /toc -->
 
 ---
 

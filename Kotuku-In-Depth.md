@@ -4,6 +4,8 @@ In this document we get to grips with Kōtuku's object oriented design and how i
 
 # Table of Contents
 
+<!-- toc -->
+
 1. [Design Overview](#design-overview)
 2. [Modules](#modules)
    1. [Module Initialisation](#module-initialisation)
@@ -20,6 +22,8 @@ In this document we get to grips with Kōtuku's object oriented design and how i
    6. [Methods](#methods)
    7. [Sub-Classes](#derived-classes)
    8. [Spec Design](#spec-design)
+
+<!-- /toc -->
 
 ## Design Overview
 

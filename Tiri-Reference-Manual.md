@@ -18,6 +18,8 @@ Tiri was designed with the following goals in mind:
 
 ## Table of Contents
 
+<!-- toc -->
+
 - [Resources](#resources)
 - [Usage](#usage)
   - [File Recognition](#file-recognition)
@@ -128,6 +130,8 @@ Tiri was designed with the following goals in mind:
   - [debug.anno Interface](#debuganno-interface)
 - [Event Subsystem](#event-subsystem)
 - [Credits](#credits)
+
+<!-- /toc -->
 
 ## Resources
 
