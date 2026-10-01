@@ -35,6 +35,7 @@
 * [Options API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Options-API)
 * [Proxy Server API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Proxy-Server-API)
 * [Sign in with ChatGPT](https://github.com/kotuku-group/kotuku/wiki/Tiri-ChatGPT-API)
+* [SMTP API](./Tiri-SMTP-API.md)
 * [Tempus API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Tempus-API)
 * [URL API](https://github.com/kotuku-group/kotuku/wiki/Tiri-URL-API)
 * [VFX API](https://github.com/kotuku-group/kotuku/wiki/Tiri-VFX-API)
