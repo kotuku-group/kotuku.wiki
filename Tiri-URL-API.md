@@ -8,6 +8,40 @@ It can be loaded with the line:
 import 'net/url'
 ```
 
+## Table of Contents
+
+<!-- toc -->
+
+[URL Encoding Functions](#url-encoding-functions)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[url.encode()](#urlencode) | [url.encodePlus()](#urlencodeplus) | [url.decode()](#urldecode) | [url.decodePlus()](#urldecodeplus) | [url.encodeComponent()](#urlencodecomponent)
+
+[Query String Functions](#query-string-functions)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[url.parseQuery()](#urlparsequery) | [url.parseQueryList()](#urlparsequerylist) | [url.buildQuery()](#urlbuildquery) | [url.encodeParams()](#urlencodeparams)
+
+[URL Parsing Functions](#url-parsing-functions)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[url.parse()](#urlparse) | [url.unparse()](#urlunparse) | [url.split()](#urlsplit) | [url.unsplit()](#urlunsplit) | [url.defrag()](#urldefrag)
+
+[URL Manipulation Functions](#url-manipulation-functions)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[url.join()](#urljoin) | [url.normalize()](#urlnormalize)
+
+[Utility Functions](#utility-functions)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[url.isAbsolute()](#urlisabsolute) | [url.isRelative()](#urlisrelative) | [url.getScheme()](#urlgetscheme) | [url.getHost()](#urlgethost) | [url.getPort()](#urlgetport)
+
+[Special Features](#special-features)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[IPv6 Support](#ipv6-support) | [Error Handling](#error-handling) | [RFC 3986 Compliance](#rfc-3986-compliance)
+
+[Usage Examples](#usage-examples)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[Building API URLs](#building-api-urls) | [Parsing Request URLs](#parsing-request-urls) | [Safe URL Construction](#safe-url-construction)
+
+<!-- /toc -->
+
 ## URL Encoding Functions
 
 ### url.encode()

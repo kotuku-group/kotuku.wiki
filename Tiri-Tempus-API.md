@@ -6,6 +6,14 @@ The API can be loaded with the line:
 import 'tempus'
 ```
 
+## Index
+
+<!-- toc -->
+
+[Core Concepts](#core-concepts) | [Type Checking](#type-checking) | [Errors](#errors) | [Convenience Functions](#convenience-functions) | [Instant](#instant) | [Duration](#duration) | [Offset](#offset) | [LocalDate](#localdate) | [LocalTime](#localtime) | [LocalDateTime](#localdatetime) | [OffsetDateTime](#offsetdatetime) | [ZonedDateTime](#zoneddatetime) | [Period](#period) | [Interval](#interval) | [Zone](#zone) | [Clock](#clock) | [Resolvers](#resolvers) | [Parsing](#parsing) | [Formatting](#formatting) | [Complete Example](#complete-example)
+
+<!-- /toc -->
+
 ## Core Concepts
 
 Tempus values are **immutable**.  All operations that appear to modify a value return a new one instead.  Attempting to assign to a field raises an error.

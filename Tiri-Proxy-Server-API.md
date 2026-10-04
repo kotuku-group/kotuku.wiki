@@ -23,6 +23,36 @@ processing.sleep()
 proxy.stop()
 ```
 
+## Table of Contents
+
+<!-- toc -->
+
+### Functions
+
+[proxylib.start()](#proxylibstart)
+
+### Server Methods
+
+[Proxy.stop()](#proxystop)\
+[Proxy.getFlows()](#proxygetflows)\
+[Proxy.clearFlows()](#proxyclearflows)\
+[Proxy.exportFlows()](#proxyexportflows)\
+[Proxy.loadFlows()](#proxyloadflows)\
+[Proxy.addRequestInterceptor()](#proxyaddrequestinterceptor)\
+[Proxy.addResponseInterceptor()](#proxyaddresponseinterceptor)\
+[Proxy.clearInterceptors()](#proxyclearinterceptors)
+
+### Usage
+
+[Request And Response Tables](#request-and-response-tables)\
+[Flow Recording](#flow-recording)\
+[Event Callbacks](#event-callbacks)\
+[Upstream Proxy Chaining](#upstream-proxy-chaining)\
+[HTTPS And MITM Status](#https-and-mitm-status)\
+[Operational Notes](#operational-notes)
+
+<!-- /toc -->
+
 ## Functions
 
 ### proxylib.start()
@@ -170,7 +200,9 @@ As with request interceptors, return the response table when you want the flow t
 
 Removes all request and response interceptors.
 
-## Request And Response Tables
+## Usage
+
+### Request And Response Tables
 
 Parsed request tables contain:
 
@@ -196,7 +228,7 @@ Parsed response tables contain:
 | `streamed` | `true` for parsed proxy messages. |
 | `raw` | Raw header block used to parse the response. |
 
-## Flow Recording
+### Flow Recording
 
 When `recordFlows` is enabled, the proxy records one flow per parsed request.  The flow table is updated as response
 headers arrive or a `CONNECT` tunnel is established.
@@ -238,7 +270,7 @@ For normal HTTP requests, the interceptor engine marks `intercepted` as `true` w
 through it, even when no interceptor functions are registered.  `modified` is set only when an interceptor returns a
 truthy replacement value.
 
-## Event Callbacks
+### Event Callbacks
 
 Callback exceptions are caught and reported through `onError` where possible.  A failing `onRequest`, `onResponse`,
 `onConnect`, or `onFlowRecord` callback does not normally stop the request from continuing.
@@ -297,7 +329,7 @@ Common error codes include:
 | `request_interceptor_failed` | A request interceptor raised an error. |
 | `response_interceptor_failed` | A response interceptor raised an error. |
 
-## Upstream Proxy Chaining
+### Upstream Proxy Chaining
 
 Set `upstreamProxy` to forward all target connections through another proxy.
 
@@ -316,7 +348,7 @@ then relays tunnel bytes after the upstream proxy returns a 2xx response.
 
 Proxy authentication is not implemented by this library.
 
-## HTTPS And MITM Status
+### HTTPS And MITM Status
 
 The current implementation does not provide HTTPS man-in-the-middle interception.  `CONNECT` is deliberately handled as
 an opaque TCP tunnel so that clients can establish TLS directly with the target server.
@@ -325,7 +357,7 @@ The `enableMITM`, `caCert`, `caKey`, and `caPassword` options exist in the libra
 per-host certificate generation, and decrypted HTTPS interception are deferred.  Enabling `enableMITM` only attempts to
 load the configured certificate material; it does not change `CONNECT` tunnel behaviour.
 
-## Operational Notes
+### Operational Notes
 
 The proxy buffers and parses only HTTP headers.  Request and response bodies are streamed.
 

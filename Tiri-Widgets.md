@@ -46,7 +46,11 @@ The first event argument is normally the widget itself.  The remaining arguments
 
 # Index
 
+<!-- toc -->
+
 [Button](#button) | [Checkbox](#checkbox) | [Colour Dialog](#colour-dialog) | [Combobox](#combobox) | [Dialog](#dialog) | [Divider](#divider) | [File Dialog](#file-dialog) | [File View](#file-view) | [Font Dialog](#font-dialog) | [Icon](#icon) | [Input](#input) | [Menu](#menu) | [Menubar](#menubar) | [Scrollbar](#scrollbar) | [Toolbar](#toolbar) | [Tooltip](#tooltip) | [Window](#window) | [Views](#views)
+
+<!-- /toc -->
 
 # Widget Interfaces
 

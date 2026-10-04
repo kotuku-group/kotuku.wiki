@@ -6,6 +6,20 @@ To load the VFX API:
 import 'vfx'
 ```
 
+## Index
+
+<!-- toc -->
+
+[Utility Functions](#utility-functions)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[vfx.ease](#vfxease) | [vfx.chain()](#vfxchain)
+
+[Primary Functions](#primary-functions)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[vfx.fadeIn()](#vfxfadein) | [vfx.rotate()](#vfxrotate) | [vfx.shake()](#vfxshake) | [vfx.wipe()](#vfxwipe) | [vfx.zoomIn()](#vfxzoomin) | [vfx.zoomOut()](#vfxzoomout)
+
+<!-- /toc -->
+
 ## Utility Functions
 
 ### vfx.ease

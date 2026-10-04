@@ -10,26 +10,33 @@ import 'options'
 
 <!-- toc -->
 
-[Quick Start](#quick-start)
-
-[Creating a Parser](#creating-a-parser)
-
-&nbsp;&nbsp;&nbsp;&nbsp;[Parameter Definitions](#parameter-definitions) | [Built-In Types](#built-in-types) | [Validation](#validation) | [Repeated Values](#repeated-values) | [Subcommands](#subcommands)
-
+[Quick Start](#quick-start)\
+[Creating a Parser](#creating-a-parser)\
+&nbsp;&nbsp;&nbsp;&nbsp;[Parameter Definitions](#parameter-definitions)\
+[Built-In Types](#built-in-types)\
+[Validation](#validation)\
+[Repeated Values](#repeated-values)\
+[Subcommands](#subcommands)\
 [Help Generation](#help-generation)
 
 ## Parser Methods
 
-[parser.process()](#parserprocess) | [parser.tryProcess()](#parsertryprocess) | [parser.getUsage()](#parsergetusage) | [parser.getHelp()](#parsergethelp) | [parser.printHelp()](#parserprinthelp) | [parser.addParam()](#parseraddparam)
-
-[parser.getParam()](#parsergetparam) | [parser.addCommand()](#parseraddcommand) | [parser.getCommand()](#parsergetcommand) | [parser.setDefaults()](#parsersetdefaults) | [parser.validate()](#parservalidate)
+[parser.process()](#parserprocess)\
+[parser.tryProcess()](#parsertryprocess)\
+[parser.getUsage()](#parsergetusage)\
+[parser.getHelp()](#parsergethelp)\
+[parser.printHelp()](#parserprinthelp)\
+[parser.addParam()](#parseraddparam)\
+[parser.getParam()](#parsergetparam)\
+[parser.addCommand()](#parseraddcommand)\
+[parser.getCommand()](#parsergetcommand)\
+[parser.setDefaults()](#parsersetdefaults)\
+[parser.validate()](#parservalidate)
 
 ## Technical Details
 
-[Input Sources](#input-sources)
-
-[Source Precedence](#source-precedence)
-
+[Input Sources](#input-sources)\
+[Source Precedence](#source-precedence)\
 [Error Handling](#error-handling)
 
 ## Usage Examples

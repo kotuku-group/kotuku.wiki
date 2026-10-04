@@ -1,18 +1,39 @@
-Tiri scripts declare the runtime they require, importable libraries identify their releases, and `import` selects an
-installed library version.  This page describes how those mechanisms work.  Language compatibility, Kōtuku build identity
-and library package identity are kept separate so that each can evolve independently.
+## Table of Contents
+
+<!-- toc -->
+
+[Overview](#overview)
+
+[Version Domains](#version-domains)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[Tiri language version](#tiri-language-version) | [Kōtuku build version](#kōtuku-build-version) | [Package version](#package-version)
+
+[Version Format and Comparison](#version-format-and-comparison)
+
+[Source Metadata](#source-metadata)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[Dependencies Declaration](#dependencies-declaration) | [Package Declaration](#package-declaration)
+
+[Versioned Import Syntax](#versioned-import-syntax) | [Resolution Rules](#resolution-rules)
+
+[Installed Package Layout](#installed-package-layout)
+
+&nbsp;&nbsp;&nbsp;&nbsp;[Package Index](#package-index)
+
+[Package Manifest](#package-manifest) | [Remote Acquisition](#remote-acquisition) | [Open Decisions](#open-decisions)
+
+<!-- /toc -->
 
 ## Overview
 
-The version-management system:
+Tiri's version management system evolved from a need for packages to declare the runtime they require and version dependencies on imported libraries.  The system:
 
 - rejects scripts that require a newer Tiri language or Kōtuku build before they begin execution;
 - allows importable libraries to publish independently versioned releases;
 - resolves imports deterministically from installed packages;
-- supports exact versions and bounded version constraints; and
-- works on filesystems without symbolic-link support.
+- supports exact versions and bounded version constraints.
 
-Compilation never requires network access.  Acquiring a release from a remote repository is a separate, explicit
+Compilation never requires network access.  Acquiring a release from a remote repository is a separate
 operation that is described under [Remote Acquisition](#remote-acquisition) and is not yet implemented.
 
 Bytecode compatibility is outside the scope of version management.  Tiri bytecode is tied to the Kōtuku build and must be
@@ -22,8 +43,6 @@ The resolver, constraint parser and manifest handling live in `src/tiri/packagin
 `packages/` in the repository and installed beneath the `packages:` volume.
 
 ## Version Domains
-
-There are three version domains.  A value from one domain is never compared with a value from another domain.
 
 ### Tiri language version
 
@@ -40,23 +59,21 @@ to `_VERSION`.
 The Kōtuku build version identifies a framework release and has the form `year.month.day`, for example `2026.9.19`.
 Month and day components are not zero-padded.  Origo reports this value through `--version`.
 
-`pkg/version.txt` is the authoritative Kōtuku build version.  The build generates the constants used by Origo and the
+In the Kōtuku source, `pkg/version.txt` serves as the build version.  The build generates the constants used by Origo and the
 Tiri compatibility checker from that value; the version is not derived independently from the build date.
 
-A Kōtuku requirement is useful when a script depends on a framework API, standard-library correction or other behaviour
+Setting a Kōtuku requirement is useful when a script depends on a framework API, standard-library correction or other behaviour
 that is not represented by the Tiri language version.  A later build is considered chronologically newer, but the build
 number does not replace the compatibility policies of individual Kōtuku APIs.
 
 ### Package version
 
-An importable Tiri library has a package version assigned by its publisher.  Package versions are independent of the Tiri
-and Kōtuku versions.  A package may use date-based releases such as `2026.12` or conventional releases such as `2.4.1`,
+The publisher of a Tiri library can define an authoritative package version.  A package may use date-based releases such as `2026.12` or conventional releases such as `2.4.1`,
 but it must use one consistent scheme for the lifetime of the package.
 
 ## Version Format and Comparison
 
-All version values are strings.  They must never be represented by Tiri numeric literals because numeric conversion would
-make values such as `1.10` and `1.1` indistinguishable and cannot represent versions containing multiple separators.
+All version values are strings.  Numeric conversion would make values such as `1.10` and `1.1` indistinguishable and cannot represent versions containing multiple separators.
 
 A valid version consists of one or more decimal integer components separated by full stops:
 
@@ -65,11 +82,9 @@ version   = component ("." component)*
 component = "0" | non-zero-digit digit*
 ```
 
-Leading zeroes, signs, empty components and suffixes are invalid.  Pre-release and build-metadata suffixes are not
-supported.  A component-count or integer-size limit is diagnosed rather than partially comparing an unsupported value.
+Leading zeroes, signs, empty components and suffixes are invalid.  Pre-release and build-metadata suffixes are not supported.
 
-Versions are compared component by component as unsigned integers.  At the first differing component, the version with
-the larger component is newer.  If all shared components are equal, the version with more components is newer.  Therefore:
+Versions are compared component by component as unsigned integers.  At the first differing component, the version with the larger component is newer.  If all shared components are equal, the version with more components is newer.  Therefore:
 
 ```text
 1 < 1.0 < 1.0.1 < 1.1 < 1.10 < 2
@@ -79,13 +94,6 @@ Comparison never stops at an unrecognised character.  The complete value must sa
 or compared.
 
 ## Source Metadata
-
-Compatibility and package declarations use compilation-unit metadata in a source preamble.  `@Package` and
-`@Dependencies` are distinct from existing function and Flute annotations.
-
-The preamble may contain comments, blank lines and recognised compilation-unit annotations.  It ends at the first ordinary
-statement.  Compatibility metadata is inspected before the complete source is parsed, so an older runtime reports a clear
-version error instead of failing on unsupported syntax later in the file.
 
 ### Dependencies Declaration
 
@@ -101,27 +109,16 @@ Applications and libraries may declare the versions required to compile and run 
 Each field is optional.  An omitted field places no requirement on that version domain.  Constraints are strings because
 they may contain multiple comparisons.  Every listed comparison must be satisfied.
 
-A constraint is limited to 1,024 bytes and 32 comparisons.  Each version is limited to 255 bytes, 16 components and a
-`uint32` value per component.  Invalid operators, commas, suffixes, leading zeroes and trailing text are rejected.
-`@Package`, when present, must precede `@Dependencies`; a local `./` or `../` inclusion cannot declare independent
-requirements.  Non-local imported modules retain and enforce their own requirements.
+Invalid operators, commas, suffixes, leading zeroes and trailing text are rejected.  `@Package`, when present, must precede `@Dependencies`; a local `./` or `../` inclusion cannot declare new
+requirements.  Tiri libraries enforce their own requirements.
 
-The comparison operators are `<`, `<=`, `>` and `>=`.  Whitespace separates multiple comparisons, and every comparison
-must be satisfied.  In the `tiri` field, a version without an operator names the language contract expected by the
-source.  The runtime must have the same major version and an equal or newer minor version.  For example, `tiri="1.0"`
-accepts Tiri 1.0, 1.1 and later compatible 1.x runtimes, but rejects older runtimes and Tiri 2.x.  Likewise, Tiri 1.0
-rejects `tiri="1.1"`.  An explicit bounded form such as `">=1.0 <2.0"` remains available and has the same result under
-the current same-major compatibility policy.
+The comparison operators are `<`, `<=`, `>` and `>=`.  Whitespace separates multiple comparisons, and every comparison must be satisfied.  In the `tiri` field, a version without an operator names the language contract expected by the source.  The runtime must have the same major version and an equal or newer minor version.  For example, `tiri="1.0"` accepts Tiri 1.0, 1.1 and later compatible 1.x runtimes, but rejects older runtimes and Tiri 2.x.  Likewise, a Tiri 1.0 runtime rejects `tiri="1.1"`.  An explicit bounded form such as `">=1.0 <2.0"` remains available and has the same result under the current same-major compatibility policy.
 
 This bare-version compatibility rule is specific to the Tiri language domain.  A version without an operator in the
 `kotuku` field is exact because a later Kōtuku build is not automatically API-compatible.  Bare package versions are
 also exact; versioned imports and package dependencies use explicit operators when they require a range.
 
-Requirements are semantic metadata rather than function annotations.  They emit no `_ANNO` entry, are unavailable
-through `debug.anno`, survive debug stripping and are checked before an ordinary source body is parsed.  Compiled
-bytecode stores a canonical record for its root and every embedded library module.  The loader checks the complete
-closure before committing prototypes; malformed metadata is invalid bytecode, while a valid unsatisfied constraint is
-reported as a version incompatibility.
+Requirements are treated as metadata and do not appear in annotation data.  They emit no `_ANNO` entry, are unavailable through `debug.anno` and survive debug stripping.
 
 ### Package Declaration
 
@@ -131,16 +128,12 @@ An importable package declares its canonical name and version:
 @Package(name="gui", version="2026.12")
 ```
 
-The declaration is required in every versioned package entry point.  The name and version identify the owning package
+The declaration is required in every versioned package entry point.  The `name` and `version` identify the owning package
 release and must agree with the installed package manifest and package index.  A package that exports multiple
 libraries uses the same declaration in every exported entry point, even when an exported import name differs from the
 package name.  A mismatch is an installation or integrity error and must not be ignored.
 
-`@Package` must be the first non-comment construct in its compilation unit.  It accepts exactly one string-literal
-`name` and `version` argument, in either order.  Package names contain lower-case ASCII letters and digits, single dashes
-between non-empty words, and forward slashes between non-empty components.  Versions use the strict decimal-component
-grammar above.  The compiler preserves the validated identity in imported-module interfaces, automatic-cache identities
-and stripped or unstripped bytecode.  It is semantic metadata and is not exposed through `debug.anno`.
+`@Package` must be the first non-comment construct in its compilation unit.  Package names must be able to pass the regex test `[a-z0-9-/]+`.  Versions use the strict decimal-component grammar above.
 
 Ordinary application scripts do not require `@Package`.  Local source inclusions beginning with `./` or `../` belong to
 their containing application or package and cannot declare an independent package identity.
@@ -163,13 +156,8 @@ The rules are:
 - `as` follows the complete version clause.
 - Version clauses apply only to single-item imports.  Existing comma-separated import lists remain unversioned.
 - Local imports beginning with `./` or `../` do not accept a version clause.
-- `version` is a contextual keyword within an import statement rather than a new globally reserved word.
 
-The package resolver reads the public import's group from the immutable `packages:index.cfg` snapshot loaded during Tiri
-module initialisation.  An unversioned import selects the numerically highest indexed version.  A versioned import selects
-the highest version satisfying every comparison.  The selected source must declare that exact version in `@Package`, but
-the public import name is not assumed to be the owning package name.  For example, the public `gui/columnview` export can
-select an entry point owned by `gui/view`.
+The package resolver reads the import's group from the `packages:index.cfg` snapshot.  An unversioned import selects the highest indexed version.  A versioned import selects the highest version satisfying every comparison.  The selected source must declare that exact version in `@Package`, but the public import name is not assumed to be the owning package name.  For example, the public `gui/columnview` export can select an entry point owned by `gui/view`.
 
 Selection is enforced for source parsing, automatic-cache hits, repeated imports in one compilation and active
 runtime-module reuse.  Cache manifests retain the logical name, canonical constraint, selected version, concrete path and
@@ -178,7 +166,7 @@ executed.
 
 ## Resolution Rules
 
-Package resolution occurs before the selected entry point is parsed:
+The following steps detail how package resolution occurs before the selected entry point is parsed:
 
 1. Canonicalise and validate the requested import name.
 2. Read the requested import's section from `packages:index.cfg` and collect its version-to-entry-point mappings.
@@ -198,8 +186,9 @@ Only one version of a canonical package may be selected within one root compilat
 import name exported by that package.  Repeated imports of the same exported entry point reuse its initialised module;
 different entry points remain separate modules from the same selected package release.  If direct or transitive imports
 impose incompatible constraints, compilation fails with a diagnostic describing the conflicting dependency chains.  This
-restriction avoids ambiguous namespaces, global exports and module-initialiser state.  Side-by-side versions may be
-considered later as a separate feature.
+restriction avoids ambiguous namespaces, global exports and module-initialiser state.
+
+Version conflicts can often be side-stepped by running the incompatible code in a separate Tiri script object.
 
 ## Installed Package Layout
 
@@ -213,10 +202,8 @@ packages:<folder>/<version>/<entry>.tiri
 packages:<folder>/<version>/<additional-export>.tiri
 ```
 
-The physical folder is a storage name and is not a canonical package identity.  The package manifest remains
-authoritative for package ownership, requirements and payload integrity.  The index maps public import names and package
-versions directly to entry-point paths relative to the `packages:` volume.  Several import names may therefore select
-different files from the same package release without duplicating package metadata in the index.
+The folder name does not need to match the package identity.  The `package.json` manifest is the
+authority for package ownership, requirements and payload integrity.
 
 ### Package Index
 
@@ -231,18 +218,9 @@ each value is the corresponding entry-point path relative to the `packages:` vol
 1.0 = view/1.0/columnview.tiri
 ```
 
-The index exists only to resolve imports.  It does not duplicate authorship, dependencies, requirements, exports, hashes
-or repository metadata from `package.json`.  It also does not record a default release.  The resolver compares the listed
+The index exists only to resolve imports.  It does not duplicate repository metadata from `package.json`.  It also does not record a default release.  The resolver compares the listed
 version keys using the strict package-version rules and selects the highest release that satisfies the import constraint
-and any existing package selection.  File order and lexical key order have no versioning significance.
-
-The top-level build requires CMake 3.19 or later.  During configuration, `packages/CMakeLists.txt` reads each bundled
-manifest and emits a deterministic `index.cfg` in the build tree.  A manifest without `exports` contributes its `name`
-and `entry`; a manifest with `exports` contributes every declared import-to-entry mapping.  Configuration fails for
-invalid identities or paths, missing and repeated payloads, invalid exports, missing primary exports, or duplicate
-import-name/version pairs.  Installation copies `index.cfg`, each manifest and only the payload files listed by that
-manifest into `<folder>/<version>/`.  Adding, removing or changing a manifest causes CMake to reconfigure and regenerate
-the index.
+and any existing package selection.  File order and lexical key order have no significance.
 
 The Tiri module requires `packages:index.cfg` during initialisation, loads it through the native Config API and publishes
 the resolver only after validating the complete semantic map.  An empty index, invalid public name, non-canonical version
@@ -597,26 +575,7 @@ publication.
 
 ## Remote Acquisition
 
-Remote acquisition is not implemented.  This section records the requirements that any future implementation must meet.
-
-Ordinary script compilation does not perform network access.  If no installed release satisfies a request, the diagnostic
-identifies the package, constraint and searched locations and suggests the package-install or dependency-resolution
-operation.
-
-Origo will eventually provide an explicit option or package-management command that permits acquisition from the official
-Kōtuku repository.  Remote resolution must:
-
-- use an authenticated transport;
-- retrieve a signed or otherwise authenticated repository index;
-- verify the package digest before installation or execution;
-- impose download, expanded-size and file-count limits;
-- reject absolute paths, parent traversal, links and other archive entries that escape the destination;
-- extract into a temporary directory and publish the completed installation atomically;
-- avoid modifying the application or system installation;
-- leave an existing valid installation untouched after any failure.
-
-Historical package archives should remain remote rather than being stored as opaque ZIP files inside the active package
-tree.  A repository release can publish one archive and manifest per package version together with a repository index.
+Remote acquisition of packages over the network is not yet implemented.
 
 ## Open Decisions
 

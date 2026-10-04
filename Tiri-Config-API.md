@@ -1,4 +1,4 @@
-The Config API provides encoding and decoding functionality for moving data between Config text and Tiri tables.
+The Config API provides encoding and decoding functionality for moving data between the config data format (`.cfg`) and Tiri tables.
 
 Config text is a simple, human-readable data format built from named groups of key-value pairs. It is the same format used by the `Config` class, so this library is a convenient way to produce and consume that data directly in script without instantiating an object.
 
@@ -7,6 +7,24 @@ The API can be loaded with the line:
 ```lua
 import 'config'
 ```
+
+## Table of Contents
+
+<!-- toc -->
+
+[Data Model](#data-model)
+
+### Functions
+
+[config.decode()](#configdecode)\
+[config.encode()](#configencode)
+
+### Usage
+
+[Round-Tripping](#round-tripping)\
+[Interoperating with the Config Class](#interoperating-with-the-config-class)
+
+<!-- /toc -->
 
 ## Data Model
 

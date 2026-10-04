@@ -35,6 +35,41 @@ else
 end
 ```
 
+## Table of Contents
+
+<!-- toc -->
+
+[Overview](#overview)
+
+### Functions
+
+[oauth2.client()](#oauth2client)\
+[Endpoint Configuration](#endpoint-configuration)\
+[Redirect URIs](#redirect-uris)
+
+### Client Methods
+
+[Client.authorizeWeb()](#clientauthorizeweb)\
+[Client.buildAuthUrl()](#clientbuildauthurl)\
+[Client.exchangeCodeForTokens()](#clientexchangecodefortokens)\
+[Client.refreshToken()](#clientrefreshtoken)\
+[Client.revokeToken()](#clientrevoketoken)\
+[Client.validateToken()](#clientvalidatetoken)\
+[Client.authorizeDevice()](#clientauthorizedevice)\
+[Client.cancel()](#clientcancel)
+
+### Usage
+
+[Client Fields](#client-fields)\
+[Token Records](#token-records)\
+[Failure Results](#failure-results)\
+[OpenID Connect](#openid-connect)\
+[Custom Transports](#custom-transports)\
+[Security Notes](#security-notes)\
+[Limitations](#limitations)
+
+<!-- /toc -->
+
 ## Overview
 
 All operations are synchronous.  While an operation runs, it processes messages on the calling thread until it

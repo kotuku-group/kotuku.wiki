@@ -35,6 +35,62 @@ is available to your account, which can be listed with [models.list()](#clientmo
 The same package also provides `ai/chatgpt`, which lets users sign in with a ChatGPT account instead of supplying an
 API key.  It is documented separately in the [ChatGPT API](./Tiri-ChatGPT-API).
 
+## Table of Contents
+
+<!-- toc -->
+
+[Overview](#overview)
+
+### Credentials
+
+[openai.apiKey()](#openaiapikey)\
+[openai.bearerToken()](#openaibearertoken)\
+[openai.refreshableBearer()](#openairefreshablebearer)\
+[Custom Credential Providers](#custom-credential-providers)
+
+### Functions
+
+[openai.client()](#openaiclient)\
+[openai.functionTool()](#openaifunctiontool)\
+[openai.response()](#openairesponse)\
+[openai.item()](#openaiitem)
+
+### Client Methods
+
+[Client.capabilities()](#clientcapabilities)\
+[Client.models.list()](#clientmodelslist)\
+[Client.responses.create()](#clientresponsescreate)
+
+### Streaming
+
+[Streaming Overview](#streaming-overview)\
+[Stream Methods](#stream-methods)\
+[Stream Events](#stream-events)\
+[Stream Limits](#stream-limits)
+
+### Utilities
+
+[Function Tools](#function-tools)\
+[Strict Schemas](#strict-schemas)\
+[openai.toolRegistry()](#openaitoolregistry)\
+[Registry.register()](#registryregister)\
+[Registry.describeNamespace()](#registrydescribenamespace)\
+[Registry.declarations()](#registrydeclarations)\
+[Registry.dispatch()](#registrydispatch)
+
+### Usage
+
+[Response Tables](#response-tables)\
+[Item Tables](#item-tables)\
+[Conversation History](#conversation-history)\
+[Errors](#errors)\
+[Retries](#retries)\
+[Request Policies](#request-policies)\
+[Custom Transports](#custom-transports)\
+[Limitations](#limitations)
+
+<!-- /toc -->
+
 ## Overview
 
 The client holds no process-global state, so any number of clients can be created with different credentials.
@@ -320,7 +376,7 @@ Known Item types are `message`, `reasoning`, `function_call`, `function_call_out
 `web_search_call`, `computer_call`, `image_generation_call`, `code_interpreter_call` and `local_shell_call`.  Item
 types added to the API in future are kept, with a `kind` of `'unknown'`.
 
-## Streaming
+## Streaming Overview
 
 Set `stream=true` in the request to receive the response incrementally as Server-Sent Events.  `responses.create()`
 then returns a stream object immediately, or `nil` and an error if the request could not be started.  Events are

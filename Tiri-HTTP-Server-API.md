@@ -8,6 +8,56 @@ It can be loaded with the line:
 import 'net/httpserver'
 ```
 
+## Table of Contents
+
+<!-- toc -->
+
+### Functions
+
+[httpServer.start()](#httpserverstart)
+
+### Server Methods
+
+[server.stop()](#serverstop)\
+[server.newMiddleware()](#servernewmiddleware)\
+[server.middleware](#servermiddleware)
+
+### Middleware System
+
+[Middleware Execution Order](#middleware-execution-order)\
+[Middleware Function Signature](#middleware-function-signature)\
+[Global Middleware Configuration](#global-middleware-configuration)\
+[Route-Specific Middleware](#route-specific-middleware)\
+[Dynamic Route Registration with Middleware](#dynamic-route-registration-with-middleware)\
+[Middleware Error Handling](#middleware-error-handling)\
+[Common Middleware Patterns](#common-middleware-patterns)
+
+### Routing System
+
+[Route Registration Methods](#route-registration-methods)\
+[Route Patterns](#route-patterns)\
+[Request Object](#request-object)\
+[Response Object](#response-object)\
+[Header Validation](#header-validation)\
+[Route Priority](#route-priority)
+
+### Features
+
+[Security](#security)\
+[File Serving](#file-serving)\
+[Error Handling](#error-handling)\
+[HTTP Compliance](#http-compliance)
+
+### Configuration Examples
+
+[Basic File Server](#basic-file-server)\
+[Basic API Server with Routing](#basic-api-server-with-routing)\
+[Secure Localhost Server](#secure-localhost-server)\
+[High-Performance Server](#high-performance-server)\
+[RESTful API Server](#restful-api-server)
+
+<!-- /toc -->
+
 ## Functions
 
 ### httpServer.start()

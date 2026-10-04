@@ -16,7 +16,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Tiri Reference Manual](./Tiri-Reference-Manual)
 
-[Defer Syntax](./Tiri-Defer-Syntax)
+[Resource Management](./Tiri-Resource-Management)
 
 [Widgets](./Widgets)
 
@@ -26,7 +26,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ### Utilities
 
-[IO API](./Tiri-IO-API) | [Options API](./Tiri-Options-API) | [Tempus API](./Tiri-Tempus-API)
+[Options API](./Tiri-Options-API) | [Tempus API](./Tiri-Tempus-API)
 
 ### User Interface
 
@@ -38,7 +38,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 ### Networking
 
-[HTTP Server API](./Tiri-HTTP-Server-API) | [OAuth API](./Tiri-OAuth-API) | [Proxy Server API](./Tiri-Proxy-Server-API) | [URL API](./Tiri-URL-API)
+[HTTP Server API](./Tiri-HTTP-Server-API) | [OAuth API](./Tiri-OAuth-API) | [Proxy Server API](./Tiri-Proxy-Server-API) | [SMTP API](./Tiri-SMTP-API) | [URL API](./Tiri-URL-API)
 
 ### AI
 

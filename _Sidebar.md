@@ -19,13 +19,12 @@
 ### Tiri Guides
 
 * [Tiri Reference Manual](https://github.com/kotuku-group/kotuku/wiki/Tiri-Reference-Manual)
-* [Defer Syntax](https://github.com/kotuku-group/kotuku/wiki/Tiri-Defer-Syntax)
+* [Resource Management](https://github.com/kotuku-group/kotuku/wiki/Tiri-Resource-Management)
 * [Widgets](https://github.com/kotuku-group/kotuku/wiki/Tiri-Widgets)
 * [Version Management](https://github.com/kotuku-group/kotuku/wiki/Tiri-Version-Management)
 
 ### Tiri Libraries
 
-* [IO API](https://github.com/kotuku-group/kotuku/wiki/Tiri-IO-API)
 * [GUI API](https://github.com/kotuku-group/kotuku/wiki/Tiri-GUI-API)
 * [Config API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Config-API)
 * [HTTP Server API](https://github.com/kotuku-group/kotuku/wiki/Tiri-HTTP-Server-API)
@@ -35,7 +34,7 @@
 * [Options API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Options-API)
 * [Proxy Server API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Proxy-Server-API)
 * [Sign in with ChatGPT](https://github.com/kotuku-group/kotuku/wiki/Tiri-ChatGPT-API)
-* [SMTP API](./Tiri-SMTP-API.md)
+* [SMTP API](https://github.com/kotuku-group/kotuku/wiki/Tiri-SMTP-API)
 * [Tempus API](https://github.com/kotuku-group/kotuku/wiki/Tiri-Tempus-API)
 * [URL API](https://github.com/kotuku-group/kotuku/wiki/Tiri-URL-API)
 * [VFX API](https://github.com/kotuku-group/kotuku/wiki/Tiri-VFX-API)

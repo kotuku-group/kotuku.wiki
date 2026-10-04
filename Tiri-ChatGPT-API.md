@@ -1,9 +1,9 @@
-The ChatGPT library implements Sign in with ChatGPT, which lets an application use a person's ChatGPT plan to access
+The ChatGPT library implements Sign-in with ChatGPT, which lets an application use a person's ChatGPT plan to access
 OpenAI models instead of an API key.  It manages account registration, browser sign-in, protected credential storage,
 token refresh and sign-out, and provides [OpenAI API](./Tiri-OpenAI-API) clients that apply the restrictions of the
 ChatGPT-plan route.
 
-The ChatGPT-plan route is an OpenAI preview.  This release implements the contract as checked on 1 October 2026, and
+The ChatGPT-plan route is an OpenAI preview and this library should be treated as an alpha-stage project.  This release implements the contract as checked on 1 October 2026, and
 OpenAI may change it.  The library is not the Codex coding-agent runtime.
 
 Load the library with:
@@ -52,6 +52,54 @@ end
 response, err = stream.result()
 if response then print(response.outputText()) else print(f'Request failed: {err.message}') end
 ```
+
+## Table of Contents
+
+<!-- toc -->
+
+[Overview](#overview)
+
+### Functions
+
+[chatgpt.accountManager()](#chatgptaccountmanager)\
+[chatgpt.protectedStore()](#chatgptprotectedstore)\
+[chatgpt.policy()](#chatgptpolicy)\
+[chatgpt.classifyError()](#chatgptclassifyerror)\
+[chatgpt.status](#chatgptstatus)\
+[chatgpt.usageSettingsURL](#chatgptusagesettingsurl)
+
+### Manager Methods
+
+[Manager.signIn()](#managersignin)\
+[Manager.reauthorise()](#managerreauthorise)\
+[Manager.accounts()](#manageraccounts)\
+[Manager.active()](#manageractive)\
+[Manager.select()](#managerselect)\
+[Manager.disconnect()](#managerdisconnect)\
+[Manager.usageSettings()](#managerusagesettings)\
+[Manager.apiKeyClient()](#managerapikeyclient)
+
+### Accounts
+
+[Account.info()](#accountinfo)\
+[Account.status()](#accountstatus)\
+[Account.models()](#accountmodels)\
+[Account.openAI()](#accountopenai)\
+[Account.credential()](#accountcredential)\
+[Account.refresh()](#accountrefresh)
+
+### Usage
+
+[Account Status](#account-status)\
+[Making Requests](#making-requests)\
+[Errors and Recovery](#errors-and-recovery)\
+[Token Refresh](#token-refresh)\
+[Credential Storage](#credential-storage)\
+[Custom Stores](#custom-stores)\
+[Security Notes](#security-notes)\
+[Limitations](#limitations)
+
+<!-- /toc -->
 
 ## Overview
 

@@ -1,4 +1,12 @@
-Actions are an implementation of the design-by-contract approach to object orientation.  Common activities such as showing and hiding an object on the display, or reading and writing data have been given a dedicated action interface.  The 'contract' exists in the strict objectives of each action, as documented in this manual.  For instance, calling `Show` and `Hide` actions on a UI object will change its visibility as one would expect.
+Actions are a feature of the LOOM and offer a universal design-by-contract approach to object orientation.  Common activities such as showing and hiding an object on the display (`Show` and `Hide`), or reading and writing data to a target (`Read` and `Write`) offer real benefits to the developer when implemented as actions:
+
+* The calling conventions between all classes that support that action are strict and consistent.
+* The behaviour of the code supporting that action will not deviate from the contract.
+* Error codes are inline with the contract, where required.
+* The developer of the class is relieved from the responsibility of defining new methods for common tasks.
+* Developers don't need to know the calling conventions of each class for simple activitives - memorising the actions can be sufficient.
+
+The action contract is defined as a combination of parameters, results, errors and objectives of each action, as documented in this manual.
 
 If an action isn't applicable to an object, calling it is legal but will do nothing.
 
@@ -22,7 +30,7 @@ Finally, the `SubscribeAction()` function provides a monitoring feature that wil
 
 # Action Index
 
-[`Activate`](#activate) | [`Clear`](#clear) | [`Clipboard`](#clipboard) | [`CopyData`](#copydata) | [`DataFeed`](#datafeed) | [`Deactivate`](#deactivate) | [`Disable`](#disable) | [`DragDrop`](#dragdrop) | [`Draw`](#draw) | [`Enable`](#enable) | [`Flush`](#flush) | [`Focus`](#focus) | [`Free`](#free) | [`GetKey`](#getkey) | [`Hide`](#hide) | [`Init`](#init) | [`Lock`](#lock) | [`Move`](#move) | [`MoveToBack`](#movetoback) | [`MoveToFront`](#movetofront) | [`MoveToPoint`](#movetopoint) | [`Next`](#next) | [`Prev`](#prev) | [`Query`](#query) | [`Read`](#read) | [`Redimension`](#redimension) | [`Redo`](#redo) | [`Refresh`](#refresh) | [`Rename`](#rename) | [`Reset`](#reset) | [`Resize`](#resize) | [`SaveImage`](#saveimage) | [`SaveSettings`](#savesettings) | [`SaveToObject`](#savetoobject) | [`Seek`](#seek) | `SetField` | [`SetKey`](#setkey) | [`Show`](#show) | [`Signal`](#signal) | [`Undo`](#undo) | [`Unlock`](#unlock) | [`Write`](#write)
+[`Activate`](#activate) | [`Clear`](#clear) | [`Clipboard`](#clipboard) | [`CopyData`](#copydata) | [`DataFeed`](#datafeed) | [`Deactivate`](#deactivate) | [`Disable`](#disable) | [`DragDrop`](#dragdrop) | [`Draw`](#draw) | [`Enable`](#enable) | [`Flush`](#flush) | [`Focus`](#focus) | [`Free`](#free) | [`GetKey`](#getkey) | [`Hide`](#hide) | [`Init`](#init) | [`Lock`](#lock) | [`Move`](#move) | [`MoveToBack`](#movetoback) | [`MoveToFront`](#movetofront) | [`MoveToPoint`](#movetopoint) | [`Next`](#next) | [`Prev`](#prev) | [`Query`](#query) | [`Read`](#read) | [`Redimension`](#redimension) | [`Redo`](#redo) | [`Refresh`](#refresh) | [`Rename`](#rename) | [`Reset`](#reset) | [`Resize`](#resize) | [`SaveImage`](#saveimage) | [`SaveSettings`](#savesettings) | [`SaveToObject`](#savetoobject) | [`Seek`](#seek) | [`SetKey`](#setkey) | [`Show`](#show) | [`Signal`](#signal) | [`Undo`](#undo) | [`Unlock`](#unlock) | [`Write`](#write)
 
 # Internal Actions
 
@@ -370,7 +378,7 @@ If an object is in a `collecting` state, for instance if the app is shutting dow
 |Key|STRVIEW|The name of a key value.|
 |Value|STRING|A reference to a string that will receive the retrieved value.|
 
-The `GetKey` action is used to retrieve custom key-values from an object.  Keys can either be functional, as is the case for `XML`'s xpath support, or they can be created by the client using [`SetKey`](#setkey).
+The `GetKey` action is used to retrieve custom key-values from an object.  Keys can either be functional, as is the case for XML's XQuery support, or they can be created by the client using [`SetKey`](#setkey).
 
 To retrieve a key-value, set the `Key` and the matching value will be returned in the `Value` string.  If the requested `Key` does not exist, `Value` will be cleared.
 
@@ -378,7 +386,7 @@ To retrieve a key-value, set the `Key` and the matching value will be returned i
 
 ### Implementation Details
 
-If your class design allows for key-values then you will need to support `GetKey`.  This can include support for functional keys, which are key names that are documented in advance and backed by coded functionality.  The `XML` class is one such example that does this to support the xpath standard.
+If your class design allows for key-values then you will need to support `GetKey`.  This can include support for functional keys, which are key names that are documented in advance and backed by coded functionality.  The XML class is one such example that does this to support the xpath standard.
 
 Keys should be case-insensitive by default.  If this is not the case, document this fact for the client.
 
@@ -805,19 +813,17 @@ Seeking beyond the boundaries of an object's data is not permitted.  If the clie
 |Key|STRVIEW|The name of the target key.|
 |Value|STRVIEW|The string value to associate with `Key`.|
 
-The `SetKey` action is used to set custom key-values on an object.  Keys can either be functional, as is the case for `XML`'s xpath support, or they can be created by the client ad-hoc and permanently stored with the object.
+The `SetKey` action is used to set custom key-values on an object.  Keys can either be functional, as is the case for XML's xpath support, or they can be created by the client ad-hoc and permanently stored with the object.
 
 `Key` names are case-insensitive unless documented otherwise, and can be retrieved with the [`GetKey`](#getkey) action.
 
 ### Implementation Details
 
-If your class design allows for key-values then you will need to support `SetKey` as the mechanism for setting the values.
+If your class design requires arbitrary key-values then `SetKey` should be the preferred mechanism for setting the values.
 
-The general recommendation for C++ developers to use a `std::unordered_map` to store the key values.  Be sure that your method can overwrite existing values when the same key is set more than once.
+The general recommendation for C++ developers is to use a `std::unordered_map` or similar to store the key values.  Support the overwriting of existing values when the same key is set more than once.
 
 Keys should be case-insensitive by default.  If this is not the case, document this fact for the client.
-
-Please note that if you support this action then it is recommended that you provide a reasonable amount of documentation so that the developer knows just how your class supports key values.
 
 ## Show
 
@@ -829,11 +835,11 @@ Showing an object that is already visible has no effect.  To make the target obj
 
 ### Implementation Details
 
-If a class represents objects that are visible to the user (for example, a UI class) then being able to control that visibility is usually necessary.
+If a class represents objects that are visible to the user (for example, a widget) then support for `Show` and `Hide` is strongly recommended.
 
-If the visible state of the object is already `true`, do nothing and return `ERR::Okay`.
+When the visible state of the object is already `true`, do nothing and return `ERR::Okay`.
 
-Changing the visible state of a graphics object can trigger a redraw of the display, but this is at your discretion.  Documenting whether or not the changes will be immediately visible is advised.
+Changing the visible state of a graphics object can trigger a redraw of the display, but this is at your discretion.  Document whether or not the changes will be immediately visible to the user.
 
 `Hide` and `Show` should always be supported in tandem as would be expected by the client.
 
