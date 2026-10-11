@@ -31,6 +31,7 @@ By default, every available API will be compiled in the framework unless they ar
 
 ```
 AUDIO      Audio API
+CRYPTO     Crypto API     Windows and Linux only
 DISPLAY    Display API
 DOCUMENT   Document API   Dependent on Display, Vector, Font
 FONT       Font API       Dependent on Display
@@ -42,9 +43,10 @@ JPEG       JPEG support   Dependent on Image
 SCINTILLA  Scintilla API  Dependent on Display, Vector, Font
 SVG        SVG support    Dependent on Display, Vector, Font
 VECTOR     Vector API     Dependent on Display, Font
+WEBSOCKET  WebSocket API  Dependent on Network, HTTP, Crypto
 ```
 
-If you disable an API that has child dependencies, the dependent APIs will not be included in the build.  For instance, disabling Network will also result in HTTP being disabled.
+If you disable an API that has child dependencies, the dependent APIs will not be included in the build.  For instance, disabling Network will also result in HTTP and WebSocket being disabled.
 
 ## Advanced Build Options
 

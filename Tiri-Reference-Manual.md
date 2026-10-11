@@ -3270,6 +3270,47 @@ assert(table.size({ [1000] = true }) is 1)
 `table.empty()` remains the preferred emptiness test; it inspects live entries directly rather than calling `#` or
 `table.size()`.
 
+`table.merge(T1, T2, [Overwrite])` returns one fresh ordinary table, with shallow copies and raw access.
+Each input accepts a table or `nil`; `nil` is treated as an empty table, and two `nil` inputs return a fresh empty table.
+Typed arrays, userdata and objects are rejected. Neither input is modified.
+When both inputs currently contain exactly the integer keys `0..N-1`, it concatenates them, including empty inputs.
+Otherwise it merges all live keys without renumbering, preserving holes, high indices and mixed keys. The second
+input wins collisions by default; `false` preserves the first input's value, including `false`, `0` and `''`.
+Omitted or explicit `nil` means `true`; other supplied options must be boolean. Resolved calls enforce the declared arity; indirect runtime calls ignore surplus arguments.
+Density depends on current live entries, not the historical `table.kind()` classification. Metamethods are not invoked,
+and metatables, entity context designation, environment identity and internal flags are not copied. References retain
+their identities, including self-references to the original input. Invalid arguments and allocation limits raise errors.
+Traversal scans allocated storage capacities, plus expected constant-time hash work per entry, and allocates storage
+proportional to the inputs' live entries. Key-merge traversal order is unspecified.
+
+```lua
+table.merge({10, 20}, {30})                  -- {10, 20, 30}
+table.merge({a=1, b=2}, {b=3}, false)        -- {a=1, b=2}
+table.merge({10, 20}, {name='x', [0]=99})    -- {[0]=99, [1]=20, name='x'}
+```
+
+`table.clone(Source)` returns a fresh table graph by recursively copying tables reached through stored keys and
+values.  It accepts a table or explicit `nil` (a fresh empty table); missing or other arguments raise.  `Source.clone()`
+is equivalent.  Shared tables and cycles preserve their relationships, and table-valued keys become cloned keys.
+All live indices, holes and table classification are preserved.  Entity tables retain contextual designation.
+
+Each clone shares its source's actual metatable, including protected metatables.  Metatable edges are not traversed
+unless also stored as ordinary keys or values.  Copying invokes no metamethods.  Functions, arrays, structs, objects
+and userdata remain shared references; upvalues and metatable fields may still refer to the original graph.  Weak
+tables remain weak, and clones with `__gc` are registered separately for finalisation.  The operation scans the
+allocated storage of every distinct source table, with expected constant-time lookup per entry.  A memo and worklist
+use memory proportional to the number of cloned tables; large clones can defer a GC step.
+
+```lua
+local original = { child={ 2, 3 } }
+original.alias = original.child
+original.self = original
+local copy = original.clone()
+copy.child[0] = 99
+assert(original.child[0] is 2)
+assert(rawequal(copy.child, copy.alias) and rawequal(copy.self, copy))
+```
+
 The primary result type of `#` is always `num`.  It is non-null for strings and native arrays, while tables and
 unknown operands carry a nullable numeric result because an ordinary table can yield `nil`.  Tiri's `num` type
 accommodates that nullable result, so no `any` annotation is required:

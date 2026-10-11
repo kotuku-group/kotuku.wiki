@@ -460,8 +460,8 @@ gui.menu({
    target = surface,
    x = 10, y = 10,
    config = {
-      { item='New File', icon='items/file_new', qualifier='CTRL', key='N', feedback=clicked },
-      { item='Open File', icon='office/documents', qualifier='CTRL', key='O', feedback=clicked }
+      { item='New File', icon='items/file_new', qualifier='CTRL', key='N', onActivate=clicked },
+      { item='Open File', icon='office/documents', qualifier='CTRL', key='O', onActivate=clicked }
    }
 })
 ```
@@ -470,8 +470,11 @@ Valid options are:
 
 |Option|Description|
 |:-|:-|
-|client|Optional vector deemed responsible for instantiating the menu.  Recommended to enable keyboard navigation for the user.|
-|config|Required.  A list of items for configuring the content of the menu.|
+|client|Optional vector supplying keyboard input for a non-popup menu. Popups use their own viewport and do not require a client.|
+|config|Required.  A list of items for configuring the content of the menu.  Available as `Menu.config`.|
+|onActivate|Optional `onActivate(Menu, Item)` callback when a menu item is activated. The callback also applies to submenus.|
+|onHighlight|Optional `onHighlight(Menu, Item)` callback when a selectable item becomes highlighted. `Item` is the original item configuration. The callback also applies to submenus.|
+|prepare|Optional `prepare(Menu, Config)` function called before each hidden menu is shown.  Update the configuration here before layout.|
 |noTranslation|If `true`, do not translate menu text to the user's native language.|
 |popup|If `true`, locks the position of the menu to the mouse pointer and also grabs the UI focus.|
 |style|The visual style can be set to `menubar`, `list` or `popup`, according to the purpose of the menu.|
@@ -485,11 +488,72 @@ The key-values for the `config` option are as follows:
 |:-|:-|
 |item|Name of the menu item.|
 |icon|Icon to display alongside the menu text.|
-|qualifier|The shortcut key qualifer, typically `CTRL` or `ALT`|
-|key|The shortcut key for the menu item.|
-|feedback|A callback function for when the menu item is activated.  Must be in the format `feedback(Menu, Item)`.|
+|checkable|Set to `true` for a leaf item that toggles its checked state when activated. Group headings and submenu parents are not checkable.|
+|checked|Initial boolean state of a checkable item; defaults to `false`. The original configuration is updated before the activation callbacks run.|
+|qualifier|Case-insensitive shortcut modifiers joined with `+`: `CTRL`/`CONTROL`, `SHIFT`, `ALT`, or `CMD`/`COMMAND`. For example, `CTRL+SHIFT`. Omit for an unmodified shortcut.|
+|key|The shortcut key: a letter, digit, `F1`–`F20`, a navigation key such as `Home` or `Page_Up`, or common punctuation such as `+` or `-`.|
+|onActivate|A callback function for when the menu item is activated.  Must be in the format `onActivate(Menu, Item)`.|
+
+`onHighlight` runs once per highlight change from pointer movement, keyboard navigation or `selectItem()`. Moving over
+the same item again does not call it. Disabled items, group headings and cleared highlights do not call it. For a
+submenu item, `Menu` is the submenu that owns the highlighted item. Hiding and reopening a menu resets the highlight.
+
+Use `prepare` to refresh labels, `disabled` and `checked` states, shortcuts, or the list of items before opening.
+The callback receives the menu and its configuration; it may edit `Config` or replace `Menu.config` with a new list.
+The menu rebuilds its layout and sizes itself after the callback returns.  No return value is required.
+
+```tiri
+gui.menu({
+   target = surface,
+   config = array<table> { { id='save', item='Save', onActivate=saveDocument } },
+   prepare = function(Menu, Config)
+      Config[0].disabled = not documentModified
+   end
+})
+```
+
+Preparation runs when `show()` opens a hidden menu, including opening through `toggle()` or the menubar.  It does
+not run during construction, when already visible, or on shortcut activation alone.  An error in the callback
+leaves the menu hidden and can be retried on the next opening.  Call `show()` rather than showing its surface directly.
+For a submenu, put `prepare` beside its `items` list (inside `menu={...}` for nested menu definitions); it runs when
+that submenu opens.  Avoid retaining rendered row references across preparation, since the rows are recreated.
 
 Custom key values are permitted in the config items and will be ignored by the menu interface.  It is recommended that they are prefixed with `c_` to differentiate them from reserved key values.
+
+Checkable items reserve a shared checkmark column after the widest item label and before keyboard shortcuts. Icons
+remain to the left of the labels. Unchecked items retain the column spacing. Checkmarks remain visible when
+`showIcons=false`.  Pointer, keyboard and shortcut activation all toggle the state once before calling
+`onActivate(Menu, Item)`; read `Item.checked` to apply the new setting.  Activation dismisses the menu normally, and the
+checked state persists when it is reopened.  Disabled items do not toggle.
+
+```tiri
+{ id='grid', item='Show Grid', checkable=true, checked=false, qualifier='CTRL', key='G',
+  onActivate=function(Menu, Item) print(f'Grid enabled: {Item.checked}') end }
+```
+
+Use `menu.setChecked(Reference, Checked)` to update a checkable item and redraw its indicator without invoking activation callbacks.
+It returns `false` for an unknown or non-checkable item.  `menu.getChecked(Reference)` returns its boolean state, or
+`nil` for an unknown or non-checkable item.  References use the same IDs, labels, indices or item tables as `getItem()`.
+If the application changes `config.checked` directly, its indicator is refreshed the next time the menu is shown.
+
+For menus attached to a menubar, `key` and `qualifier` automatically invoke the item's `onActivate(Menu, Item)` callback
+while the hosting window has focus.  This includes nested submenus and menus that have never been opened.  No separate
+application keyboard handler is needed.  Dispatch does not open menus or move focus away from the current widget.
+
+Modifiers must match exactly: `CTRL+S` does not also match `CTRL+SHIFT+S`.  Either left or right modifier works, and lock
+flags such as Caps Lock are ignored.  `+` accepts Shift+Equals, keypad Plus, the Plus key, or a reported `+` character.
+Disabled items, disabled submenu ancestors and disabled menubar items are excluded.  If several enabled items declare
+the same shortcut, the first in menu order wins.  Bare F10 remains reserved for activating the menubar.  Invalid key
+names or modifier tokens do not register a shortcut.
+
+Popups (`popup=true`) receive keyboard navigation and item shortcuts through their own focused viewport, including
+when no `client` or `target` is supplied.  Arrow keys navigate, Right enters a submenu, Left returns to its parent,
+Enter activates a selection, and Escape dismisses the current menu.  Popup shortcuts are inactive while hidden.
+
+Other standalone menus do not install a window-wide shortcut listener.  A host can call
+`gui.findMenuShortcut(Config, Qualifiers, Code, Unicode)` to obtain a configuration path, then pass a non-nil path to
+`menu.activateShortcut(Path)`.  The latter invokes the same item and menu onActivate callbacks as ordinary activation,
+without selecting or showing the matching row.
 
 ## Menubar
 
@@ -505,19 +569,19 @@ gui.menubar({
    x = 0, y = 0, xOffset = 0,
    createItems = function(Bar)
       Bar.addItem(1, 'File', 'devices/harddisk', menuCallback, {
-         { item='New File', icon='items/file_new', qualifier='CTRL', key='N', feedback=clicked },
-         { item='Open File', icon='office/documents', qualifier='CTRL', key='O', feedback=clicked },
-         { item='Reload Document', icon='items/reload', key='F5', feedback=clicked },
-         { item='Save File', icon='items/file_save', qualifier='CTRL', key='S', feedback=clicked }
+         { item='New File', icon='items/file_new', qualifier='CTRL', key='N', onActivate=clicked },
+         { item='Open File', icon='office/documents', qualifier='CTRL', key='O', onActivate=clicked },
+         { item='Reload Document', icon='items/reload', key='F5', onActivate=clicked },
+         { item='Save File', icon='items/file_save', qualifier='CTRL', key='S', onActivate=clicked }
       })
       Bar.addItem(2, 'Edit', 'tools/edit', menuCallback, {
-         { item='Undo', icon='items/undo', qualifier='CTRL', key='Z', feedback=clicked },
-         { item='Redo', icon='items/redo', qualifier='CTRL', key='Y', feedback=clicked },
+         { item='Undo', icon='items/undo', qualifier='CTRL', key='Z', onActivate=clicked },
+         { item='Redo', icon='items/redo', qualifier='CTRL', key='Y', onActivate=clicked },
          { menu={ text='Clipboard', icon='items/clipboard',
              items={
-               { item='Cut', icon='tools/cut', qualifier='CTRL', key='X', feedback=clicked },
-               { item='Copy', icon='tools/copy', qualifier='CTRL', key='C', feedback=clicked },
-               { item='Paste', icon='tools/paste', qualifier='CTRL', key='V', feedback=clicked }
+               { item='Cut', icon='tools/cut', qualifier='CTRL', key='X', onActivate=clicked },
+               { item='Copy', icon='tools/copy', qualifier='CTRL', key='C', onActivate=clicked },
+               { item='Paste', icon='tools/paste', qualifier='CTRL', key='V', onActivate=clicked }
              }
            }
          }
@@ -536,11 +600,26 @@ Valid options are:
 
 The `createItems` function must be provided, and is called when the menubar is performing its layout operation.  The `Bar` parameter refers to the menubar's state, and the client is expected to use it to call `addItem()` for each item requiring representation.
 
+Menubar items receive automatic Alt-letter mnemonics using the letters A–Z.  The first pass reserves each label's
+first capital letter, with the first item winning duplicates.  A second pass resolves conflicts by scanning the
+remaining letters in label order, wrapping to the beginning if needed.  Labels without capitals use their first
+available letter on this second pass.  Matching is case-insensitive; punctuation and digits are skipped.  Items
+with no available letter have no mnemonic.  For example, `File`, `Format`, and `Open` receive Alt+F, Alt+R, and Alt+O.
+
+Pressing Alt with the assigned letter focuses the menubar and opens the item's menu, or invokes its callback if it
+has no menu.  Repeating the mnemonic leaves an open menu visible.  Assigned mnemonics take priority over explicit
+menu shortcuts with the same Alt-letter binding; unassigned letters still use normal shortcut lookup.  Ctrl,
+Shift, or Command combined with Alt do not activate mnemonics.  Only the focused window handles them.
+
+Adding, removing or renaming items recalculates assignments.  Disabled items retain their letters but cannot be
+activated, keeping other assignments stable.  The item returned by `addItem()` exposes its uppercase `mnemonic`
+letter, or `nil` when no letter is available.
+
 Supported menubar methods are:
 
 |Method|Description|
 |:-|:-|
-|addItem(ID, Name, Icon, Function, Menu)|To be used for the creation of menu items during `createItems`.  The `ID` must be unique.  `Name` will be printed in the menubar.  `Icon` can refer to an icon that will accompany the item, in the format `category/icon`. `Function` will be called if the user chooses the item, and is in the format `function(Bar, Item)`.  `Menu` is a config table that is forwarded to the `menu` interface for creating the menu drop-down.|
+|addItem(ID, Name, Icon, Function, Menu, Prepare)|To be used for the creation of menu items during `createItems`.  The `ID` must be unique.  `Name` will be printed in the menubar.  `Icon` can refer to an icon that will accompany the item, in the format `category/icon`. `Function` will be called if the user chooses the item, and is in the format `function(Bar, Item)`.  `Menu` is a config table that is forwarded to the `menu` interface for creating the menu drop-down.  Optional `Prepare` is its `prepare(Menu, Config)` callback; when supplied, the configuration may initially be empty or nil.|
 |disableItem(ID)|Disable the item identified by `ID`.|
 |enableItem(ID)|Enable the item identified by `ID`.|
 
@@ -739,7 +818,7 @@ Valid options are:
 |client|Readable, defines the client boundaries around the frame.|
 |events|A table of event triggers.  Supported events are `show`, `focus`, `lostFocus`, `close`, `minimise` and `maximise`.|
 |focus|If `false`, the window does not automatically receive the focus when displayed.|
-|icon|An icon to display in the titlebar.|
+|icon|Optional custom window icon, rendered over a white circle with the source centred and scaled to 68% of the icon size while preserving its aspect ratio.  When omitted, the host window retains its application icon (such as the Origo executable icon).|
 |insideWidth, insideHeight|Alternative to width and height; defines the internal size of the window.|
 |theme|Sets the theme to apply to the window scene.  If not specified, the current global GUI theme is used.|
 |maximise|Enables the maximise widget if `true` (default).|
