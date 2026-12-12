@@ -64,6 +64,21 @@ Note that if SSL is enabled, the build system automatically manages SSL certific
 - Automatic updates: If the bundle is older than 30 days, it will be refreshed from `https://curl.se/ca/cacert.pem` during the CMake configuration phase
 - The certificate bundle is installed with the framework and used for HTTPS connections
 
+### WebRTC DTLS Backend
+
+The WebRTC module secures its connections with DTLS 1.2.  The backend is chosen with `WEBRTC_DTLS_BACKEND`:
+
+```
+WEBRTC_DTLS_BACKEND  SCHANNEL  Windows default.  Native Schannel DTLS with CNG (BCrypt/NCrypt) primitives.
+                     OPENSSL   Linux default and only choice.  Optional on Windows, where it requires OpenSSL 1.1.1+.
+```
+
+On Windows, WebRTC is built by default and needs no OpenSSL.  The Schannel backend requires a Windows SDK that defines `SCH_CREDENTIALS`; with an older SDK the module is skipped with a status message.  At run time the module requires Windows 10 1809 (build 17763) or newer and fails to initialise on older systems.  `-DWEBRTC_DTLS_BACKEND=OPENSSL` selects OpenSSL instead, for example as a reference when diagnosing interoperability.  Point CMake at the installation with `OPENSSL_ROOT_DIR`; configuration fails if OpenSSL cannot be found.
+
+Each PeerConnection on the Schannel backend creates a short-lived certificate whose private key is stored under a unique `kotuku-webrtc-*` name in the current user's Microsoft Software Key Storage Provider, because Schannel cannot use an in-memory key.  The key is deleted when the certificate is released, and keys left behind by processes that have exited without cleaning up are removed when a later process generates its first certificate.
+
+On Linux, WebRTC uses the same OpenSSL installation as the Network module and is disabled if SSL is disabled.  Use `-DDISABLE_WEBRTC=ON` to omit the module on either platform.
+
 ### X11 Windowing System
 
 On Linux and Unix systems, X11 support is automatically detected and enabled if available.  To explicitly disable X11 even when it's available on your system, use `-DDISABLE_X11=ON`.  This is useful for headless server builds or when using alternative display systems.

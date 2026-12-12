@@ -855,6 +855,25 @@ its receiver and restores the previous context when it returns.  Ordinary synchr
 caller's context.  Extracting a function from an entity does not bind the function to that entity.  At script root,
 the current context is the global environment `_G`.
 
+A contextual call evaluates its receiver, key and arguments, including a piped value, in the caller's context; only
+the callee's body runs in the receiver's context.  An entity method can therefore pass its own fields to another
+entity directly:
+
+```lua
+local menu = entity { name = 'menu' }
+function menu.highlight(Text:str) &selected = Text end
+
+local combo = entity { text = 'Inbox', menu = menu }
+function combo.open()
+   &menu.highlight(&text)   -- &text is read from combo; highlight() runs in menu
+end
+```
+
+A function passed as an argument reads the context when it is invoked, so a callback called by the callee observes the
+callee's receiver.  Copy caller values to a local before the call, bind the callback to the caller with
+`function[&&]`, or declare the callee with `function[]` so that its callbacks inherit the caller's context (see
+[Function Context Binding](#function-context-binding)).
+
 #### Native `FUNCTION` Callbacks
 
 When a function is converted to a native `FUNCTION` callback, Tiri captures the active context table at the conversion
@@ -873,10 +892,60 @@ using slider do
 end
 ```
 
-The capture is limited to the native `FUNCTION` bridge.  Ordinary functions remain dynamically scoped and do not
-capture a context merely because they were declared or stored inside a contextual block.  Callback systems that retain
-raw Lua registry references, including `processing.delayedCall()` and `object.subscribe()`, also remain unbound and
-begin in the state root context.
+The same capture applies to Tiri's own registration interfaces, including `processing.delayedCall()`,
+`object.subscribe()`, `subscribeEvent()`, the `input` subscriptions and `async` callbacks.  A registration made at the
+script root captures nothing.  Outside callback registration, functions remain dynamically scoped and do not capture a
+context merely because they were declared or stored inside a contextual block.
+
+The registration retains the captured table until the registration is released.  A function with a context binding
+captures nothing at registration:
+
+- A `function[X]` callback runs in `X` on every invocation, regardless of the registration context.
+- A `function[<weak> X]` callback runs in `X` without retaining it, so the registration does not keep `X` alive.
+- A `function[]` callback runs in the script root context.
+
+#### Function Context Binding
+
+A context binding, written in square brackets after the `function` keyword, fixes the context of every call to the
+function.  It applies to direct calls, entity member calls, metamethod dispatch and native callbacks alike:
+
+| Form | Behaviour |
+|---|---|
+| `function[X](...)` | Every call runs in `X`.  The function retains `X` strongly. |
+| `function[<weak> X](...)` | Every call runs in `X`.  `X` is held weakly and is acquired strongly for each call. |
+| `function[](...)` | No table is bound.  Entity dispatch does not install the receiver, so the body runs in the caller's context. |
+
+The binding comes before the name in named forms: `function[&&] widget.close()`, `local function[<weak> self] f()`.
+The reference may be an identifier, `&&`, `&field`, or a member or index path built from them.  Calls, literals,
+operators, safe navigation and attributes other than `<weak>` are compile errors, and thunks do not accept a binding.
+
+```lua
+local combo = entity { text = '' }
+
+function combo.open()
+   &menu.show({
+      feedback = function[<weak> &&](Item:table!)
+         &text = Item.label        -- writes combo.text, whoever invokes the callback
+      end
+   })
+end
+```
+
+- The reference is evaluated once, when the function value is created, in the creating scope.  Inside the argument
+  list of a contextual call, `&&` therefore names the caller.
+- The reference must be a table.  A provable non-table is a compile error; otherwise a `nil` or non-table value raises
+  `ERR_TypeMismatch` when the function is created.
+- The caller's context is restored on return and on error.  Every callee invoked from the body, including a call in tail
+  position, observes `X`.  A `return f()` in a function bound to a table is therefore not tail-call eliminated, and
+  recursion through it consumes stack.
+- If a weak target has been collected, a call raises `ERR_Terminate` with the message `Resource collected` before the
+  body runs.  Native callers receive `ERR_Terminate` as the callback result, so timers and other systems that honour it
+  unsubscribe.
+- A weak binding to an identifier that the body also references is a compile error, because the lexical capture would
+  retain the target strongly.
+- A bound metamethod runs in `X`, so it cannot reach the table that dispatched it.
+
+See the *Context Binding* section of the Tiri Reference chapter on functions for the full rules.
 
 ### Dispatch-Scoped Table Metamethod Context
 
@@ -1921,7 +1990,7 @@ The `except` blocks catch exceptions raised within the preceding `try` block.  M
 |`source`|Source file where the exception originated (may be `nil`).|
 |`line`|Line number where the error occurred.|
 |`trace`|Native array of stack frames (only with `try<trace>` enabled).|
-|`stackTrace`|Formatted traceback string (only with `try<trace>` enabled).|
+|`stackTrace`|Formatted traceback string.  Present with `try<trace>`, after a failed `assert()` or `check`, and for other runtime errors when the `TRACE_ON_ERROR` JIT option is set.  The traceback is never part of `message`.|
 
 The `success` block is optional and runs if no exception occurred in the `try` block.  It runs only when all resources in the `try` block have been cleaned up.
 
@@ -2110,6 +2179,8 @@ The `trace` field contains an array of frame tables, each with the following fie
 |`func`|Function name (may be `nil` for anonymous functions).|
 
 The `stackTrace` field provides a pre-formatted string in the standard "stack traceback:" format, suitable for logging or display.
+
+Without `<trace>`, `stackTrace` holds the traceback captured where the error was first raised, if any.  Failed `assert()` and `check` calls always capture one, and other runtime errors do so when the `TRACE_ON_ERROR` JIT option is set.  An error receives at most one traceback: a bare `raise` keeps it, whereas a new `raise` such as `raise(e.code, e.message)` captures a new one.  An uncaught error reports its traceback after the message in the log and in the script's `ErrorMessage`.
 
 ### Checkup Statement
 
@@ -3270,16 +3341,22 @@ assert(table.size({ [1000] = true }) is 1)
 `table.empty()` remains the preferred emptiness test; it inspects live entries directly rather than calling `#` or
 `table.size()`.
 
-`table.merge(T1, T2, [Overwrite])` returns one fresh ordinary table, with shallow copies and raw access.
+`table.merge(T1, T2, [Overwrite], [Deep])` returns one fresh ordinary table using raw access.
+`Deep` defaults to `false` when omitted or `nil`, retaining shallow copies.
 Each input accepts a table or `nil`; `nil` is treated as an empty table, and two `nil` inputs return a fresh empty table.
 Typed arrays, userdata and objects are rejected. Neither input is modified.
 When both inputs currently contain exactly the integer keys `0..N-1`, it concatenates them, including empty inputs.
 Otherwise it merges all live keys without renumbering, preserving holes, high indices and mixed keys. The second
 input wins collisions by default; `false` preserves the first input's value, including `false`, `0` and `''`.
-Omitted or explicit `nil` means `true`; other supplied options must be boolean. Resolved calls enforce the declared arity; indirect runtime calls ignore surplus arguments.
+Omitted or explicit `nil` for `Overwrite` means `true`; both options accept only booleans or `nil`. Resolved calls enforce the declared arity; indirect runtime calls ignore surplus arguments.
 Density depends on current live entries, not the historical `table.kind()` classification. Metamethods are not invoked,
 and metatables, entity context designation, environment identity and internal flags are not copied. References retain
-their identities, including self-references to the original input. Invalid arguments and allocation limits raise errors.
+their identities in shallow mode, including self-references to the original input. Invalid arguments and allocation limits raise errors.
+When `Deep` is `true`, colliding table values recursively merge using the same sequence and key rules, even when
+`Overwrite` is `false`. Selected or non-colliding table values are recursively copied. Table keys and non-table values
+retain their identities. Each resulting table is ordinary, without a metatable or entity designation. Cycles and aliases
+are preserved per ordered source pair; tables copied alone share a copy. A source merged with different partners can
+produce distinct results. Deep traversal processes each distinct source pair once.
 Traversal scans allocated storage capacities, plus expected constant-time hash work per entry, and allocates storage
 proportional to the inputs' live entries. Key-merge traversal order is unspecified.
 
@@ -3804,7 +3881,9 @@ Complex applications can benefit from using `import` to create custom libraries 
 
 **Imported-Library Cache:**
 
-Non-local imports are automatically cached as versioned module artefacts under `temp:tiri/cache/`.  This policy is
+Non-local imports are automatically cached as versioned module artefacts under `temp:tiri/cache/`.  On Linux,
+`$XDG_CACHE_HOME/tiri/` is used instead if `XDG_CACHE_HOME` names an existing absolute folder, otherwise
+`home:.cache/tiri/` is used if the user's `home:.cache/` folder exists.  This policy is
 always enabled and is independent of `SCF_AUTO_CACHE` and `Script.CacheFile`, which continue to control complete root
 scripts only.  Local imports do not create independent cache entries; their content contributes to the identity of the
 root or module that owns them.
@@ -3813,7 +3892,7 @@ A warm module lookup still reads and digests its source.  Entries are invalidate
 or resolved path changes, selected package-version changes, source edits, inline or nested dependency changes, and
 relevant path or compile-time condition changes.  A missing, stale, malformed or unreadable entry is rebuilt from source.  If the cache directory is
 unavailable or publication fails, the valid in-memory compilation still runs.  The cache is disposable and the whole
-`temp:tiri/cache/` directory may be removed at any time.
+cache directory may be removed at any time (`origo --clear-cache` does this).
 
 Complete root byte-code embeds the transitive module graph.  Direct dumps, `SaveToObject` output and whole-script
 automatic-cache hits therefore remain executable after imported-module entries are deleted.  Diagnostic, profiling,
@@ -4250,6 +4329,8 @@ Notice that we called `processing.new()` to create a dedicated interface for sig
 #### signal()
 
 If no signal objects are listed in a call to `processing.new()`, it is possible to manually call the `signal()` method to wake the sleeping thread instead.  This simple technique is sometimes used in passive event systems, e.g. the user clicking a mouse button could result in a `signal()` call that wakes the main thread.
+
+If signal objects were listed, `proc.signal()` signals every one of them, so it wakes `proc.sleep()` in both `any` and `all` modes.  The module-level `processing.signal()` always signals the script object, and therefore only wakes processing objects that were created without a `signals` list.
 
 #### flush()
 
@@ -5750,9 +5831,29 @@ The following functions are included as standard so that messages can be logged 
 
 ### msg()
 
-`msg()` accepts a single string parameter and prints it to the debug log.  The log level must be set to `api` or higher in order to be visible.
+`msg([Level], ...)` prints each of its arguments to the debug log as a separate message.  By default messages are logged at the `info` level, so the log level must be set to `info` or higher for them to be visible.
 
-If the log-level is not high enough to display the message, the call is silently discarded during parsing to maximise efficiency.
+If the first argument is a number and at least one other argument follows it, the number is used as the log level of the messages:
+
+|Level|Type|Visible from|
+|-|-|-|
+|1|Error|`--log-error`|
+|2|Warning|`--log-warning`|
+|3 - 4|Info|`--log-info`|
+|5|API|`--log-api`|
+|6 - 7|Detail|`--log-xapi`|
+|8|Debug|Log level 8|
+|9|Trace|Log level 9|
+
+Out of range levels are clamped to 1 - 9.  A lone number such as `msg(5)` is printed as a message.
+
+```lua
+msg('Loading configuration')         -- Info
+msg(2, 'Configuration file missing') -- Warning
+msg(1, 'Failed to open ' .. path)     -- Error
+```
+
+If the log level is not high enough to display the message, the call is silently discarded during parsing to maximise efficiency.  A level that is not a literal number, e.g. `msg(level, 'text')`, is evaluated at run-time instead.
 
 ### print()
 

@@ -18,7 +18,7 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 
 [Resource Management](./Tiri-Resource-Management)
 
-[Widgets](./Widgets)
+[Widgets](./Tiri-Widgets)
 
 [Version Management](./Tiri-Version-Management)
 
@@ -47,6 +47,10 @@ This GitHub Wiki is a community oriented centre for articles and general informa
 ## RIPL Guides
 
 [RIPL Reference Manual](./RIPL-Reference-Manual)
+
+## SVG Guides
+
+[XVG Reference Manual](./XVG-Reference-Manual)
 
 ## Document & API Generation
 

@@ -125,17 +125,20 @@ If you wish to write your routine so that it only supports recognised classes, r
 ## DataFeed
 
 ```
-ERR acDataFeed(Object, OBJECTPTR Object, DATA Datatype, APTR Buffer, INT Size)
+ERR acDataFeed(OBJECTPTR Object, OBJECTPTR Sender, DATA Datatype, std::span<const int8_t> Buffer)
 ```
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Object|OBJECTPTR|Must refer to the unique ID of the object that you represent.  If you do not represent an object, set this parameter to the current task ID.|
+|Sender|OBJECTPTR|The object that is sending the data, or `NULL`.  Recipients that reply, such as a source answering a `DATA::REQUEST`, send their response to this object.|
 |Datatype|DATA|The type of data being sent.|
-|Buffer|APTR|The data being sent to the target object.|
-|Size|INT|The size of the data in `Buffer`.|
+|Buffer|std::span<const int8_t>|The data being sent to the target object.  The span's size is the byte length of the data.|
 
 The `DataFeed` action provides a mechanism for writing typed data to objects.  The target `Object` will check the `Datatype` to determine if the `Buffer` content is supported, and if so, will process the data according to what is appropriate for the object's class.
+
+The action structure is `struct acDataFeed { OBJECTPTR Object; DATA Datatype; std::span<const int8_t> Buffer; }`, where the structure's `Object` field holds the sender.  In Tiri the action is called as `target.acDataFeed(Sender, Datatype, Data)`, where `Data` is a string or byte array.
+
+Text and XML need not be null-terminated, because the span carries the length.  A recipient must not read beyond `Buffer.size()`.
 
 The following `Datatype` values are supported:
 
@@ -149,34 +152,42 @@ This is a special datatype used by the `Document` class to pass XML content to e
 
 #### DATA::FILE
 
-This datatype is used to declare a file path that contains the data to be transferred.  It is frequently used to speed up data transfers where loading file data into a buffer and passing it through the DataFeed system would be inefficient.  Set the `Size` to the path's string length, including the null byte.
+This datatype is used to declare a file path that contains the data to be transferred.  It is frequently used to speed up data transfers where loading file data into a buffer and passing it through the DataFeed system would be inefficient.
 
 #### DATA::RAW
 
-Sending raw binary data to an object is equivalent to calling the [`Write`](#write) action.  Set the `Size` to the byte length of the data.
+Sending raw binary data to an object is equivalent to calling the [`Write`](#write) action.
 
 #### DATA::RECEIPT
 
-In response to a `DATA::REQUEST` from an object, a `RECEIPT` must be sent to the requesting object.  The receipt will contain a null-terminated XML string with the data that has been requested.  Please refer to the [`DragDrop`](#dragdrop) action for further information.
+A receipt answers a `DATA::REQUEST`.  The source sends it to the request's `Sender`, and names itself as the receipt's `Sender`.  The buffer is an XML document whose root is a `receipt` element:
 
-<!-- #### DATA::RECORD -->
+```
+<receipt totalItems="[Total]" id="[Item]">
+  ...list of items...
+</receipt>
+```
+
+The `id` attribute is the `Item` number from the request, and it correlates the receipt with that request.  `totalItems` is informative.  Receivers must not depend on it, and its case varies between sources (native drops write `totalitems`).  The elements that may appear in a receipt are listed under the [`DragDrop`](#dragdrop) action.
+
+The Tiri `input.requestItem()` function matches each receipt to a pending request by its sender and `id`, and calls that request's callback once.  A receipt without a numeric `id` is matched to the oldest pending request for the same source.  A receipt that matches no pending request is ignored.
 
 #### DATA::REQUEST
 
-The `REQUEST` datatype is intended for supporting drag and drop operations, but theoretically can be used for any type of data transfer between objects where uniquely numbered items may be used.
-
-A request for data is achieved by passing an `Item` UID and indicating up to three types of data formats that would be accepted from the source.  The `dcRequest` structure for managing the request is configured as follows:
+The `REQUEST` datatype is intended for supporting drag and drop operations, but can be used for any transfer between objects in which the source numbers its items.  The buffer is a `dcRequest` structure:
 
 |Field|Type|Description|
 |:-|:-|:-|
 |Item|INT|Item to retrieve from the source.|
-|Preference|DATA [4]|Data preferences for the returned item(s).|
+|Preference|char [4]|Numeric `DATA` values for the formats that the requester accepts, in order of preference, e.g. `DATA::FILE`.  Unused elements must be zero.|
 
-The datatypes indicated by the Preference field can be any of the pure datatypes supported by the `DataFeed` action, for example `DATA::TEXT` or `DATA::XML`.  Any unused elements of the `Preference` array must be set to zero.
+The source answers by sending a `DATA::RECEIPT` with a matching `id` to the request's `Sender`.  Every framework source answers synchronously, before its `DataFeed` call returns.  This includes widget views, the `Clipboard` class in drag-and-drop mode and the `Display` object for native drops.  A source that cannot supply the item in an accepted format returns an error such as `ERR::NoSupport` and sends no receipt.  The `Display` object only considers the first `Preference` entry when it serves a native drop.
+
+In Tiri, `input.requestItem(Source, Item, Datatype, Callback)` sends the request and registers `Callback(Items)` for the receipt.  If the source returns an error, the callback is released and the error is raised to the caller.  A source may also answer later.  Pending requests are kept for at least 60 seconds.  A request that is still unanswered after that time is released when the same script makes or receives its next request or receipt.  Its callback is not called, and no failure is reported.  Expiry is therefore opportunistic, not timed: a script must not rely on it to detect a source that never answers.
 
 #### DATA::TEXT
 
-Use the `TEXT` datatype when sending UTF-8 text to an object.  The `Size` of the string must include the null byte.
+Use the `TEXT` datatype when sending UTF-8 text to an object.
 
 #### DATA::XML
 
@@ -218,27 +229,58 @@ Support for the `Disable` action should also be matched with support for the [`E
 
 |Name|Type|Description|
 |:-|:-|:-|
-|Source|OBJECTPTR|Refers to the object containing the source data.|
-|Item|INT|An item ID, relevant to the source object.|
-|Datatype|STRVIEW|A sequence of DATA values indicating the types of data supported by the source item.  Priority is given to the first.|
+|Source|OBJECTPTR|Refers to the object containing the source data.  For a drop from another application, this is the `Display` object.|
+|Item|INT|An item ID, relevant to the source object.  It is `-1` for a drop from another application.|
+|Datatype|STRVIEW|A sequence of numeric `DATA` values, one byte each, that indicate the types of data supported by the source item.  Priority is given to the first.|
 
-The `DragDrop` action provides the core functionality of a universal drag and drop system.  The process of drag and drop works as follows:
+The `DragDrop` action provides the core functionality of a universal drag and drop system.  It reports a drop to its destination, which then retrieves the data from the source with a `DATA::REQUEST`.  The action carries no data itself.
 
-1. The user initiates a drag and drop operation by clicking and holding the mouse button on an interface item.
-2. The owner of that item will monitor click and motion activity that could instigate a drag and drop operation.
-3. On detecting the initial stages of the drag and drop operation, the object will create a new graphics `Surface` utilising the `COMPOSITE` and `STICK_TO_FRONT` flags.  The Display API's `StartCursorDrag()` function is  called to link this surface to the mouse pointer.  No further action needs to be taken until the mouse button is released.
+### Starting a drag
 
-When the item is dropped by releasing the mouse button over a `Surface`, the following occurs:
+1. The user presses the primary mouse button on an interface item.  The owner of the item monitors click and motion activity that could start a drag.
+2. When the pointer has moved far enough, the owner calls the Display module's `StartCursorDrag(Source, Item, Datatypes, Surface)`.  `Datatypes` is a sequence of numeric `DATA` bytes in order of preference, of which up to eight are retained.  `Surface` is an optional composite surface that follows the pointer as a preview.  It is hidden when the drag ends, but it remains the property of the caller.
+3. While the drag is active, pointer input carries the `JTYPE::DRAG_ITEM` flag.  The `SystemPointer` exposes `DragSource`, `DragItem` and `DragDatatypes`, so that a destination can decide whether to accept the drag without requesting any data.  The destination under the pointer reports its decision by setting `Pointer.DragFeedback` to `1` (accept as a copy) or `0` (reject).  The value is reset to `-1` (unspecified) on each movement.
+4. Escape, a `Deactivate` action on the `SystemPointer`, or freeing the `Source` cancels the drag without a drop.
 
-1. The mouse pointer will hide the draggable surface that was attached to it.
-2. The `DragDrop` action will be called on the surface that is under the pointer's hot spot.  The `Source`, `Item` number and datatype originally passed to `StartCursorDrag()` will be included in this action call.
-3. If a listener is subscribed to the `DragDrop` action of the targeted surface, it will be able to respond to the drag and drop operation.  The listener will need to send a `DATA::REQUEST` via the [`DataFeed`](#datafeed) action to the object that is referenced in the `Source` parameter.  The listener can indicate supported datatypes that it will accept from the source (see the `DataFeed` action for further information) and the Item number received from the `DragDrop` action.
-4. The source object will respond by sending a `DATA::RECEIPT` message via the [`DataFeed`](#datafeed) action.  This contains the item data in one of the requested formats.
+### Delivering a drop
 
-Data for drag and drop activity is defined in XML format.  The following template must be adhered to:
+1. When the primary button is released, the preview surface is hidden and the `DragDrop` action is called on the `Surface` under the pointer, with the `Source`, `Item` and `Datatypes` from `StartCursorDrag()`.  The call is synchronous.  It is not made while another surface is modal and the drop is outside that modal's scope.
+2. A listener subscribed to the `DragDrop` action of that surface sends a `DATA::REQUEST` through the [`DataFeed`](#datafeed) action to `Source`.  The request contains the `Item` number and the datatypes that the listener accepts.
+3. The source answers with a `DATA::RECEIPT` through `DataFeed`, containing the item data in one of the requested formats.  Request the data during the `DragDrop` call, because the source is only obliged to answer while the drop is being delivered.  Lengthy work, such as copying files, should be scheduled for later.
+4. A `Clipboard` source is told once that the operation has ended, through its `DragEndHandler`.  The result is `ERR::Okay` if the drop was delivered, or accepted as a copy by another application.  It is `ERR::Cancelled` otherwise, including when the destination set `DragFeedback` to `0`.  No notification is sent if the source was freed.
+
+Acceptance means that the destination has accepted the payload for processing.  It does not mean that any resulting work, such as a file copy or move, has completed.  A destination that performs such work reports its results separately, for example through the `dragResult` event of the Tiri views.
+
+### Routing drops to vector viewports
+
+A surface normally receives each drop as a single target.  A `VectorScene` created with the `DROP_TARGETS` flag subscribes to the `DragDrop` action of its surface, and forwards each drop to one registered `VectorViewport`.  Only one scene can route the drops of a surface; initialising a second scene with the flag for the same surface fails with `ERR::InUse`.
+
+1. A viewport registers by setting its `DropTarget` field to `true`.  An input subscription is not required.
+2. The front-most visible viewport under the pointer is chosen, taking transforms and clipping into account.  If it is not registered, the drop goes to its nearest registered ancestor.  If there is no registered viewport, the scene does not forward the drop.
+3. The chosen viewport receives the drop as its own `DragDrop` action, which can be monitored with a subscription.  During that call, `VectorScene.DropTarget` refers to the viewport, and `VectorScene.DropX` and `DropY` give the drop position in the viewport's coordinate system.  The position remains fixed if the pointer moves during delivery.
+4. During hover, `VectorScene.DropTarget` refers to the viewport that would receive a drop at the pointer's position.  Viewports can subscribe to `JTYPE::DRAG_ITEM` input to update `Pointer.DragFeedback` and their highlighting.
+
+In Tiri, `gui.window({ dragDrop=true })` creates its scene with `VPF_DROP_TARGETS`, and views created with `dragDrop=true` register their own viewports.
+
+### Drops from other applications
+
+On Windows (OLE), Wayland and X11 (XDND), files and text dragged from other applications are delivered through the same `DragDrop` action.  `Source` is the `Display` object, `Item` is `-1` and `Datatype` is `DATA::FILE` or `DATA::TEXT`.  The `Display` object answers requests with an ordinary receipt containing `<file path="..."/>` elements or a single `<text>` element.  Only copies are accepted.  Requests for a move or link (Shift or Alt) are refused.
+
+Native data can arrive after the button has been released.  To prevent a drop from reaching a different widget or folder because the interface changed in the meantime, the destination is frozen at release:
+
+1. The scene saves the routed viewport and its local drop coordinates.  These are delivered later without repeating the hit-test.  If the viewport has been destroyed or replaced by then, the drop is rejected.
+2. The viewport's `DropPrepare` callback, if any, is called at release with `(Viewport, Snapshot, X, Y)`.  `Snapshot` is a temporary `Config` object, and the widget can save its own destination state under the snapshot's ID, such as the row and folder that a file view will copy into.  Setting `Pointer.DragFeedback` to `0` rejects the drop.  Do not request data in this callback.
+3. During delivery, `Pointer.DropSession` refers to the snapshot, so the receiver can retrieve the state that it saved.  The snapshot expires on completion, rejection, cancellation, a failed transfer, or destruction of the source, surface, scene or viewport.  Release saved state when the snapshot's `Free` action is received.
+4. The native offer is only readable while the drop is being delivered.  Receipts are dispatched synchronously within the `DataFeed` request, and the receiver must copy anything that it needs.  Requests made after the `DragDrop` call has returned are answered with an error.
+
+A drag that leaves all of the application's windows is exported as a native drag on Windows, X11 and Wayland, as described for `StartCursorDrag()`.  Other platforms do not export drags.
+
+### Receipt items
+
+Receipts are XML documents (see `DATA::RECEIPT` under [`DataFeed`](#datafeed)):
 
 ```
-<receipt id="[SourceID]" totalItems="[Total]>
+<receipt totalItems="[Total]" id="[Item]">
   ...list of items...
 </receipt>
 ```
@@ -257,7 +299,7 @@ A choice can be made between defining a `path` or `object`.  The `object` must b
 
 #### DATA::IMAGE
 
-`<audio path="[FilePath]" object="[Object]"/>`
+`<image path="[FilePath]" object="[Object]"/>`
 
 A choice can be made between defining a `path` or `object`.  The object must belong to either the `Image` or `Bitmap` classes.
 
@@ -275,9 +317,11 @@ A choice can be made between defining a `path` or `object`.  The object must sup
 
 `<xml>[XMLContent]</xml>`
 
+Attribute values and element content must be escaped as XML.  Tiri's `input.requestItem()` passes each element to its callback as a table: `<file path="a.txt"/>` becomes `{ item='file', path='a.txt' }`, and the content of `<text>Hello</text>` is available as `content`.
+
 ### Implementation Details
 
-To support drag and drop, do not write a routine specifically targeting the `DragDrop` action.  Instead, use `SubscribeAction()` to listen to the `DragDrop` action of the surface that is used by your object.  In response to the receipt of a `DragDrop` action, send a `DATA::REQUEST` (via data feed) to the indicated Source object.  The rest of your support code for drag and drop will need to be written in your [`DataFeed`](#datafeed) support routine.
+To support drag and drop, do not write a routine specifically targeting the `DragDrop` action.  Instead, use `SubscribeAction()` to listen to the `DragDrop` action of the surface or registered viewport that is used by your object.  In response to the receipt of a `DragDrop` action, send a `DATA::REQUEST` (via data feed) to the indicated Source object.  The rest of your support code for drag and drop will need to be written in your [`DataFeed`](#datafeed) support routine.
 
 ## Draw
 

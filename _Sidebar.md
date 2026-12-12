@@ -43,6 +43,10 @@
 
 * [RIPL Reference Manual](https://github.com/kotuku-group/kotuku/wiki/RIPL-Reference-Manual)
 
+### SVG Guides
+
+* [XVG Reference Manual](https://github.com/kotuku-group/kotuku/wiki/XVG-Reference-Manual)
+
 ### Doc & API Generation
 
 * [Embedded Document Format](https://github.com/kotuku-group/kotuku/wiki/Embedded-Document-Formatting)

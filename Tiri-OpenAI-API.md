@@ -59,7 +59,8 @@ API key.  It is documented separately in the [ChatGPT API](./Tiri-ChatGPT-API).
 
 [Client.capabilities()](#clientcapabilities)\
 [Client.models.list()](#clientmodelslist)\
-[Client.responses.create()](#clientresponsescreate)
+[Client.responses.create()](#clientresponsescreate)\
+[Client.responses.connect()](#clientresponsesconnect)
 
 ### Streaming
 
@@ -237,7 +238,7 @@ in a user interface.  An attached policy can narrow the result.  For example, a 
 | `hostedTools` | Other hosted tools.  Currently `false`. |
 | `background` | Background responses.  Currently `false`. |
 | `conversations` | The Conversations API.  Currently `false`. |
-| `websocket` | WebSocket transport.  Currently `false`. |
+| `websocket` | Responses WebSocket transport when the WebSocket module is installed and the policy permits it. |
 | `realtime` | The Realtime API.  Currently `false`. |
 | `credential` | The credential's capabilities, such as `{ kind='api_key', refreshable=false }`. |
 
@@ -336,6 +337,45 @@ if response then
    print(answer.city)
 end
 ```
+
+### Client.responses.connect()
+
+`Connection, Error = Client.responses.connect()`
+
+Opens a persistent WebSocket to the client's `/responses` endpoint.  This requires the WebSocket module and a route
+whose policy permits WebSocket access.  The connection uses the client's bearer credential, headers and base URL.
+`timeout` bounds the opening handshake; it does not impose a response deadline after the connection opens.
+
+`Connection.create(Request, [StreamID])` validates and copies a Responses request, sends a `response.create` message
+and returns a stream with the [stream methods](#stream-methods).  `stream` in Request is ignored because every
+WebSocket response emits events.  `background` and a request level `stream_id` are rejected.  Pass StreamID as the
+second argument to name a lane.  Its value must have 1–256 letters, digits, underscores, hyphens or periods.
+Omitting it selects the default lane.  A lane accepts one active response at a time; different lanes can run
+concurrently.  The connection supports up to 16 active responses and 32 distinct named lanes.
+
+```lua
+connection, err = client.responses.connect()
+if err then raise err.message end
+defer connection.close() end
+
+stream, err = connection.create({ model='gpt-5', input='Hello', store=false }, 'main')
+if err then raise err.message end
+while stream.state() is 'pending' or stream.state() is 'open' do processing.sleep(0.1) end
+first, err = stream.result()
+if err then raise err.message end
+
+next_stream, err = connection.create({ model='gpt-5', store=false,
+   previous_response_id=first.id, input='Continue.' }, 'main')
+```
+
+`Connection.state()` returns `open` or `closed` after `connect()` returns.  `Connection.close()` closes the socket
+and interrupts responses still running.  A stream's `cancel()` stops its local event delivery; it does not send a
+server cancellation message or close other lanes.  Close the connection to stop the transport.  The library does not
+reconnect automatically.  Open a new connection after a disconnect or the service's 60 minute connection limit.
+For `store=false`, an ID in `previous_response_id` may only be available while it remains cached on the same
+connection; after reconnecting, replay the full input context if the ID is unavailable.  See the
+[OpenAI WebSocket mode guide](https://developers.openai.com/api/docs/guides/websocket-mode) for the service's
+continuation and recovery rules.
 
 ## Response Tables
 
@@ -757,9 +797,10 @@ the [stream methods](#stream-methods).
 
 The following are not supported:
 
-* Background responses, the Conversations API, WebSocket transport and the Realtime API.
+* Background responses, the Conversations API and the Realtime API.
 * File uploads and image generation.
 * Automatic retry with backoff, and retrying streams.
+* WebSocket `response.steer` events and automatic reconnection.
 
 Hosted tools other than web search are passed through to the API unchanged, but the library does not handle their
 output Items specially and `capabilities()` reports them as unsupported.

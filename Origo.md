@@ -97,6 +97,7 @@ Unknown option names are reported as warnings and otherwise ignored, so a typo w
 | `dump-bytecode` | Prints a disassembly of bytecode instructions after parsing. |
 | `profile` | Enables timers to profile JIT parsing and configures run-time profiling. |
 | `off` | Disables the JIT compiler. |
+| `trace-on-error` | Captures a stack traceback for every runtime error where it is first raised.  The traceback is reported once after the message when the error escapes uncaught, including in `Script.ErrorMessage`, and a caught error exposes it as the exception's `stackTrace` field.  It is not added to the error message, and a bare `raise` does not capture another. |
 
 ### Tips
 

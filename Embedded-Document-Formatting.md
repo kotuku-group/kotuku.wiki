@@ -110,8 +110,67 @@ Supported field header fields are:
 |:-|:-|
 | `Lookup` | Names a lookup, flag or constant type declared in the API's TDL.  The generated documentation includes the value table. |
 | `Status` | Use `private` for fields that should be hidden from public documentation.  A summary beginning with `Private` is also treated as private. |
+| `Range` | Declares the valid value range of a numeric field in interval notation, e.g. `[0,1)`.  See [Field Ranges](#field-ranges). |
 
 For lookup or flag fields, keep the prose brief.  The generator inserts the value breakdown from the TDL declaration.
+
+### Field Ranges
+
+Use `Range` when a numeric field only accepts values within known limits.  The range is written in interval notation:
+a lower bound and an upper bound separated by a comma, enclosed by brackets that state whether each bound is included.
+
+```text
+-FIELD-
+Opacity: Defines the opacity of the vector.
+Range: [0,1]
+
+The opacity is a multiplier applied to the fill and stroke of the vector.  A value of `0` is fully transparent.
+-END-
+```
+
+| Bracket | Meaning |
+|:-|:-|
+| `[` or `]` | Closed.  The bound is a valid value. |
+| `(` or `)` | Open.  The bound itself is excluded and only values strictly beyond it are valid. |
+
+Brackets can be mixed to describe half-open intervals:
+
+| Range | Valid values |
+|:-|:-|
+| `[0,1]` | `0` to `1`, both bounds included. |
+| `[0,1)` | `0` up to but not including `1`. |
+| `(0,1]` | Greater than `0`, up to and including `1`. |
+| `(0,1)` | Strictly between `0` and `1`. |
+| `[1,)` | `1` or greater, with no upper limit. |
+| `(,0)` | Any negative value, with no lower limit. |
+| `(0,)` | Any positive value. |
+
+Rules:
+
+* Bounds are numeric literals.  Integer, decimal and negative values are permitted, e.g. `[-1.5,1.5]`.
+* An omitted bound means the field is unbounded in that direction.  An omitted bound must use an open bracket, so `[0,)`
+  is valid and `[0,]` is not.
+* The lower bound must not be greater than the upper bound.  Equal bounds are only meaningful when both brackets are
+  closed, e.g. `[1,1]`.
+* `Range` applies to numeric fields only.  Do not combine it with `Lookup`; lookup and flag fields already have their
+  valid values defined by the TDL declaration.
+* Bounds for integer fields should be expressed as the integers they permit, e.g. `[0,255]` rather than `[0,256)`.
+
+The range is descriptive metadata.  It is included in the generated documentation and is available to language
+bindings and analysis tools, but it does not add run-time validation to the field.  The field's setter remains
+responsible for enforcing the range, and the documented range should match what the setter accepts.  If a field
+clamps out-of-range values rather than rejecting them, state that in the long description.
+
+The class XML documentation records the range in a `<range>` element after the field's `<type>`.  The element text is
+the interval as written, and the `min`, `max`, `minInclusive` and `maxInclusive` attributes give the parsed bounds.
+Attributes for an unbounded end are omitted:
+
+```xml
+<range min="0" minInclusive="1" max="1" maxInclusive="0">[0,1)</range>
+```
+
+The IDL tools print a warning and drop the range if it is malformed, is combined with a lookup, or is declared on a
+field that is not numeric.  A fractional or open bound on an integer field produces a warning but is retained.
 
 ## Class Actions and Methods
 
